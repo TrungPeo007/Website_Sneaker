@@ -31,6 +31,6 @@ public class ShopController {
             categoryRepository.findById(category)
                     .ifPresent(c -> model.addAttribute("currentCategory", c));
         }
-        return "shop";  
+        return "customer/products/shop";
     }
 }

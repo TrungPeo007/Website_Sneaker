@@ -21,7 +21,7 @@ public class LookbookController {
     @GetMapping("/lookbooks")
     public String list(Model model) {
         model.addAttribute("lookbooks", service.findActive());
-        return "lookbooks";
+        return "customer/lookbooks/lookbooks";
     }
 
     @GetMapping("/lookbooks/{id}")
@@ -35,6 +35,6 @@ public class LookbookController {
                 .filter(x -> !x.getId().equals(id))
                 .limit(6)
                 .toList());
-        return "lookbook-detail";
+        return "customer/lookbooks/lookbook-detail";
     }
 }

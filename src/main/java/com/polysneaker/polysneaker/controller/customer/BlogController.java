@@ -42,7 +42,7 @@ public class BlogController {
         model.addAttribute("blogs", blogs);
         model.addAttribute("currentPage", current);
         model.addAttribute("totalPages", totalPages);
-        return "blog-list";
+        return "customer/blogs/blog-list";
     }
 
     @GetMapping("/blog/{slug}")
@@ -58,6 +58,6 @@ public class BlogController {
         model.addAttribute("contentHtml", renderer.toHtml(blog.getContent(), ctx));
         model.addAttribute("others", others);
         model.addAttribute("preview", false);
-        return "blog-detail";
+        return "customer/blogs/blog-detail";
     }
 }

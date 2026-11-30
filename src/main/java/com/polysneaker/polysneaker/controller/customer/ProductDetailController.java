@@ -51,6 +51,6 @@ public class ProductDetailController {
                 .toList();
         model.addAttribute("related", related);
 
-        return "product-detail";
+        return "customer/products/product-detail";
     }
 }
