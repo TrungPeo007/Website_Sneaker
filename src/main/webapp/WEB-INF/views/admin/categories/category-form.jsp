@@ -8,8 +8,8 @@
 
 <c:set var="pageTitle" value="${formTitle}" />
 <c:set var="adminMenu" value="categories" />
-<c:set var="pageCss" value="admin-category-form.css" />
-<%@ include file="../layouts/admin-header.jsp" %>
+<c:set var="pageCss" value="categories/admin-category-form.css" />
+<%@ include file="/WEB-INF/views/layouts/admin-header.jsp" %>
 
         <h1 class="page-title">${formTitle}</h1>
         <p class="page-sub">Danh mục con sẽ hiện trong ô chọn danh mục của sản phẩm và trong menu "Sản Phẩm" ngoài cửa hàng.</p>
@@ -74,4 +74,4 @@
             </div>
         </form>
 <script src="${ctx}/static/assets/js/custom-select.js"></script>
-<%@ include file="../layouts/admin-footer.jsp" %>
+<%@ include file="/WEB-INF/views/layouts/admin-footer.jsp" %>

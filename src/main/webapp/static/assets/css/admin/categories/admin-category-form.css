@@ -1,6 +1,18 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap');
+
+/* ===== CSS riêng của trang thêm / sửa danh mục (category-form.jsp) ===== */
 
 :root {
     --ease: cubic-bezier(.22, .8, .3, 1);
+    --display: 'Bricolage Grotesque', system-ui, sans-serif;   /* font tiêu đề, cùng mẫu trang Bài viết */
+
+    /* Bộ nút "hộp giày" giống trang Bài viết */
+    --ink: #1f140c;
+    --box: #ff5a1f;
+    --box-d: #e04a10;
+    --kraft: #ecd9bd;
+    --toe-s: 14px 4px 14px 4px;     /* góc mũi giày */
+    --pop: 3px 3px 0 var(--ink);    /* bóng cứng kiểu tem dán */
 }
 
 /* ---------- Hiệu ứng dùng chung ---------- */
@@ -12,11 +24,6 @@
 @keyframes fadeDown {
     from { opacity: 0; transform: translateY(-10px); }
     to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes barGrow {
-    from { width: 0; }
-    to   { width: 44px; }
 }
 
 @keyframes shake {
@@ -31,23 +38,16 @@
     max-width: 640px;
 }
 
-/* Tiêu đề + thanh cam chạy ra */
+/* Tiêu đề trang: giống trang Quản lý bài viết (không còn thanh cam) */
 .page-title {
-    position: relative;
-    padding-bottom: 10px;
+    margin: 0;
+    font-family: var(--display);
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    color: var(--ink);
     animation: fadeDown .5s var(--ease) both;
-}
-
-.page-title::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 4px;
-    width: 44px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, var(--orange), #FFC46B);
-    animation: barGrow .7s .25s var(--ease) both;
 }
 
 .page-sub {
@@ -232,87 +232,78 @@ select:disabled {
     outline-offset: 2px;
 }
 
-/* ---------- Nút ---------- */
+/* ---------- Nút: tem dán "hộp giày", giống trang Bài viết ---------- */
 .form-actions {
     display: flex;
     justify-content: flex-end;
-    gap: 10px;
+    gap: 12px;
     margin-top: 26px;
 }
 
+/* Nút Lưu: nền cam, viền mực, bóng cứng */
 .btn-save {
-    position: relative;
-    overflow: hidden;
-    height: 44px;
-    padding: 0 28px;
-    border: none;
-    border-radius: 999px;
-    background: var(--orange);
+    display: inline-block;
+    height: auto;
+    padding: 11px 24px;
+    border: 2px solid var(--ink);
+    border-radius: var(--toe-s);
+    background: var(--box);
     color: #fff;
-    font-family: inherit;
-    font-weight: 800;
+    font: inherit;
     font-size: 14px;
+    font-weight: 800;
+    text-align: center;
+    text-decoration: none;
     cursor: pointer;
-    box-shadow: 0 10px 22px rgba(247, 148, 29, .3);
-    transition: background .2s, transform .25s var(--ease), box-shadow .25s var(--ease);
-}
-
-/* Vệt sáng quét ngang khi rê chuột */
-.btn-save::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: -80%;
-    width: 50%;
-    height: 100%;
-    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .45), transparent);
-    transform: skewX(-20deg);
-    transition: left .6s var(--ease);
+    box-shadow: var(--pop);
+    transition: transform .12s, box-shadow .12s, background .12s;
 }
 
 .btn-save:hover {
-    background: var(--orange-dark);
-    transform: translateY(-2px);
-    box-shadow: 0 14px 28px rgba(247, 148, 29, .38);
-}
-
-.btn-save:hover::after {
-    left: 130%;
+    transform: translate(1px, 1px);
+    box-shadow: 2px 2px 0 var(--ink);
+    background: var(--box-d);
 }
 
 .btn-save:active {
-    transform: translateY(0) scale(.97);
-    box-shadow: 0 6px 14px rgba(247, 148, 29, .3);
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 var(--ink);
 }
 
+/* Nút Hủy: nền trắng, cùng khung với nút Lưu */
 .btn-cancel {
-    height: 44px;
-    padding: 0 24px;
-    border-radius: 999px;
-    border: 1.5px solid var(--cream-border);
-    background: #fff;
-    color: var(--head);
-    font-weight: 700;
-    font-size: 14px;
     display: inline-flex;
     align-items: center;
-    transition: background .2s, border-color .2s, transform .25s var(--ease);
+    height: auto;
+    padding: 11px 22px;
+    border: 2px solid var(--ink);
+    border-radius: var(--toe-s);
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: var(--pop);
+    transition: transform .12s, box-shadow .12s, background .12s;
 }
 
 .btn-cancel:hover {
-    background: var(--cream);
-    border-color: var(--orange);
-    transform: translateY(-2px);
+    transform: translate(1px, 1px);
+    box-shadow: 2px 2px 0 var(--ink);
+    background: var(--kraft);
 }
 
 .btn-cancel:active {
-    transform: translateY(0) scale(.97);
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 var(--ink);
 }
 
 .btn-save:focus-visible,
 .btn-cancel:focus-visible {
-    outline: 3px solid rgba(247, 148, 29, .45);
-    outline-offset: 2px;
+    outline: 3px solid var(--box);
+    outline-offset: 3px;
 }
 
 /* ---------- Người dùng tắt hiệu ứng chuyển động trong hệ điều hành ---------- */

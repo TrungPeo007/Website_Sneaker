@@ -4,7 +4,7 @@
         <c:set var="ctx" value="${pageContext.request.contextPath}" />
         <c:set var="pageTitle" value="Cấp voucher" />
         <c:set var="adminMenu" value="vouchers" />
-        <c:set var="pageCss" value="admin-voucher-form.css" />
+        <c:set var="pageCss" value="vouchers/admin-voucher-form.css" />
         <%@ include file="/WEB-INF/views/layouts/admin-header.jsp" %>
 
             <div class="top">

@@ -5,8 +5,8 @@
 
 <c:set var="pageTitle" value="Quản lý sản phẩm" />
 <c:set var="adminMenu" value="products" />
-<c:set var="pageCss" value="admin-products.css" />
-<%@ include file="../layouts/admin-header.jsp" %>
+<c:set var="pageCss" value="products/admin-products.css" />
+<%@ include file="/WEB-INF/views/layouts/admin-header.jsp" %>
 
         <div class="top">
             <div>
@@ -147,4 +147,4 @@
     })();
 </script>
 
-<%@ include file="../layouts/admin-footer.jsp" %>
+<%@ include file="/WEB-INF/views/layouts/admin-footer.jsp" %>

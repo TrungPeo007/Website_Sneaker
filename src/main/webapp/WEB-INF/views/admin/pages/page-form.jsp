@@ -3,8 +3,8 @@
 
 <c:set var="pageTitle" value="${empty form.id ? 'Thêm trang' : 'Sửa trang'}" />
 <c:set var="adminMenu" value="pages" />
-<c:set var="pageCss" value="admin-pages.css" />
-<%@ include file="../layouts/admin-header.jsp" %>
+<c:set var="pageCss" value="pages/admin-pages.css" />
+<%@ include file="/WEB-INF/views/layouts/admin-header.jsp" %>
 
         <h1 class="page-title">${empty form.id ? 'Thêm trang mới' : 'Chỉnh sửa trang'}</h1>
         <p class="page-sub">Nội dung nhập ở đây sẽ hiện trên website và có link ở chân trang.</p>
@@ -108,4 +108,4 @@
     })();
 </script>
 
-<%@ include file="../layouts/admin-footer.jsp" %>
+<%@ include file="/WEB-INF/views/layouts/admin-footer.jsp" %>

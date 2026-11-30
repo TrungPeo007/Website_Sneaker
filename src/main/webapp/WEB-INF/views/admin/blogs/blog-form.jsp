@@ -5,8 +5,8 @@
 <c:set var="isNew" value="${empty form.id}" />
 <c:set var="pageTitle" value="${isNew ? 'Viết bài mới' : 'Sửa bài viết'}" />
 <c:set var="adminMenu" value="blogs" />
-<c:set var="pageCss" value="admin-blogs.css" />
-<%@ include file="../layouts/admin-header.jsp" %>
+<c:set var="pageCss" value="blogs/admin-blogs.css" />
+<%@ include file="/WEB-INF/views/layouts/admin-header.jsp" %>
 
         <div class="top">
             <div>
@@ -219,4 +219,4 @@
 })();
 </script>
 
-<%@ include file="../layouts/admin-footer.jsp" %>
+<%@ include file="/WEB-INF/views/layouts/admin-footer.jsp" %>

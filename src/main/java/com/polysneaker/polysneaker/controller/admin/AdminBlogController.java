@@ -31,6 +31,13 @@ import jakarta.servlet.http.HttpSession;
 @RequestMapping("/admin/blogs")
 public class AdminBlogController {
 
+    // Tên view = đường dẫn tính từ /WEB-INF/views/, bỏ đuôi .jsp
+    // Nếu file JSP nằm chỗ khác thì chỉ cần sửa các dòng này
+    private static final String VIEW_LIST = "admin/blogs/blogs";
+    private static final String VIEW_FORM = "admin/blogs/blog-form";
+    private static final String VIEW_PREVIEW_FRAME = "admin/blogs/blog-preview-frame";
+    private static final String VIEW_CUSTOMER_DETAIL = "customer/blogs/blog-detail"; // xem trước dùng giao diện khách
+
     private final BlogService service;
     private final BlogImageResolver images;
     private final BlogContentRenderer renderer;
@@ -61,7 +68,7 @@ public class AdminBlogController {
         model.addAttribute("blogs", blogs);
         model.addAttribute("q", q == null ? "" : q);
         model.addAttribute("adminMenu", "blogs");
-        return "admin/blogs";
+        return VIEW_LIST;
     }
 
     @GetMapping("/new")
@@ -144,7 +151,7 @@ public class AdminBlogController {
             model.addAttribute("contentHtml", renderer.toHtml(blog.getContent(), ctx));
             model.addAttribute("others", others);
             model.addAttribute("preview", true);
-            return "blog-detail";
+            return VIEW_CUSTOMER_DETAIL;
         } catch (NoSuchElementException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
             return "redirect:/admin/blogs";
@@ -170,7 +177,7 @@ public class AdminBlogController {
         } catch (NoSuchElementException ex) {
             model.addAttribute("error", ex.getMessage());
         }
-        return "admin/blog-preview-frame";
+        return VIEW_PREVIEW_FRAME;
     }
 
     private String showForm(Model model, BlogForm form, HttpServletRequest req) {
@@ -179,6 +186,6 @@ public class AdminBlogController {
         model.addAttribute("thumbSrc", images.resolve(form.getThumbnailUrl(), ctx));
         model.addAttribute("imgBase", images.base(ctx));
         model.addAttribute("adminMenu", "blogs");
-        return "admin/blog-form";
+        return VIEW_FORM;
     }
 }

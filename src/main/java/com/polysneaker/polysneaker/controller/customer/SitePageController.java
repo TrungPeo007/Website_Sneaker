@@ -12,6 +12,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 @Controller
 public class SitePageController {
 
+    // Tên view = đường dẫn tính từ /WEB-INF/views/, bỏ đuôi .jsp
+    private static final String VIEW_SITE_PAGE = "customer/page-security/site-page";
+
     private final SitePageService service;
 
     public SitePageController(SitePageService service) {
@@ -21,10 +24,11 @@ public class SitePageController {
     @GetMapping("/pages/{slug}")
     public String show(@PathVariable String slug, Model model) {
         SitePage p = service.findPublic(slug).orElse(null);
-        if (p == null) return "redirect:/";      // không có hoặc đang ẩn -> về trang chủ
+        if (p == null)
+            return "redirect:/"; // không có hoặc đang ẩn -> về trang chủ
 
         model.addAttribute("sitePage", p);
         model.addAttribute("contentHtml", SitePageService.renderHtml(p.getContent()));
-        return "site-page";
+        return "customer/page-security/site-page";
     }
 }

@@ -1,4 +1,5 @@
 package com.polysneaker.polysneaker.controller.admin;
+
 import com.polysneaker.polysneaker.security.CurrentUser;
 import com.polysneaker.polysneaker.service.admin.AdminOrderService;
 import com.polysneaker.polysneaker.service.exception.ShopException;
@@ -23,6 +24,10 @@ import java.util.Map;
 @RequestMapping("/admin/orders")
 public class AdminOrderController {
 
+    // Tên view = đường dẫn tính từ /WEB-INF/views/, bỏ đuôi .jsp
+    private static final String VIEW_LIST = "admin/orders/orders";
+    private static final String VIEW_DETAIL = "admin/orders/order-detail";
+
     private final AdminOrderService service;
 
     public AdminOrderController(AdminOrderService service) {
@@ -39,7 +44,7 @@ public class AdminOrderController {
         if (guard(session) == null) return "redirect:/login";
         model.addAttribute("orders", service.list());
         model.addAttribute("adminMenu", "orders");
-        return "admin/orders";
+        return VIEW_LIST;
     }
 
     @GetMapping("/{id}")
@@ -53,7 +58,7 @@ public class AdminOrderController {
         model.addAttribute("order", order);
         model.addAttribute("lines", service.lines(id));
         model.addAttribute("adminMenu", "orders");
-        return "admin/order-detail";
+        return VIEW_DETAIL;
     }
 
     /** Khách đã trả tiền: xác nhận thanh toán và trừ kho. back=list thì quay lại danh sách. */

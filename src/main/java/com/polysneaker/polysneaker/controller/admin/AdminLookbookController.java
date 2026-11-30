@@ -16,8 +16,9 @@ import java.util.Map;
 @Controller
 public class AdminLookbookController {
 
-    private static final String VIEW_LIST = "admin/lookbooks";
-    private static final String VIEW_FORM = "admin/lookbook-form";
+    // Tên view = đường dẫn tính từ /WEB-INF/views/, bỏ đuôi .jsp
+    private static final String VIEW_LIST = "admin/lookbooks/lookbooks";
+    private static final String VIEW_FORM = "admin/lookbooks/lookbook-form";
 
     private final LookbookService service;
 

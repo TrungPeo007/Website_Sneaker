@@ -4,8 +4,8 @@
 
 <c:set var="pageTitle" value="${empty form.id ? 'Thêm bộ sưu tập' : 'Sửa bộ sưu tập'}" />
 <c:set var="adminMenu" value="lookbooks" />
-<c:set var="pageCss" value="admin-lookbooks.css" />
-<%@ include file="../layouts/admin-header.jsp" %>
+<c:set var="pageCss" value="lookbooks/admin-lookbooks.css" />
+<%@ include file="/WEB-INF/views/layouts/admin-header.jsp" %>
 
 <style>
     /* Chọn sản phẩm cho bộ sưu tập (góc vuông, không bo tròn) */
@@ -483,4 +483,4 @@
     })();
 </script>
 
-<%@ include file="../layouts/admin-footer.jsp" %>
+<%@ include file="/WEB-INF/views/layouts/admin-footer.jsp" %>

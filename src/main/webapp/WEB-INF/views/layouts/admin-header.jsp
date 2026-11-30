@@ -4,9 +4,11 @@
   Trước khi include, mỗi trang đặt 3 biến:
     pageTitle  : tiêu đề tab trình duyệt
     adminMenu  : mục sáng lên ở sidebar (dashboard, products, categories, ...)
-    pageCss    : (tuỳ chọn) file CSS riêng của trang, nằm trong static/assets/css/
+    pageCss    : (tuỳ chọn) CSS riêng của trang, tính từ static/assets/css/admin/
+                 ví dụ: products/admin-products.css
 --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
+<c:set var="cssAdmin" value="${ctx}/static/assets/css/admin" />
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -16,9 +18,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="${ctx}/static/assets/css/admin.css">
+    <link rel="stylesheet" href="${cssAdmin}/layouts-default/admin.css">
     <c:if test="${not empty pageCss}">
-        <link rel="stylesheet" href="${ctx}/static/assets/css/${pageCss}">
+        <link rel="stylesheet" href="${cssAdmin}/${pageCss}">
     </c:if>
 </head>
 <body>

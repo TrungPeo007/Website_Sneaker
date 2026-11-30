@@ -102,7 +102,7 @@
                 </div>
 
                 <a href="${ctx}/lookbooks" class="${activeMenu == 'lookbook' ? 'active' : ''}">Bộ Sưu Tập</a>
-                <a href="${ctx}/#blog" class="${activeMenu == 'blog' ? 'active' : ''}">Bài Viết</a>
+                <a href="${ctx}/blog" class="${activeMenu == 'blog' ? 'active' : ''}">Bài Viết</a>
             </nav>
 
             <div class="header-actions">

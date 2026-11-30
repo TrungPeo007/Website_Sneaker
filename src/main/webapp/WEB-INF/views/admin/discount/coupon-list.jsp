@@ -6,7 +6,7 @@
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
 <c:set var="pageTitle" value="Quản lý coupon" />
 <c:set var="adminMenu" value="coupons" />
-<c:set var="pageCss" value="admin-coupons.css" />
+<c:set var="pageCss" value="coupon/admin-coupons.css" />
 <%@ include file="/WEB-INF/views/layouts/admin-header.jsp" %>
 
         <div class="top">

@@ -4,8 +4,8 @@
 
 <c:set var="pageTitle" value="${empty form.id ? 'Thêm sản phẩm' : 'Sửa sản phẩm'}" />
 <c:set var="adminMenu" value="products" />
-<c:set var="pageCss" value="admin-product-form.css" />
-<%@ include file="../layouts/admin-header.jsp" %>
+<c:set var="pageCss" value="products/admin-product-form.css" />
+<%@ include file="/WEB-INF/views/layouts/admin-header.jsp" %>
 
         <h1 class="page-title">${empty form.id ? 'Thêm sản phẩm mới' : 'Chỉnh sửa sản phẩm'}</h1>
         <p class="page-sub">Điền thông tin sản phẩm, kích cỡ và số lượng tồn kho.</p>
@@ -490,4 +490,4 @@
     })();
 </script>
 <script src="${ctx}/static/assets/js/custom-select.js"></script>
-<%@ include file="../layouts/admin-footer.jsp" %>
+<%@ include file="/WEB-INF/views/layouts/admin-footer.jsp" %>

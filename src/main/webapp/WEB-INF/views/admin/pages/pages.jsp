@@ -4,8 +4,8 @@
 
 <c:set var="pageTitle" value="Trang nội dung" />
 <c:set var="adminMenu" value="pages" />
-<c:set var="pageCss" value="admin-pages.css" />
-<%@ include file="../layouts/admin-header.jsp" %>
+<c:set var="pageCss" value="pages/admin-pages.css" />
+<%@ include file="/WEB-INF/views/layouts/admin-header.jsp" %>
 
         <div class="top">
             <div>
@@ -136,4 +136,4 @@
     });
 </script>
 
-<%@ include file="../layouts/admin-footer.jsp" %>
+<%@ include file="/WEB-INF/views/layouts/admin-footer.jsp" %>

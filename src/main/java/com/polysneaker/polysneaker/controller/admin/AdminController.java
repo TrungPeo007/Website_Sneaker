@@ -16,15 +16,17 @@ import java.util.Map;
 @Controller
 public class AdminController {
 
-    // Đổi 2 dòng này cho khớp vị trí file JSP của anh
-    private static final String VIEW_LIST = "admin/products";
-    private static final String VIEW_FORM = "admin/product-form";
+    // Tên view = đường dẫn tính từ /WEB-INF/views/, bỏ đuôi .jsp
+    // Nếu file JSP nằm chỗ khác thì chỉ cần sửa 2 dòng này
+    private static final String VIEW_LIST = "admin/products/products";
+    private static final String VIEW_FORM = "admin/products/product-form";
 
     private final ProductService productService;
 
     public AdminController(ProductService productService) {
         this.productService = productService;
     }
+
     private String guard(HttpSession session) {
         Object o = session.getAttribute(LoginUser.SESSION_KEY);
         if (!(o instanceof LoginUser user)) return "redirect:/login";

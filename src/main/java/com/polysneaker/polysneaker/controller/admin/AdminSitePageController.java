@@ -16,8 +16,9 @@ import java.util.Map;
 @Controller
 public class AdminSitePageController {
 
-    private static final String VIEW_LIST = "admin/pages";
-    private static final String VIEW_FORM = "admin/page-form";
+    // Tên view = đường dẫn tính từ /WEB-INF/views/, bỏ đuôi .jsp
+    private static final String VIEW_LIST = "admin/pages/pages";
+    private static final String VIEW_FORM = "admin/pages/page-form";
 
     private final SitePageService service;
 

@@ -73,7 +73,7 @@ public class ImageUploadController {
             return error(HttpStatus.BAD_REQUEST, "Chưa chọn file");
         }
         if (file.getSize() > MAX_SIZE) {
-            return error(HttpStatus.PAYLOAD_TOO_LARGE, "Ảnh tối đa 5MB");
+            return error(HttpStatus.CONTENT_TOO_LARGE, "Ảnh tối đa 5MB");
         }
 
         // Kiểm tra nội dung thật của file (không tin content-type do client gửi)
@@ -126,7 +126,7 @@ public class ImageUploadController {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, String>> tooLarge() {
-        return error(HttpStatus.PAYLOAD_TOO_LARGE, "Ảnh tối đa 5MB");
+        return error(HttpStatus.CONTENT_TOO_LARGE, "Ảnh tối đa 5MB");
     }
 
     /** Nhận dạng định dạng ảnh qua magic bytes. Trả null nếu không nhận ra. */
