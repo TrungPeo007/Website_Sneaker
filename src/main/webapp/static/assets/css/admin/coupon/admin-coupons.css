@@ -1,4 +1,29 @@
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap");
+
 /* ===== Trang quản lý coupon (admin/coupons/list.jsp) ===== */
+
+:root {
+    --ease: cubic-bezier(.22, .8, .3, 1);
+
+    /* Font */
+    --font-head: "Bricolage Grotesque", "Be Vietnam Pro", system-ui, sans-serif;
+    --font-body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    /* Màu nút theo mẫu mới */
+    --ink: #1E1410;
+    --btn-main: #FF5722;
+    --btn-main-dark: #F04A14;
+    --btn-tan: #EBD6BB;
+    --red: #C0392B;
+}
+
+body,
+input,
+button,
+select,
+textarea {
+    font-family: var(--font-body);
+}
 
 /* ----- Đầu trang ----- */
 .top {
@@ -10,31 +35,33 @@
     margin-bottom: 22px;
 }
 
+/* Nút chính: cam đỏ, viền đen, đổ bóng cứng */
 .btn-add {
     height: 44px;
     padding: 0 24px;
-    border: none;
-    border-radius: 999px;
-    background: var(--orange);
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--btn-main);
     color: #fff;
     font-weight: 800;
-    font-size: 14px;
+    font-size: 14.5px;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    box-shadow: 0 10px 22px rgba(247, 148, 29, .3);
-    transition: background .15s, transform .18s, box-shadow .18s;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: background .15s, transform .15s var(--ease), box-shadow .15s var(--ease);
 }
 
 .btn-add:hover {
-    background: var(--orange-dark);
-    transform: translateY(-2px);
-    box-shadow: 0 14px 28px rgba(247, 148, 29, .4);
+    background: var(--btn-main-dark);
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--ink);
 }
 
 .btn-add:active {
-    transform: translateY(0) scale(.97);
-    box-shadow: 0 6px 14px rgba(247, 148, 29, .3);
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 var(--ink);
 }
 
 .alert.ok {
@@ -77,7 +104,7 @@
 
 .search-box:focus-within svg {
     transform: translateY(-50%) scale(1.15) rotate(-8deg);
-    color: var(--orange);
+    color: var(--btn-main);
 }
 
 .search {
@@ -88,6 +115,7 @@
     border-radius: 12px;
     background: #fff;
     font: inherit;
+    font-family: var(--font-body);
     font-size: 14px;
     color: var(--text);
     outline: none;
@@ -95,8 +123,8 @@
 }
 
 .search:focus {
-    border-color: var(--orange);
-    box-shadow: 0 0 0 4px rgba(247, 148, 29, .18);
+    border-color: var(--btn-main);
+    box-shadow: 0 0 0 4px rgba(255, 87, 34, .15);
 }
 
 .dc-filter {
@@ -106,6 +134,7 @@
     border-radius: 12px;
     background: #fff;
     font: inherit;
+    font-family: var(--font-body);
     font-size: 14px;
     color: var(--text);
     outline: none;
@@ -130,12 +159,12 @@ table {
 th {
     text-align: left;
     font-size: 11.5px;
-    font-weight: 800;
-    letter-spacing: .6px;
+    font-weight: 700;
+    letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--muted);
     padding: 14px 16px;
-    background: #FFFAEF;
+    background: linear-gradient(180deg, #FFFCF3, #FFF6E2);
     border-bottom: 1px solid #F8EEDA;
     white-space: nowrap;
 }
@@ -160,7 +189,7 @@ tbody tr:not([hidden]):hover {
 }
 
 tbody tr:not([hidden]):hover td:first-child {
-    box-shadow: inset 3px 0 0 var(--orange);
+    box-shadow: inset 4px 0 0 var(--btn-main);
 }
 
 .num {
@@ -168,16 +197,24 @@ tbody tr:not([hidden]):hover td:first-child {
     color: var(--head);
 }
 
+/* Mã coupon: "tấm vé" viền nét đứt */
 .dc-code {
+    display: inline-block;
+    padding: 3px 10px;
+    border: 1.5px dashed #E8C98F;
+    border-radius: 8px;
+    background: #FFF9EC;
     font-family: monospace;
     font-weight: 700;
     letter-spacing: .5px;
     color: var(--head);
-    transition: color .25s;
+    transition: border-color .25s, background .25s, color .25s;
 }
 
 tbody tr:hover .dc-code {
-    color: var(--orange-dark);
+    color: var(--btn-main);
+    border-color: var(--ink);
+    background: #FFF1D6;
 }
 
 .dc-sub {
@@ -187,28 +224,37 @@ tbody tr:hover .dc-code {
     color: #8a8a8a;
 }
 
-/* ----- Nhãn trạng thái ----- */
+.dc-code + .dc-sub {
+    margin-top: 6px;
+}
+
+/* ----- Nhãn trạng thái: thẻ tag có khuyết mũi tên bên trái ----- */
 .dc-pill {
-    display: inline-block;
-    padding: 4px 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 16px 7px 22px;
+    font-size: 12.5px;
+    font-weight: 800;
     white-space: nowrap;
-    background: #eee;
-    color: #555;
-    transition: transform .2s;
+    background: #8C7F70;
+    color: #fff;
+    clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
 }
 
-.dc-pill.ok   { background: #E6F5EC; color: #1E8A4C; }
-.dc-pill.info { background: #E6F0FB; color: #1F6FB5; }
-.dc-pill.warn { background: #FFF1DC; color: #C46A00; }
-.dc-pill.off  { background: #EFEFEF; color: #777; }
-.dc-pill.dark { background: #E3E3E3; color: #333; }
-
-tbody tr:hover .dc-pill {
-    transform: scale(1.06);
+.dc-pill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fff;
 }
+
+.dc-pill.ok   { background: #17803D; }
+.dc-pill.info { background: #1F6FB5; }
+.dc-pill.warn { background: #C46A00; }
+.dc-pill.off  { background: #8C7F70; }
+.dc-pill.dark { background: #333; }
 
 /* ----- Nút thao tác ----- */
 .actions {
@@ -225,48 +271,56 @@ tbody tr:hover .dc-pill {
 .btn-del {
     height: 36px;
     padding: 0 16px;
-    border-radius: 10px;
+    border-radius: 6px;
     font: inherit;
-    font-size: 13px;
+    font-family: var(--font-body);
+    font-size: 13.5px;
     font-weight: 700;
     white-space: nowrap;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    transition: background .15s, border-color .15s, color .15s, transform .18s, box-shadow .18s;
+    transition: background .15s, color .15s, transform .15s var(--ease), box-shadow .15s var(--ease);
 }
 
+/* Sửa: nền trắng, viền đen */
 .btn-edit {
-    border: 1px solid var(--cream-border);
+    border: 2px solid var(--ink);
     background: #fff;
-    color: var(--head);
+    color: var(--ink);
 }
 
 .btn-edit:hover {
-    background: var(--cream);
-    border-color: var(--orange);
-}
-
-.btn-del {
-    border: 1px solid #F2B79B;
-    background: #fff;
-    color: var(--danger);
-}
-
-.btn-del:hover {
-    background: #FFEDE5;
-}
-
-.btn-edit:hover,
-.btn-del:hover {
+    background: var(--btn-tan);
     transform: translateY(-2px);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, .12);
+    box-shadow: 0 3px 0 var(--ink);
+}
+
+/* Xóa: nền trắng, viền đỏ, chữ đỏ */
+.btn-del {
+    border: 1.5px solid var(--red);
+    background: #fff;
+    color: var(--red);
+}
+
+.btn-del:hover {
+    background: var(--red);
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 3px 0 #7E2118;
 }
 
 .btn-edit:active,
 .btn-del:active {
-    transform: translateY(0) scale(.97);
+    transform: translateY(0);
     box-shadow: none;
+}
+
+.btn-add:focus-visible,
+.btn-edit:focus-visible,
+.btn-del:focus-visible {
+    outline: 3px solid rgba(255, 87, 34, .45);
+    outline-offset: 2px;
 }
 
 /* ----- Trống + ghi chú ----- */
@@ -342,7 +396,7 @@ tbody tr.leaving {
 @keyframes cpBar   { from { width: 0; } to { width: 44px; } }
 @keyframes cpFill  { from { width: 0; } }
 @keyframes cpItem  { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-@keyframes cpPulse { 0% { box-shadow: 0 0 0 0 rgba(30, 138, 76, .5); } 70%, 100% { box-shadow: 0 0 0 7px rgba(30, 138, 76, 0); } }
+@keyframes cpPulse { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, .6); } 70%, 100% { box-shadow: 0 0 0 7px rgba(255, 255, 255, 0); } }
 @keyframes cpFloat { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
 
 /* Nền: hai vệt sáng mờ */
@@ -353,19 +407,21 @@ body::before {
     z-index: -1;
     pointer-events: none;
     background:
-        radial-gradient(620px 380px at 92% -4%, rgba(247, 148, 29, .13), transparent 70%),
+        radial-gradient(620px 380px at 92% -4%, rgba(255, 87, 34, .09), transparent 70%),
         radial-gradient(520px 340px at 28% 108%, rgba(217, 119, 6, .08), transparent 70%);
 }
 
-/* Tiêu đề: chữ chuyển màu + gạch nhấn */
+/* Tiêu đề: chữ đậm, khít, màu đen nâu (theo mẫu) + gạch nhấn */
 .page-title {
     display: inline-block;
-    letter-spacing: -.3px;
-    background: linear-gradient(90deg, var(--head) 0%, #B4530A 55%, var(--orange) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    font-family: var(--font-head);
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    color: var(--ink);
 }
+
 .page-title::after {
     content: "";
     display: block;
@@ -373,30 +429,9 @@ body::before {
     height: 4px;
     margin-top: 8px;
     border-radius: 4px;
-    background: linear-gradient(90deg, var(--orange), #FFC46B);
+    background: linear-gradient(90deg, var(--btn-main), #FFC46B);
     animation: cpBar .6s .25s ease backwards;
 }
-
-/* Nút "+ Thêm coupon": gradient + vệt sáng quét khi hover */
-.top .btn-add {
-    position: relative;
-    overflow: hidden;
-    isolation: isolate;
-    background: linear-gradient(135deg, #FFAA3B, var(--orange) 45%, var(--orange-dark));
-}
-.top .btn-add::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    top: 0;
-    left: -70%;
-    width: 50%;
-    height: 100%;
-    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent);
-    transform: skewX(-20deg);
-    transition: left .6s ease;
-}
-.top .btn-add:hover::before { left: 130%; }
 
 /* Thanh công cụ nổi lên trên bảng để menu không bị che */
 .tools { position: relative; z-index: 20; }
@@ -404,7 +439,7 @@ body::before {
 .search-box { transition: max-width .35s cubic-bezier(.4, 0, .2, 1); }
 .search-box:focus-within { max-width: 460px; }
 .search { border-radius: 14px; box-shadow: 0 2px 8px rgba(200, 140, 40, .06); }
-.search:focus { box-shadow: 0 0 0 4px rgba(247, 148, 29, .16), 0 10px 24px rgba(247, 148, 29, .14); }
+.search:focus { box-shadow: 0 0 0 4px rgba(255, 87, 34, .15); }
 
 /* Gợi ý phím tắt "/" */
 .search-box::after {
@@ -446,22 +481,23 @@ body::before {
     background: #fff;
     color: var(--text);
     font: inherit;
+    font-family: var(--font-body);
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     transition: border-color .2s, box-shadow .25s, background .2s, transform .15s;
 }
-.cp-trigger:hover { border-color: var(--orange); }
+.cp-trigger:hover { border-color: var(--ink); }
 .cp-trigger:active { transform: scale(.98); }
-.cp-select.open .cp-trigger { border-color: var(--orange); box-shadow: 0 0 0 4px rgba(247, 148, 29, .16); }
+.cp-select.open .cp-trigger { border-color: var(--btn-main); box-shadow: 0 0 0 4px rgba(255, 87, 34, .15); }
 .cp-select.active .cp-trigger {
-    background: linear-gradient(180deg, #FFF9EC, #FFF0D3);
-    border-color: var(--orange);
-    color: var(--head);
+    background: var(--btn-tan);
+    border-color: var(--ink);
+    color: var(--ink);
 }
 
 .cp-chev { width: 16px; height: 16px; flex: none; color: var(--muted); transition: transform .25s, color .2s; }
-.cp-select.open .cp-chev { transform: rotate(180deg); color: var(--orange); }
+.cp-select.open .cp-chev { transform: rotate(180deg); color: var(--btn-main); }
 
 .cp-menu {
     position: absolute;
@@ -472,12 +508,12 @@ body::before {
     margin: 0;
     padding: 6px;
     list-style: none;
-    background: rgba(255, 255, 255, .96);
+    background: rgba(255, 255, 255, .97);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
-    border: 1px solid var(--cream-border);
-    border-radius: 16px;
-    box-shadow: 0 18px 40px rgba(110, 58, 18, .18), 0 2px 6px rgba(110, 58, 18, .06);
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    box-shadow: 4px 4px 0 var(--ink);
     opacity: 0;
     visibility: hidden;
     transform: translateY(-8px) scale(.97);
@@ -496,7 +532,7 @@ body::before {
     align-items: center;
     gap: 10px;
     padding: 10px 12px;
-    border-radius: 10px;
+    border-radius: 6px;
     font-size: 14px;
     font-weight: 600;
     color: var(--text);
@@ -506,12 +542,12 @@ body::before {
 }
 .cp-select.open .cp-opt { animation: cpItem .28s ease backwards; animation-delay: calc(var(--i) * 30ms); }
 .cp-opt:hover,
-.cp-opt.hover { background: var(--cream); padding-left: 16px; }
-.cp-opt.sel { background: linear-gradient(135deg, #FFAA3B, var(--orange-dark)); color: #fff; }
+.cp-opt.hover { background: var(--btn-tan); padding-left: 16px; }
+.cp-opt.sel { background: var(--btn-main); color: #fff; }
 .cp-opt.sel::after { content: "✓"; margin-left: auto; padding-left: 14px; font-weight: 800; }
 
 .cp-opt::before { content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none; background: #CBBFAE; }
-.cp-opt[data-v="ACTIVE"]::before   { background: #1E8A4C; }
+.cp-opt[data-v="ACTIVE"]::before   { background: #17803D; }
 .cp-opt[data-v="UPCOMING"]::before { background: #1F6FB5; }
 .cp-opt[data-v="EXPIRED"]::before  { background: #999; }
 .cp-opt[data-v="USED_UP"]::before  { background: #C46A00; }
@@ -520,19 +556,6 @@ body::before {
 
 /* ----- Bảng ----- */
 .card { box-shadow: 0 14px 40px rgba(200, 140, 40, .10); }
-th { background: linear-gradient(180deg, #FFFCF3, #FFF6E2); }
-
-/* Mã coupon: "tấm vé" viền nét đứt */
-.dc-code {
-    display: inline-block;
-    padding: 3px 10px;
-    border: 1.5px dashed #E8C98F;
-    border-radius: 8px;
-    background: #FFF9EC;
-    transition: border-color .25s, background .25s, color .25s;
-}
-tbody tr:hover .dc-code { border-color: var(--orange); background: #FFF1D6; }
-.dc-code + .dc-sub { margin-top: 6px; }
 
 /* Thanh tiến độ lượt dùng */
 .cp-bar {
@@ -548,27 +571,13 @@ tbody tr:hover .dc-code { border-color: var(--orange); background: #FFF1D6; }
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, #FFC46B, var(--orange));
+    background: linear-gradient(90deg, #FFC46B, var(--btn-main));
     animation: cpFill .8s .45s cubic-bezier(.2, .8, .2, 1) backwards;
 }
-.cp-bar.full i { background: linear-gradient(90deg, #E8830C, var(--danger)); }
+.cp-bar.full i { background: linear-gradient(90deg, var(--btn-main), var(--red)); }
 
-/* Nhãn trạng thái có chấm, "Đang dùng" nhấp nháy nhẹ */
-.dc-pill::before {
-    content: "";
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    margin-right: 6px;
-    border-radius: 50%;
-    background: currentColor;
-    vertical-align: 1px;
-}
+/* "Đang dùng": chấm trắng nhấp nháy nhẹ */
 .dc-pill.ok::before { animation: cpPulse 1.8s ease-out infinite; }
-
-/* Nút thao tác: hover đổi màu đặc */
-.actions .btn-edit:hover { background: var(--orange); border-color: var(--orange); color: #fff; }
-.actions .btn-del:hover  { background: var(--danger); border-color: var(--danger); color: #fff; }
 
 /* Trạng thái trống: icon lơ lửng */
 .empty::before {

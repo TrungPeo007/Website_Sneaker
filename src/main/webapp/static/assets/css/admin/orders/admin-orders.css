@@ -1,4 +1,29 @@
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap");
+
 /* Giao diện trang Quản lý đơn hàng - PolySneaker */
+
+:root {
+    --ease: cubic-bezier(.22, .8, .3, 1);
+
+    /* Font */
+    --font-head: "Bricolage Grotesque", "Be Vietnam Pro", system-ui, sans-serif;
+    --font-body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    /* Màu nút theo mẫu mới */
+    --ink: #1E1410;
+    --btn-main: #FF5722;
+    --btn-main-dark: #F04A14;
+    --btn-tan: #EBD6BB;
+    --red: #C0392B;
+}
+
+body,
+input,
+button,
+select,
+textarea {
+    font-family: var(--font-body);
+}
 
 .top {
     display: flex;
@@ -8,11 +33,15 @@
     margin-bottom: 18px;
 }
 
+/* Tiêu đề: chữ đậm, khít */
 .page-title {
     margin: 0;
-    font-size: 24px;
+    font-family: var(--font-head);
+    font-size: 40px;
     font-weight: 800;
-    color: #111827;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    color: var(--ink);
 }
 
 .page-sub {
@@ -71,15 +100,20 @@
     height: 17px;
     color: #9ca3af;
     pointer-events: none;
+    transition: color .2s;
+}
+
+.search-box:focus-within svg {
+    color: var(--btn-main);
 }
 
 .search {
     width: 100%;
     padding: 10px 14px 10px 38px;
-    border: 1px solid #d1d5db;
-    border-radius: 10px;
+    border: 1.5px solid #d1d5db;
+    border-radius: 12px;
     background: #fff;
-    font-family: inherit;
+    font-family: var(--font-body);
     font-size: 14px;
     color: #111827;
     outline: none;
@@ -87,8 +121,8 @@
 }
 
 .search:focus {
-    border-color: #f26b1d;
-    box-shadow: 0 0 0 3px rgba(242, 107, 29, .14);
+    border-color: var(--btn-main);
+    box-shadow: 0 0 0 4px rgba(255, 87, 34, .15);
 }
 
 .card {
@@ -114,11 +148,11 @@ thead th {
     text-align: left;
     padding: 13px 16px;
     background: #f9fafb;
-    color: #374151;
-    font-size: 12px;
+    color: #6b7280;
+    font-size: 11.5px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: .04em;
+    letter-spacing: .08em;
     border-bottom: 1px solid #e5e7eb;
     white-space: nowrap;
 }
@@ -134,72 +168,78 @@ tbody tr:last-child td {
     border-bottom: none;
 }
 
+tbody tr {
+    transition: background .2s;
+}
+
 tbody tr:hover {
     background: #fafafa;
 }
 
-.status {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
+tbody tr:hover td:first-child {
+    box-shadow: inset 4px 0 0 var(--btn-main);
 }
 
-.status.on {
-    background: #ecfdf5;
-    color: #047857;
-    border: 1px solid #a7f3d0;
-}
-
-.status.off {
-    background: #fef2f2;
-    color: #b91c1c;
-    border: 1px solid #fecaca;
-}
-
+/* ----- Trạng thái: thẻ tag có khuyết mũi tên bên trái, chữ trắng ----- */
+.status,
 .tag {
     display: inline-flex;
     align-items: center;
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
+    gap: 8px;
+    padding: 7px 16px 7px 22px;
+    font-size: 12.5px;
+    font-weight: 800;
     white-space: nowrap;
+    color: #fff;
+    background: #8C7F70;
+    clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
+}
+
+.status::before,
+.tag::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fff;
+}
+
+.status.on {
+    background: #17803D;
+    color: #fff;
+}
+
+.status.off {
+    background: var(--red);
+    color: #fff;
 }
 
 .tag.st-pending {
-    background: #fff7ed;
-    color: #c2410c;
-    border: 1px solid #fed7aa;
+    background: #D97706;
+    color: #fff;
 }
 
 .tag.st-confirmed {
-    background: #eff6ff;
-    color: #1d4ed8;
-    border: 1px solid #bfdbfe;
+    background: #1F6FB5;
+    color: #fff;
 }
 
 .tag.st-shipping {
-    background: #f5f3ff;
-    color: #6d28d9;
-    border: 1px solid #ddd6fe;
+    background: #6D28D9;
+    color: #fff;
 }
 
 .tag.st-completed {
-    background: #ecfdf5;
-    color: #047857;
-    border: 1px solid #a7f3d0;
+    background: #17803D;
+    color: #fff;
 }
 
 .tag.st-cancelled {
-    background: #fef2f2;
-    color: #b91c1c;
-    border: 1px solid #fecaca;
+    background: var(--red);
+    color: #fff;
 }
 
+/* ----- Nút thao tác ----- */
 .actions {
     display: flex;
     align-items: center;
@@ -217,45 +257,56 @@ tbody tr:hover {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 6px 12px;
-    border-radius: 8px;
-    font-family: inherit;
-    font-size: 12.5px;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 6px;
+    font-family: var(--font-body);
+    font-size: 13.5px;
     font-weight: 700;
     line-height: 1.2;
     text-decoration: none;
     cursor: pointer;
     white-space: nowrap;
-    transition: background .18s, color .18s, border-color .18s, transform .12s;
+    transition: background .15s, color .15s, transform .15s var(--ease), box-shadow .15s var(--ease);
 }
 
+/* Sửa / Xem: nền trắng, viền đen */
 .btn-edit {
-    background: #fff7ed;
-    color: #c2410c;
-    border: 1px solid #fdba74;
+    background: #fff;
+    color: var(--ink);
+    border: 2px solid var(--ink);
 }
 
 .btn-edit:hover {
-    background: #f26b1d;
-    color: #fff;
-    border-color: #f26b1d;
+    background: var(--btn-tan);
+    transform: translateY(-2px);
+    box-shadow: 0 3px 0 var(--ink);
 }
 
+/* Xóa / Hủy đơn: nền trắng, viền đỏ, chữ đỏ */
 .btn-del {
-    background: #fef2f2;
-    color: #b91c1c;
-    border: 1px solid #fca5a5;
+    background: #fff;
+    color: var(--red);
+    border: 1.5px solid var(--red);
 }
 
 .btn-del:hover {
-    background: #dc2626;
+    background: var(--red);
     color: #fff;
-    border-color: #dc2626;
+    transform: translateY(-2px);
+    box-shadow: 0 3px 0 #7E2118;
 }
 
 .btn-edit:active,
 .btn-del:active {
-    transform: scale(.97);
+    transform: translateY(0);
+    box-shadow: none;
+}
+
+.btn-edit:focus-visible,
+.btn-del:focus-visible {
+    outline: 3px solid rgba(255, 87, 34, .45);
+    outline-offset: 2px;
 }
 
 .empty {
@@ -275,5 +326,13 @@ tbody tr:hover {
 @media (max-width: 900px) {
     table {
         min-width: 780px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
     }
 }

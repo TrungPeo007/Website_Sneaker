@@ -58,6 +58,27 @@ public class DiscountController {
         return res;
     }
 
+    /**
+     * Kệ mã kiểu Shopee: coupon công khai của shop + voucher riêng của khách, kèm số tiền sẽ giảm
+     * với giỏ hiện tại và có dùng được hay không (để khách bấm chọn, không cần gõ mã).
+     * subtotal chỉ để HIỂN THỊ; lúc đặt hàng thật, redeem() vẫn tính lại ở server.
+     */
+    @GetMapping("/api/discount/available")
+    @ResponseBody
+    public Map<String, Object> available(@RequestParam("subtotal") long subtotal, HttpSession session) {
+        Map<String, Object> res = new LinkedHashMap<>();
+        CurrentUser u = CurrentUser.from(session);
+        if (u == null) {
+            res.put("ok", false);
+            res.put("message", "Vui lòng đăng nhập để xem mã giảm giá");
+            return res;
+        }
+        res.put("ok", true);
+        res.put("coupons", service.availableCoupons(u.accountId(), subtotal));
+        res.put("vouchers", service.availableVouchers(u.accountId(), subtotal));
+        return res;
+    }
+
     @GetMapping("/my/vouchers")
     public String myVouchers(HttpSession session, Model model) {
         CurrentUser u = CurrentUser.from(session);

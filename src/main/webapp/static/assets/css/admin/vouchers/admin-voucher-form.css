@@ -1,4 +1,38 @@
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap");
+
 /* Form cấp voucher (admin/discount/voucher-form.jsp) */
+
+:root {
+    --ease: cubic-bezier(.22, .8, .3, 1);
+
+    /* Font */
+    --font-head: "Bricolage Grotesque", "Be Vietnam Pro", system-ui, sans-serif;
+    --font-body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    /* Màu nút theo mẫu mới */
+    --ink: #1E1410;
+    --btn-main: #FF5722;
+    --btn-main-dark: #F04A14;
+    --btn-tan: #EBD6BB;
+    --red: #C0392B;
+}
+
+body,
+input,
+button,
+select,
+textarea {
+    font-family: var(--font-body);
+}
+
+.page-title {
+    font-family: var(--font-head);
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    color: var(--ink);
+}
 
 .top {
     display: flex;
@@ -9,65 +43,75 @@
     margin-bottom: 22px;
 }
 
+/* Nút chính (Cấp voucher): cam đỏ, viền đen, bóng đổ cứng */
 .btn-add {
     position: relative;
     height: 44px;
-    padding: 0 24px;
-    border: none;
-    border-radius: 999px;
-    background: var(--orange);
+    padding: 0 26px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--btn-main);
     color: #fff;
     font-weight: 800;
-    font-size: 14px;
+    font-size: 14.5px;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    box-shadow: 0 10px 22px rgba(247, 148, 29, .3);
-    transition: background .15s, transform .18s, box-shadow .18s;
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: background .15s, transform .15s var(--ease), box-shadow .15s var(--ease);
 }
 
 .btn-add:hover {
-    background: var(--orange-dark);
-    transform: translateY(-2px);
-    box-shadow: 0 14px 28px rgba(247, 148, 29, .4);
+    background: var(--btn-main-dark);
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--ink);
 }
 
 .btn-add:active {
-    transform: translateY(0) scale(.97);
-    box-shadow: none;
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 var(--ink);
 }
 
+/* Nút phụ (Hủy): nền trắng, viền đen */
 .btn-edit {
     height: 44px;
-    padding: 0 20px;
-    border-radius: 999px;
-    border: 1.5px solid var(--cream-border);
+    padding: 0 24px;
+    border-radius: 12px;
+    border: 2px solid var(--ink);
     background: #fff;
-    color: var(--head);
+    color: var(--ink);
     font-weight: 700;
-    font-size: 14px;
+    font-size: 14.5px;
     display: inline-flex;
     align-items: center;
-    transition: background .15s, border-color .15s, transform .18s, box-shadow .18s;
+    transition: background .15s, transform .15s var(--ease), box-shadow .15s var(--ease);
 }
 
 .btn-edit:hover {
-    background: var(--cream);
-    border-color: var(--orange);
+    background: var(--btn-tan);
     transform: translateY(-2px);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, .1);
+    box-shadow: 0 3px 0 var(--ink);
 }
 
 .btn-edit:active {
-    transform: translateY(0) scale(.97);
+    transform: translateY(0);
     box-shadow: none;
 }
 
 button.btn-edit,
 button.btn-add {
     font: inherit;
+    font-family: var(--font-body);
+    font-size: 14.5px;
     font-weight: 800;
     cursor: pointer;
+}
+
+.btn-add:focus-visible,
+.btn-edit:focus-visible {
+    outline: 3px solid rgba(255, 87, 34, .45);
+    outline-offset: 2px;
 }
 
 /* ----- Form ----- */
@@ -105,13 +149,13 @@ button.btn-add {
     display: block;
     margin-bottom: 6px;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 700;
     color: #444;
     transition: color .2s;
 }
 
 .dc-f:focus-within label {
-    color: var(--orange-dark);
+    color: var(--btn-main);
 }
 
 .dc-f input[type=text],
@@ -120,9 +164,11 @@ button.btn-add {
     width: 100%;
     height: 42px;
     padding: 0 12px;
-    border: 1px solid #E5D9C6;
+    border: 1.5px solid #E5D9C6;
+    border-radius: 10px;
     background: #fff;
     font: inherit;
+    font-family: var(--font-body);
     color: #222;
     transition: border-color .25s, box-shadow .25s;
 }
@@ -135,8 +181,8 @@ button.btn-add {
 .dc-f input:focus,
 .dc-f select:focus {
     outline: none;
-    border-color: var(--orange);
-    box-shadow: 0 0 0 4px rgba(247, 148, 29, .18);
+    border-color: var(--btn-main);
+    box-shadow: 0 0 0 4px rgba(255, 87, 34, .15);
 }
 
 .dc-f input[readonly] {
@@ -167,13 +213,13 @@ button.btn-add {
 .dc-check input {
     width: 18px;
     height: 18px;
-    accent-color: var(--orange);
+    accent-color: var(--btn-main);
     cursor: pointer;
 }
 
 .dc-actions {
     display: flex;
-    gap: 10px;
+    gap: 12px;
     margin-top: 26px;
 }
 
@@ -190,98 +236,37 @@ button.btn-add {
 /* ================= HIỆU ỨNG ================= */
 
 @keyframes fadeUp {
-    from {
-        opacity: 0;
-        transform: translateY(14px);
-    }
-
-    to {
-        opacity: 1;
-        transform: none;
-    }
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: none; }
 }
 
 @keyframes slideIn {
-    from {
-        opacity: 0;
-        transform: translateX(-16px);
-    }
-
-    to {
-        opacity: 1;
-        transform: none;
-    }
+    from { opacity: 0; transform: translateX(-16px); }
+    to   { opacity: 1; transform: none; }
 }
 
 @keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
+    to { transform: rotate(360deg); }
 }
 
-.top {
-    animation: fadeUp .45s ease backwards;
-}
+.top        { animation: fadeUp .45s ease backwards; }
+.alert      { animation: slideIn .4s ease backwards; }
+.dc-card    { animation: fadeUp .5s .1s ease backwards; }
+.dc-f       { animation: fadeUp .45s ease backwards; }
 
-.alert {
-    animation: slideIn .4s ease backwards;
-}
+.dc-f:nth-child(1)    { animation-delay: .15s; }
+.dc-f:nth-child(2)    { animation-delay: .20s; }
+.dc-f:nth-child(3)    { animation-delay: .25s; }
+.dc-f:nth-child(4)    { animation-delay: .30s; }
+.dc-f:nth-child(5)    { animation-delay: .35s; }
+.dc-f:nth-child(6)    { animation-delay: .40s; }
+.dc-f:nth-child(7)    { animation-delay: .45s; }
+.dc-f:nth-child(8)    { animation-delay: .50s; }
+.dc-f:nth-child(9)    { animation-delay: .55s; }
+.dc-f:nth-child(10)   { animation-delay: .60s; }
+.dc-f:nth-child(n+11) { animation-delay: .65s; }
 
-.dc-card {
-    animation: fadeUp .5s .1s ease backwards;
-}
-
-.dc-f {
-    animation: fadeUp .45s ease backwards;
-}
-
-.dc-f:nth-child(1) {
-    animation-delay: .15s;
-}
-
-.dc-f:nth-child(2) {
-    animation-delay: .20s;
-}
-
-.dc-f:nth-child(3) {
-    animation-delay: .25s;
-}
-
-.dc-f:nth-child(4) {
-    animation-delay: .30s;
-}
-
-.dc-f:nth-child(5) {
-    animation-delay: .35s;
-}
-
-.dc-f:nth-child(6) {
-    animation-delay: .40s;
-}
-
-.dc-f:nth-child(7) {
-    animation-delay: .45s;
-}
-
-.dc-f:nth-child(8) {
-    animation-delay: .50s;
-}
-
-.dc-f:nth-child(9) {
-    animation-delay: .55s;
-}
-
-.dc-f:nth-child(10) {
-    animation-delay: .60s;
-}
-
-.dc-f:nth-child(n+11) {
-    animation-delay: .65s;
-}
-
-.dc-actions {
-    animation: fadeUp .45s .7s ease backwards;
-}
+.dc-actions { animation: fadeUp .45s .7s ease backwards; }
 
 /* Ô "Giảm tối đa" hiện ra ngay (không bị delay) khi đổi loại giảm */
 .dc-f.pop-in {

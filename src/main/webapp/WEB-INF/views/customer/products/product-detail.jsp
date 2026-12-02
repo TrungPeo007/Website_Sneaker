@@ -30,7 +30,7 @@
 </c:if>
 
 <%-- CSS của trang chi tiết sản phẩm (toàn bộ style nằm trong file này) --%>
-<link rel="stylesheet" href="${ctx}/static/assets/css/product-detail.css">
+<link rel="stylesheet" href="${ctx}/static/assets/css/customer/product-detail.css">
 
 <section class="pd">
 

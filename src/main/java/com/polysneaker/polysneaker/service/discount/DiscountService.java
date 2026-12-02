@@ -11,7 +11,9 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -22,6 +24,7 @@ import java.util.Map;
  * Phía khách:  preview()  -> xem trước số tiền giảm
  *              redeem()   -> gọi TRONG transaction đặt hàng, sau khi đã insert Orders + OrderDetails
  *              release()  -> gọi khi hủy đơn để trả lượt coupon / mở lại voucher
+ *              availableCoupons() / availableVouchers() -> kệ mã kiểu Shopee để khách bấm chọn
  * Phía admin:  list / save / toggle / delete coupon, issue / revoke voucher.
  */
 @Service
@@ -171,6 +174,76 @@ public class DiscountService {
     public List<Map<String, Object>> myVouchers(int accountId) {
         return jdbc.queryForList("SELECT * FROM dbo.vw_VoucherDetail WHERE AccountId = ? "
                 + "ORDER BY CASE WHEN EffectiveStatus = 'UNUSED' THEN 0 ELSE 1 END, ExpiresAt", accountId);
+    }
+
+    /**
+     * Kệ coupon công khai kiểu Shopee: trả về MỌI coupon đang chạy kèm
+     * số tiền sẽ giảm với giỏ hiện tại + có dùng được hay không (và lý do).
+     * Coupon dùng được xếp trước, giảm nhiều xếp trước.
+     * subtotal chỉ để HIỂN THỊ; lúc đặt hàng thật redeem() vẫn tính lại ở server.
+     */
+    public List<Map<String, Object>> availableCoupons(int accountId, long subtotal) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT * FROM dbo.vw_CouponSummary WHERE EffectiveStatus = 'ACTIVE'");
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> c : rows) {
+            Integer used = jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM dbo.CouponUsages WHERE CouponId = ? AND AccountId = ?",
+                    Integer.class, c.get("CouponId"), accountId);
+            boolean usedUp = used != null && used >= lng(c, "PerAccountLimit");
+            out.add(shelfItem(c, subtotal, usedUp ? "Bạn đã dùng hết lượt của mã này" : null));
+        }
+        sortShelf(out);
+        return out;
+    }
+
+    /**
+     * Kệ voucher của riêng khách đang đăng nhập (chỉ voucher chưa dùng, chưa hết hạn, chưa bị thu hồi).
+     * Cùng dạng dữ liệu với availableCoupons() để giao diện vẽ chung một kiểu thẻ.
+     */
+    public List<Map<String, Object>> availableVouchers(int accountId, long subtotal) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT *, CASE WHEN GETDATE() < StartsAt THEN 1 ELSE 0 END AS NotStarted "
+                        + "FROM dbo.vw_VoucherDetail WHERE AccountId = ? AND EffectiveStatus = 'UNUSED'",
+                accountId);
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> v : rows) {
+            boolean notStarted = lng(v, "NotStarted") == 1;
+            out.add(shelfItem(v, subtotal, notStarted ? "Chưa tới thời gian sử dụng" : null));
+        }
+        sortShelf(out);
+        return out;
+    }
+
+    /** Một thẻ mã trên kệ. blocked != null nghĩa là mã đang bị chặn vì lý do đó (không phụ thuộc giỏ hàng). */
+    private Map<String, Object> shelfItem(Map<String, Object> c, long subtotal, String blocked) {
+        long min = lng(c, "MinOrderAmount");
+        boolean enough = subtotal >= min;
+        boolean usable = blocked == null && enough;
+        long discount = usable
+                ? calc(str(c, "DiscountType"), lng(c, "DiscountValue"), lngOrNull(c, "MaxDiscount"), subtotal)
+                : 0;
+
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("code", c.get("Code"));
+        m.put("title", c.get("Title"));
+        m.put("type", c.get("DiscountType"));
+        m.put("value", lng(c, "DiscountValue"));
+        m.put("maxDiscount", lngOrNull(c, "MaxDiscount"));
+        m.put("minOrder", min);
+        m.put("expiresAt", c.get("ExpiresAt"));
+        m.put("discount", discount);
+        m.put("usable", usable);
+        m.put("reason", blocked != null ? blocked
+                : !enough ? "Mua thêm " + money(min - subtotal) + "đ để dùng mã" : "");
+        return m;
+    }
+
+    /** Dùng được xếp trước, trong đó giảm nhiều xếp trước. */
+    private static void sortShelf(List<Map<String, Object>> list) {
+        list.sort(Comparator
+                .comparing((Map<String, Object> m) -> !(Boolean) m.get("usable"))
+                .thenComparing(m -> -((Number) m.get("discount")).longValue()));
     }
 
     // =====================================================================

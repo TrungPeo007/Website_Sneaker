@@ -8,7 +8,7 @@
 <jsp:include page="/WEB-INF/views/layouts/header.jsp"/>
 
 <%-- CSS của trang danh sách sản phẩm --%>
-<link rel="stylesheet" href="${ctx}/static/assets/css/shop.css">
+<link rel="stylesheet" href="${ctx}/static/assets/css/customer/shop.css">
 
 <section class="sec shop-sec">
     <div class="sec-head">

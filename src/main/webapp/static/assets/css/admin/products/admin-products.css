@@ -1,7 +1,31 @@
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap");
+
 /* ===== CSS riêng của trang danh sách sản phẩm (products.jsp) ===== */
 
 :root {
     --ease: cubic-bezier(.22, .8, .3, 1);
+
+    /* Font */
+    --font-head: "Bricolage Grotesque", "Be Vietnam Pro", system-ui, sans-serif;
+    --font-body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    /* Màu nút theo mẫu mới */
+    --ink: #1E1410;          /* viền đen nâu */
+    --btn-main: #FF5722;     /* cam đỏ nút chính */
+    --btn-main-dark: #F04A14;
+    --btn-tan: #EBD6BB;      /* nút phụ màu be */
+    --btn-tan-dark: #E2C9A6;
+    --red: #C0392B;
+    --tag-on: #17803D;
+    --tag-off: #8C7F70;
+}
+
+body,
+input,
+button,
+select,
+textarea {
+    font-family: var(--font-body);
 }
 
 /* ---------- Hiệu ứng dùng chung ---------- */
@@ -26,9 +50,9 @@
 }
 
 @keyframes dotPulse {
-    0%   { box-shadow: 0 0 0 0 rgba(31, 157, 85, .45); }
-    70%  { box-shadow: 0 0 0 6px rgba(31, 157, 85, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(31, 157, 85, 0); }
+    0%   { box-shadow: 0 0 0 0 rgba(255, 255, 255, .6); }
+    70%  { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
 }
 
 @keyframes dotPulseRed {
@@ -48,10 +72,16 @@
     animation: fadeDown .5s var(--ease) both;
 }
 
-/* Thanh cam nhỏ chạy ra dưới tiêu đề */
+/* Tiêu đề: chữ đậm, khít */
 .page-title {
     position: relative;
     padding-bottom: 10px;
+    font-family: var(--font-head);
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    color: var(--ink);
 }
 
 .page-title::after {
@@ -62,54 +92,38 @@
     height: 4px;
     width: 44px;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--orange), #FFC46B);
+    background: linear-gradient(90deg, var(--btn-main), #FFC46B);
     animation: barGrow .7s .25s var(--ease) both;
 }
 
+/* Nút chính: cam đỏ, viền đen, đổ bóng cứng */
 .btn-add {
-    position: relative;
-    overflow: hidden;
     height: 44px;
     padding: 0 24px;
-    border: none;
-    border-radius: 999px;
-    background: var(--orange);
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--btn-main);
     color: #fff;
+    font-family: var(--font-body);
     font-weight: 800;
-    font-size: 14px;
+    font-size: 14.5px;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    box-shadow: 0 10px 22px rgba(247, 148, 29, .3);
-    transition: background .2s, transform .25s var(--ease), box-shadow .25s var(--ease);
-}
-
-/* Vệt sáng quét ngang khi rê chuột */
-.btn-add::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: -80%;
-    width: 50%;
-    height: 100%;
-    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .45), transparent);
-    transform: skewX(-20deg);
-    transition: left .6s var(--ease);
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: background .15s, transform .15s var(--ease), box-shadow .15s var(--ease);
 }
 
 .btn-add:hover {
-    background: var(--orange-dark);
-    transform: translateY(-2px);
-    box-shadow: 0 14px 28px rgba(247, 148, 29, .38);
-}
-
-.btn-add:hover::after {
-    left: 130%;
+    background: var(--btn-main-dark);
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--ink);
 }
 
 .btn-add:active {
-    transform: translateY(0) scale(.97);
-    box-shadow: 0 6px 14px rgba(247, 148, 29, .3);
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 var(--ink);
 }
 
 /* ---------- Thông báo ---------- */
@@ -150,11 +164,11 @@
 
 .search {
     width: 100%;
-    padding: 10px 14px 10px 42px;
-    border-radius: 12px;
+    padding: 12px 14px 12px 42px;
+    border-radius: 14px;
     border: 1.5px solid var(--cream-border);
     background: var(--cream);
-    font-family: inherit;
+    font-family: var(--font-body);
     font-size: 14px;
     color: var(--text);
     outline: none;
@@ -199,8 +213,8 @@ table {
 th {
     text-align: left;
     font-size: 11.5px;
-    font-weight: 800;
-    letter-spacing: .6px;
+    font-weight: 700;
+    letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--muted);
     padding: 14px 16px;
@@ -238,7 +252,7 @@ tr:last-child td {
 
 /* Vạch cam bên trái hiện ra khi rê chuột vào dòng */
 tbody td:first-child {
-    box-shadow: inset 0 0 0 var(--orange);
+    box-shadow: inset 0 0 0 var(--btn-main);
     transition: background .2s, box-shadow .25s var(--ease);
 }
 
@@ -247,7 +261,7 @@ tbody tr:hover {
 }
 
 tbody tr:hover td:first-child {
-    box-shadow: inset 4px 0 0 var(--orange);
+    box-shadow: inset 4px 0 0 var(--btn-main);
 }
 
 /* Ảnh sản phẩm: giữ nguyên tỉ lệ, nằm gọn trong khung, không bị cắt */
@@ -279,11 +293,10 @@ tbody tr:hover td:first-child {
     transition: transform .35s var(--ease);
 }
 
-/* Rê chuột vào dòng: khung ảnh sáng viền, ảnh phóng nhẹ */
 tbody tr:hover .thumb {
-    border-color: var(--orange);
-    box-shadow: 0 8px 18px rgba(247, 148, 29, .22);
-    transform: translateY(-2px);
+    border-color: var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+    transform: translate(-1px, -2px);
 }
 
 tbody tr:hover .thumb img {
@@ -291,13 +304,16 @@ tbody tr:hover .thumb img {
 }
 
 .p-name {
+    font-family: var(--font-head);
+    font-size: 15.5px;
     font-weight: 800;
+    letter-spacing: -0.01em;
     color: var(--head);
     transition: color .2s;
 }
 
 tbody tr:hover .p-name {
-    color: var(--orange-dark);
+    color: var(--btn-main);
 }
 
 .p-meta {
@@ -306,16 +322,17 @@ tbody tr:hover .p-name {
     margin-top: 3px;
 }
 
+/* Nhãn nhỏ dạng viên thuốc (như chữ "Nhóm") */
 .chip {
     display: inline-block;
     margin-left: 6px;
-    padding: 2px 9px;
+    padding: 3px 10px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #FFEBC9, #FFDDA6);
-    color: var(--amber);
-    font-size: 10.5px;
+    background: #FFE2B8;
+    color: #D9730D;
+    font-size: 11px;
     font-weight: 800;
-    letter-spacing: .3px;
+    letter-spacing: .2px;
     vertical-align: middle;
 }
 
@@ -364,15 +381,16 @@ tbody tr:hover .p-name {
     animation: dotPulseRed 2s infinite;
 }
 
-/* ---------- Trạng thái (có chấm nhỏ) ---------- */
+/* ---------- Trạng thái: thẻ tag có khuyết mũi tên bên trái ---------- */
 .status {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 4px 12px;
-    border-radius: 999px;
-    font-size: 12px;
+    gap: 8px;
+    padding: 7px 16px 7px 22px;
+    font-size: 12.5px;
     font-weight: 800;
+    color: #fff;
+    clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
 }
 
 .status::before {
@@ -380,12 +398,12 @@ tbody tr:hover .p-name {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: currentColor;
+    background: #fff;
 }
 
 .status.on {
-    background: #E7F6EC;
-    color: var(--ok);
+    background: var(--tag-on);
+    color: #fff;
 }
 
 .status.on::before {
@@ -393,8 +411,8 @@ tbody tr:hover .p-name {
 }
 
 .status.off {
-    background: #F3EEE6;
-    color: var(--muted);
+    background: var(--tag-off);
+    color: #fff;
 }
 
 /* ---------- Nút thao tác ---------- */
@@ -408,54 +426,54 @@ tbody tr:hover .p-name {
 .btn-del {
     height: 36px;
     padding: 0 16px;
-    border-radius: 10px;
-    font-size: 13px;
+    border-radius: 6px;
+    font-family: var(--font-body);
+    font-size: 13.5px;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     white-space: nowrap;
-    transition: background .2s, border-color .2s, color .2s,
-                transform .2s var(--ease), box-shadow .2s var(--ease);
+    transition: background .15s, color .15s, transform .15s var(--ease), box-shadow .15s var(--ease);
 }
 
+/* Sửa: nền trắng, viền đen */
 .btn-edit {
-    border: 1px solid var(--cream-border);
+    border: 2px solid var(--ink);
     background: #fff;
-    color: var(--head);
+    color: var(--ink);
 }
 
 .btn-edit:hover {
-    background: var(--cream);
-    border-color: var(--orange);
+    background: var(--btn-tan);
     transform: translateY(-2px);
-    box-shadow: 0 6px 14px rgba(247, 148, 29, .18);
+    box-shadow: 0 3px 0 var(--ink);
 }
 
+/* Xóa: nền trắng, viền đỏ, chữ đỏ */
 .btn-del {
-    border: 1px solid #F2B79B;
+    border: 1.5px solid var(--red);
     background: #fff;
-    color: var(--danger);
+    color: var(--red);
 }
 
 .btn-del:hover {
-    background: var(--danger);
-    border-color: var(--danger);
+    background: var(--red);
     color: #fff;
     transform: translateY(-2px);
-    box-shadow: 0 8px 18px rgba(214, 69, 20, .28);
+    box-shadow: 0 3px 0 #7E2118;
 }
 
 .btn-edit:active,
 .btn-del:active {
-    transform: translateY(0) scale(.96);
+    transform: translateY(0);
     box-shadow: none;
 }
 
 .btn-edit:focus-visible,
 .btn-del:focus-visible,
 .btn-add:focus-visible {
-    outline: 3px solid rgba(247, 148, 29, .45);
+    outline: 3px solid rgba(255, 87, 34, .45);
     outline-offset: 2px;
 }
 

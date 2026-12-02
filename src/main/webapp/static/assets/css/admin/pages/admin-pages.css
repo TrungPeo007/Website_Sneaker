@@ -1,4 +1,42 @@
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap");
+
 /* ===== CSS riêng của trang quản lý chính sách (pages.jsp + page-form.jsp) ===== */
+
+:root {
+    --ease: cubic-bezier(.22, .8, .3, 1);
+
+    /* Font */
+    --font-head: "Bricolage Grotesque", "Be Vietnam Pro", system-ui, sans-serif;
+    --font-body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    /* Màu nút theo mẫu mới */
+    --ink: #1E1410;
+    --btn-main: #FF5722;
+    --btn-main-dark: #F04A14;
+    --btn-tan: #EBD6BB;
+    --btn-tan-dark: #E2C9A6;
+    --red: #C0392B;
+    --tag-on: #17803D;
+    --tag-off: #8C7F70;
+}
+
+body,
+input,
+button,
+select,
+textarea {
+    font-family: var(--font-body);
+}
+
+.page-title {
+    font-family: var(--font-head);
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    color: var(--ink);
+}
+
 .top {
     display: flex;
     align-items: flex-end;
@@ -8,24 +46,33 @@
     margin-bottom: 22px;
 }
 
+/* Nút chính: cam đỏ, viền đen, đổ bóng cứng */
 .btn-add {
     height: 44px;
     padding: 0 24px;
-    border: none;
-    border-radius: 999px;
-    background: var(--orange);
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--btn-main);
     color: #fff;
     font-weight: 800;
-    font-size: 14px;
+    font-size: 14.5px;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    box-shadow: 0 10px 22px rgba(247, 148, 29, .3);
-    transition: background .15s;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: background .15s, transform .15s var(--ease), box-shadow .15s var(--ease);
 }
 
 .btn-add:hover {
-    background: var(--orange-dark);
+    background: var(--btn-main-dark);
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--ink);
+}
+
+.btn-add:active {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 var(--ink);
 }
 
 .alert.ok {
@@ -56,8 +103,8 @@ table {
 th {
     text-align: left;
     font-size: 11.5px;
-    font-weight: 800;
-    letter-spacing: .6px;
+    font-weight: 700;
+    letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--muted);
     padding: 14px 16px;
@@ -76,12 +123,23 @@ tr:last-child td {
     border-bottom: none;
 }
 
+tbody tr {
+    transition: background .2s;
+}
+
 tbody tr:hover {
     background: #FFFCF5;
 }
 
+tbody tr:hover td:first-child {
+    box-shadow: inset 4px 0 0 var(--btn-main);
+}
+
 .pg-name {
+    font-family: var(--font-head);
+    font-size: 15.5px;
     font-weight: 800;
+    letter-spacing: -0.01em;
     color: var(--head);
 }
 
@@ -93,7 +151,7 @@ tbody tr:hover {
 }
 
 .pg-slug:hover {
-    color: var(--orange);
+    color: var(--btn-main);
     text-decoration: underline;
 }
 
@@ -108,12 +166,13 @@ tbody tr:hover {
     color: var(--head);
 }
 
+/* Nhãn nhỏ dạng viên thuốc (như chữ "Nhóm") */
 .tag {
     display: inline-block;
     padding: 3px 11px;
     border-radius: 999px;
-    background: #FFEBC9;
-    color: var(--amber);
+    background: #FFE2B8;
+    color: #D9730D;
     font-size: 11.5px;
     font-weight: 800;
 }
@@ -123,24 +182,38 @@ tbody tr:hover {
     color: var(--muted);
 }
 
+/* Trạng thái: thẻ tag có khuyết mũi tên bên trái */
 .status {
-    display: inline-block;
-    padding: 4px 12px;
-    border-radius: 999px;
-    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 16px 7px 22px;
+    font-size: 12.5px;
     font-weight: 800;
+    color: #fff;
+    background: var(--tag-off);
+    clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
+}
+
+.status::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fff;
 }
 
 .status.on {
-    background: #E7F6EC;
-    color: var(--ok);
+    background: var(--tag-on);
+    color: #fff;
 }
 
 .status.off {
-    background: #F3EEE6;
-    color: var(--muted);
+    background: var(--tag-off);
+    color: #fff;
 }
 
+/* ----- Nút thao tác ----- */
 .actions {
     display: flex;
     gap: 8px;
@@ -151,34 +224,47 @@ tbody tr:hover {
 .btn-del {
     height: 36px;
     padding: 0 16px;
-    border-radius: 10px;
-    font-size: 13px;
+    border-radius: 6px;
+    font-size: 13.5px;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    transition: background .15s, border-color .15s, color .15s;
+    white-space: nowrap;
+    transition: background .15s, color .15s, transform .15s var(--ease), box-shadow .15s var(--ease);
 }
 
+/* Sửa: nền trắng, viền đen */
 .btn-edit {
-    border: 1px solid var(--cream-border);
+    border: 2px solid var(--ink);
     background: #fff;
-    color: var(--head);
+    color: var(--ink);
 }
 
 .btn-edit:hover {
-    background: var(--cream);
-    border-color: var(--orange);
+    background: var(--btn-tan);
+    transform: translateY(-2px);
+    box-shadow: 0 3px 0 var(--ink);
 }
 
+/* Xóa: nền trắng, viền đỏ, chữ đỏ */
 .btn-del {
-    border: 1px solid #F2B79B;
+    border: 1.5px solid var(--red);
     background: #fff;
-    color: var(--danger);
+    color: var(--red);
 }
 
 .btn-del:hover {
-    background: #FFEDE5;
+    background: var(--red);
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 3px 0 #7E2118;
+}
+
+.btn-edit:active,
+.btn-del:active {
+    transform: translateY(0);
+    box-shadow: none;
 }
 
 .actions form {
@@ -241,11 +327,11 @@ label.f {
     border-radius: 12px;
     border: 1.5px solid var(--cream-border);
     background: var(--cream);
-    font-family: inherit;
+    font-family: var(--font-body);
     font-size: 14px;
     color: var(--text);
     outline: none;
-    transition: border-color .15s, background .15s;
+    transition: border-color .15s, background .15s, box-shadow .2s;
 }
 
 .pg-form-card textarea {
@@ -257,8 +343,9 @@ label.f {
 .pg-form-card input:focus,
 .pg-form-card select:focus,
 .pg-form-card textarea:focus {
-    border-color: var(--orange);
+    border-color: var(--btn-main);
     background: #fff;
+    box-shadow: 0 0 0 4px rgba(255, 87, 34, .15);
 }
 
 .hint {
@@ -288,49 +375,65 @@ label.f {
 .check input {
     width: 18px;
     height: 18px;
-    accent-color: var(--orange);
+    accent-color: var(--btn-main);
 }
 
 .form-actions {
     display: flex;
     justify-content: flex-end;
-    gap: 10px;
+    gap: 12px;
     margin-top: 26px;
 }
 
 .btn-save {
     height: 44px;
     padding: 0 28px;
-    border: none;
-    border-radius: 999px;
-    background: var(--orange);
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--btn-main);
     color: #fff;
     font-weight: 800;
-    font-size: 14px;
+    font-size: 14.5px;
     cursor: pointer;
-    box-shadow: 0 10px 22px rgba(247, 148, 29, .3);
-    transition: background .15s;
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: background .15s, transform .15s var(--ease), box-shadow .15s var(--ease);
 }
 
 .btn-save:hover {
-    background: var(--orange-dark);
+    background: var(--btn-main-dark);
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--ink);
 }
 
+.btn-save:active {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 var(--ink);
+}
+
+/* Hủy: nền trắng, viền đen (như nút "Sửa") */
 .btn-cancel {
     height: 44px;
     padding: 0 24px;
-    border-radius: 999px;
-    border: 1.5px solid var(--cream-border);
+    border-radius: 12px;
+    border: 2px solid var(--ink);
     background: #fff;
-    color: var(--head);
+    color: var(--ink);
     font-weight: 700;
-    font-size: 14px;
+    font-size: 14.5px;
     display: inline-flex;
     align-items: center;
+    transition: background .15s, transform .15s var(--ease), box-shadow .15s var(--ease);
 }
 
 .btn-cancel:hover {
-    background: var(--cream);
+    background: var(--btn-tan);
+    transform: translateY(-2px);
+    box-shadow: 0 3px 0 var(--ink);
+}
+
+.btn-cancel:active {
+    transform: translateY(0);
+    box-shadow: none;
 }
 
 @media (max-width: 700px) {
@@ -359,16 +462,18 @@ label.f {
 .pg-eyebrow {
     font-size: 11px;
     font-weight: 800;
-    letter-spacing: .8px;
+    letter-spacing: .1em;
     text-transform: uppercase;
-    color: var(--amber);
+    color: #D9730D;
 }
 
 .pg-group-title {
     margin: 2px 0 0;
-    font-size: 19px;
+    font-family: var(--font-head);
+    font-size: 21px;
     font-weight: 800;
-    color: var(--head);
+    letter-spacing: -0.02em;
+    color: var(--ink);
 }
 
 .pg-group-sub {
@@ -377,23 +482,31 @@ label.f {
     color: var(--muted);
 }
 
+/* Nút phụ màu be, viền đen (như "+ Danh mục con") */
 .btn-add-sm {
     height: 38px;
     padding: 0 18px;
-    border: 1.5px solid var(--orange);
-    border-radius: 999px;
-    background: #fff;
-    color: var(--orange-dark);
-    font-weight: 800;
-    font-size: 13px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: var(--btn-tan);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 13.5px;
     display: inline-flex;
     align-items: center;
-    transition: background .15s, color .15s;
+    cursor: pointer;
+    transition: background .15s, transform .15s var(--ease), box-shadow .15s var(--ease);
 }
 
 .btn-add-sm:hover {
-    background: var(--orange);
-    color: #fff;
+    background: var(--btn-tan-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 3px 0 var(--ink);
+}
+
+.btn-add-sm:active {
+    transform: translateY(0);
+    box-shadow: none;
 }
 
 .pg-content-ok {
@@ -406,4 +519,22 @@ label.f {
     font-size: 12.5px;
     font-weight: 700;
     color: var(--danger);
+}
+
+.btn-add:focus-visible,
+.btn-edit:focus-visible,
+.btn-del:focus-visible,
+.btn-add-sm:focus-visible,
+.btn-save:focus-visible,
+.btn-cancel:focus-visible {
+    outline: 3px solid rgba(255, 87, 34, .45);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+    }
 }
