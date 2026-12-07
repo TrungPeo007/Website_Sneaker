@@ -7,6 +7,7 @@
     pageCss    : (tuỳ chọn) CSS riêng của trang, tính từ static/assets/css/admin/
                  ví dụ: products/admin-products.css
 --%>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
 <c:set var="cssAdmin" value="${ctx}/static/assets/css/admin" />
 <!DOCTYPE html>

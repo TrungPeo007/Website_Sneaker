@@ -1,19 +1,24 @@
 /* =====================================================================
-   checkout.css - Trang thanh toán PolySneaker (đứng riêng, không header/footer web)
-   Bố cục 2 cột: trái = thông tin, phải = tóm tắt đơn hàng (nền khác màu).
+   checkout.css - Trang thanh toán PolySneaker
+   Phong cách: neo-brutalism / streetwear
+   (viền đen dày, bóng cứng, nền cam sọc chéo, số kiểu tem in)
    Tự chứa biến màu, không phụ thuộc main.css.
-   Đặt tại: /static/assets/css/checkout.css
+   Đặt tại: /static/assets/css/customer/checkout.css
    ===================================================================== */
 
 :root {
     --orange: #F7941D;
     --orange-dark: #E8830C;
-    --head: #6E3A12;
-    --text: #333;
-    --muted: #707070;
-    --line: #D9D9D9;
-    --soft-line: #E8E2D6;
-    --panel: #FAF6EE;
+    --orange-soft: #FFE7C2;
+    --ink: #121212;
+    --text: #2B2B2B;
+    --muted: #6B6B6B;
+    --paper: #F5F0E6;
+    --white: #fff;
+    --err: #D9400B;
+    --bw: 2px;
+    --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    --ease: cubic-bezier(.3, .7, .3, 1);
 }
 
 * {
@@ -25,7 +30,7 @@ body.co-body {
     font-family: 'Nunito Sans', Arial, sans-serif;
     font-size: 14px;
     color: var(--text);
-    background: #fff;
+    background: var(--paper);
     -webkit-font-smoothing: antialiased;
 }
 
@@ -34,22 +39,45 @@ a {
     text-decoration: none;
 }
 
-/* ===== Thanh trên cùng: logo giữa, túi bên phải ===== */
+/* =====================================================================
+   THANH TRÊN CÙNG (đen, logo trắng)
+   ===================================================================== */
 .co-top {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     height: 72px;
-    border-bottom: 1px solid var(--soft-line);
-    background: #fff;
+    background: var(--ink);
+    border-bottom: 3px solid var(--orange);
+}
+
+/* nhãn "Thanh toán bảo mật" + khóa */
+.co-top::after {
+    content: "Thanh toán bảo mật";
+    position: absolute;
+    left: 40px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 6px 12px 6px 34px;
+    border: 1.5px solid var(--orange);
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    color: var(--orange);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23F7941D' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") no-repeat 12px center;
 }
 
 .co-brand {
-    font-size: 24px;
+    font-size: 26px;
     font-weight: 800;
-    letter-spacing: .3px;
-    color: var(--head);
+    font-style: italic;
+    letter-spacing: -.5px;
+    text-transform: uppercase;
+    color: #fff;
 }
 
 .co-brand b {
@@ -59,91 +87,157 @@ a {
 
 .co-bag {
     position: absolute;
-    right: 28px;
+    right: 32px;
     top: 50%;
-    width: 40px;
-    height: 40px;
-    margin-top: -20px;
+    width: 44px;
+    height: 44px;
+    margin-top: -22px;
     display: grid;
     place-items: center;
-    border-radius: 50%;
-    color: var(--head);
-    transition: background .15s, color .15s;
+    border: var(--bw) solid var(--ink);
+    border-radius: 6px;
+    background: var(--orange);
+    color: var(--ink);
+    box-shadow: 3px 3px 0 #fff;
+    transition: transform .15s var(--ease), box-shadow .15s var(--ease);
 }
 
 .co-bag:hover {
-    background: #FFF3DE;
-    color: var(--orange);
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #fff;
 }
 
-/* ===== Bố cục 2 cột ===== */
+/* =====================================================================
+   BỐ CỤC 2 CỘT
+   ===================================================================== */
 .co-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    min-height: calc(100vh - 73px);
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    min-height: calc(100vh - 75px);
 }
 
+/* ---- cột trái: giấy kẻ chấm ---- */
 .co-main {
-    padding: 36px 48px 64px;
+    padding: 48px 56px 80px;
+    background:
+        radial-gradient(rgba(18, 18, 18, .13) 1px, transparent 1.2px) 0 0 / 20px 20px,
+        var(--paper);
 }
 
 .co-col {
     max-width: 520px;
     margin-left: auto;
+    counter-reset: step;
 }
 
+/* ---- cột phải: cam sọc chéo ---- */
 .co-sum {
-    padding: 36px 48px 64px;
-    background: var(--panel);
-    border-left: 1px solid var(--soft-line);
+    padding: 56px 56px 80px;
+    background:
+        repeating-linear-gradient(-45deg, rgba(255, 255, 255, .13) 0 2px, transparent 2px 14px),
+        var(--orange);
+    border-left: 3px solid var(--ink);
 }
 
 .co-sum-in {
     position: sticky;
-    top: 28px;
-    max-width: 420px;
+    top: 32px;
+    max-width: 430px;
+    padding: 30px 24px 24px;
+    background: #fff;
+    border: var(--bw) solid var(--ink);
+    border-radius: 6px;
+    box-shadow: 8px 8px 0 var(--ink);
 }
 
-/* ===== Thông báo lỗi ===== */
+/* "nhãn" dán trên đầu hóa đơn */
+.co-sum-in::before {
+    content: "Đơn hàng của bạn";
+    position: absolute;
+    top: -15px;
+    left: 20px;
+    padding: 5px 12px;
+    background: var(--ink);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transform: rotate(-1.5deg);
+}
+
+/* =====================================================================
+   THÔNG BÁO LỖI
+   ===================================================================== */
 .co-alert {
-    margin-bottom: 22px;
-    padding: 13px 16px;
-    border-radius: 6px;
+    margin-bottom: 28px;
+    padding: 14px 16px;
+    border: var(--bw) solid var(--ink);
+    border-radius: 4px;
     font-size: 13.5px;
     font-weight: 700;
     line-height: 1.5;
+    box-shadow: 4px 4px 0 var(--ink);
 }
 
 .co-alert.err {
-    background: #FFF1EB;
-    border: 1px solid #F8CDB8;
-    color: #C2410C;
+    background: #FFE3D6;
+    color: #8F2A05;
 }
 
-/* ===== Tiêu đề từng phần ===== */
-.co-h {
-    margin: 0 0 14px;
-    font-size: 19px;
+.co-alert.err::before {
+    content: "! ";
+    font-family: var(--mono);
     font-weight: 800;
-    color: var(--head);
+    color: var(--err);
+}
+
+/* =====================================================================
+   TIÊU ĐỀ TỪNG PHẦN (số outline to + chữ in hoa)
+   ===================================================================== */
+.co-h {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin: 0 0 18px;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+    color: var(--ink);
+}
+
+.co-h::before {
+    counter-increment: step;
+    content: counter(step, decimal-leading-zero);
+    font-family: var(--mono);
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -1px;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--ink);
 }
 
 .co-h:not(:first-of-type),
 .co-col > .co-grid + .co-h {
-    margin-top: 34px;
+    margin-top: 44px;
 }
 
 .co-sub {
-    margin: -8px 0 14px;
+    margin: -8px 0 16px;
     font-size: 13px;
     color: var(--muted);
 }
 
-/* ===== Ô nhập (nhãn nổi lên khi gõ) ===== */
+/* =====================================================================
+   Ô NHẬP
+   ===================================================================== */
 .co-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    gap: 16px;
 }
 
 .co-f {
@@ -157,72 +251,104 @@ a {
 
 .co-f input {
     width: 100%;
-    height: 52px;
-    padding: 20px 14px 6px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
+    height: 58px;
+    padding: 24px 16px 6px;
+    border: var(--bw) solid var(--ink);
+    border-radius: 4px;
     background: #fff;
     font-family: inherit;
-    font-size: 14.5px;
-    color: var(--text);
-    caret-color: var(--orange);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    caret-color: var(--orange-dark);
     outline: none;
-    transition: border-color .15s, box-shadow .2s;
+    box-shadow: 0 0 0 var(--orange);
+    transition: transform .15s var(--ease), box-shadow .15s var(--ease), background .15s var(--ease);
 }
 
 .co-f input:hover {
-    border-color: #BDBDBD;
+    background: #FFFCF6;
 }
 
+/* focus: ô "nhấc" lên, bóng cam cứng */
 .co-f input:focus {
-    border-color: var(--orange);
-    box-shadow: 0 0 0 3px rgba(247, 148, 29, .15);
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--orange);
+    background: #fff;
 }
 
 .co-f input:not(:placeholder-shown):invalid {
-    border-color: #E58A5C;
+    background: #FFF1EA;
+    box-shadow: 4px 4px 0 var(--err);
 }
 
 .co-f label {
     position: absolute;
-    left: 15px;
+    left: 18px;
     top: 50%;
     transform: translateY(-50%);
-    max-width: calc(100% - 30px);
+    max-width: calc(100% - 36px);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 14px;
+    font-weight: 600;
     color: var(--muted);
     pointer-events: none;
-    transition: top .15s, transform .15s, font-size .15s;
+    transition: top .15s var(--ease), transform .15s var(--ease), font-size .15s var(--ease);
 }
 
 .co-f input:focus + label,
 .co-f input:not(:placeholder-shown) + label {
     top: 10px;
     transform: none;
-    font-size: 11.5px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .6px;
+    text-transform: uppercase;
 }
 
-/* ===== Phương thức thanh toán ===== */
+.co-f input:focus + label {
+    color: var(--orange-dark);
+}
+
+/* ô chỉ đọc: nền sọc chéo xám */
+input[readonly],
+.co-f input[readonly]:hover {
+    background:
+        repeating-linear-gradient(-45deg, rgba(18, 18, 18, .05) 0 6px, transparent 6px 12px),
+        #EFEAE0;
+    color: var(--muted);
+    cursor: not-allowed;
+}
+
+.co-f input[readonly]:focus {
+    transform: none;
+    box-shadow: none;
+}
+
+/* =====================================================================
+   PHƯƠNG THỨC THANH TOÁN
+   ===================================================================== */
 .co-opt {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
-    padding: 16px 18px;
-    border: 1.5px solid var(--orange);
-    border-radius: 6px;
-    background: #FFF9EE;
+    gap: 14px;
+    padding: 18px 20px;
+    border: var(--bw) solid var(--ink);
+    border-radius: 4px;
+    background: var(--orange-soft);
+    box-shadow: 5px 5px 0 var(--ink);
     cursor: default;
 }
 
 .co-opt input {
     flex-shrink: 0;
-    width: 17px;
-    height: 17px;
+    width: 18px;
+    height: 18px;
     margin: 2px 0 0;
-    accent-color: var(--orange);
+    accent-color: var(--ink);
 }
 
 .co-opt span {
@@ -233,39 +359,62 @@ a {
 }
 
 .co-opt b {
-    font-size: 14.5px;
+    font-size: 15px;
     font-weight: 800;
-    color: var(--head);
+    color: var(--ink);
 }
 
 .co-opt small {
     font-size: 12.5px;
-    line-height: 1.5;
-    color: var(--muted);
+    line-height: 1.55;
+    color: #5A5144;
 }
 
-/* ===== Nút đặt hàng ===== */
+/* =====================================================================
+   NÚT ĐẶT HÀNG (đen, bóng cam, bấm là "lún")
+   ===================================================================== */
 .co-btn {
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: 12px;
     width: 100%;
-    height: 54px;
-    margin-top: 28px;
-    border: none;
-    border-radius: 6px;
-    background: var(--orange);
+    height: 60px;
+    margin-top: 36px;
+    border: var(--bw) solid var(--ink);
+    border-radius: 4px;
+    background: var(--ink);
     color: #fff;
     font-family: inherit;
-    font-size: 15px;
+    font-size: 15.5px;
     font-weight: 800;
-    letter-spacing: .3px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
     cursor: pointer;
-    transition: background .15s;
+    box-shadow: 6px 6px 0 var(--orange);
+    transition: transform .15s var(--ease), box-shadow .15s var(--ease), background .15s var(--ease);
+}
+
+.co-btn::after {
+    content: "→";
+    font-size: 20px;
+    line-height: 1;
+    color: var(--orange);
+    transition: transform .15s var(--ease);
 }
 
 .co-btn:hover {
-    background: var(--orange-dark);
+    transform: translate(3px, 3px);
+    box-shadow: 3px 3px 0 var(--orange);
+}
+
+.co-btn:hover::after {
+    transform: translateX(4px);
+}
+
+.co-btn:active {
+    transform: translate(6px, 6px);
+    box-shadow: 0 0 0 var(--orange);
 }
 
 .co-btn:focus-visible,
@@ -276,61 +425,75 @@ a {
 }
 
 .co-btn:disabled {
-    background: #F3C77A;
+    background: #8A8A8A;
+    border-color: #8A8A8A;
+    box-shadow: 6px 6px 0 #CFCFCF;
+    transform: none;
     cursor: wait;
+}
+
+.co-btn:disabled::after {
+    content: none;
 }
 
 .co-back {
     display: inline-block;
-    margin-top: 18px;
+    margin-top: 24px;
     font-size: 13.5px;
-    font-weight: 700;
-    color: var(--head);
+    font-weight: 800;
+    color: var(--ink);
+    background: linear-gradient(var(--orange), var(--orange)) 0 100% / 0 3px no-repeat;
+    padding-bottom: 2px;
+    transition: background-size .2s var(--ease);
 }
 
 .co-back:hover {
-    color: var(--orange);
+    background-size: 100% 3px;
 }
 
-/* ===== Cột phải: danh sách sản phẩm ===== */
+/* =====================================================================
+   HÓA ĐƠN: DANH SÁCH SẢN PHẨM
+   ===================================================================== */
 .co-line {
     display: grid;
-    grid-template-columns: 64px 1fr auto;
+    grid-template-columns: 68px 1fr auto;
     gap: 14px;
     align-items: center;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
 }
 
 .co-thumb {
     position: relative;
-    width: 64px;
-    height: 64px;
-    border: 1px solid var(--soft-line);
-    border-radius: 8px;
-    background: #fff;
+    width: 68px;
+    height: 68px;
+    border: var(--bw) solid var(--ink);
+    border-radius: 4px;
+    background: var(--paper);
 }
 
 .co-thumb img {
     width: 100%;
     height: 100%;
     object-fit: contain;
-    border-radius: 8px;
+    border-radius: 3px;
 }
 
-/* chấm tròn số lượng ở góc ảnh */
+/* chấm số lượng */
 .co-qty {
     position: absolute;
-    top: -8px;
-    right: -8px;
-    min-width: 22px;
-    height: 22px;
+    top: -10px;
+    right: -10px;
+    min-width: 24px;
+    height: 24px;
     padding: 0 6px;
+    border: var(--bw) solid var(--ink);
     border-radius: 999px;
-    background: var(--head);
-    color: #fff;
+    background: var(--orange);
+    color: var(--ink);
+    font-family: var(--mono);
     font-style: normal;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 800;
     display: grid;
     place-items: center;
 }
@@ -342,125 +505,188 @@ a {
 .co-lname b {
     display: block;
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 800;
     line-height: 1.35;
-    color: var(--text);
+    color: var(--ink);
 }
 
 .co-lname small {
-    font-size: 12px;
-    color: var(--muted);
+    display: inline-block;
+    margin-top: 4px;
+    padding: 1px 8px;
+    border: 1.5px solid var(--ink);
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--ink);
 }
 
 .co-lprice {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--text);
-    font-variant-numeric: tabular-nums;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--ink);
+    white-space: nowrap;
 }
 
-/* ===== Mã giảm giá (nội dung do discount-box.jsp dựng) ===== */
+/* =====================================================================
+   MÃ GIẢM GIÁ (nội dung do discount-box.jsp dựng)
+   Không kẻ viền ở đây để khỏi chồng với viền của chính discount-box.
+   ===================================================================== */
 .co-disc {
-    margin: 22px 0 20px;
+    margin: 20px 0 18px;
+    padding: 0;
+    border: 0;
+}
+
+/* gỡ gạch chân thừa (nút "Áp voucher", số tiền...) */
+.co-sum a,
+.co-sum button,
+.co-sum b,
+.co-sum span,
+.co-disc * {
+    text-decoration: none;
 }
 
 .co-disc input[type="text"],
 .co-disc input:not([type]) {
     height: 46px;
     padding: 0 14px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
+    border: var(--bw) solid var(--ink);
+    border-radius: 4px;
     background: #fff;
     font-family: inherit;
     font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
     outline: none;
+    transition: box-shadow .15s var(--ease), transform .15s var(--ease);
 }
 
 .co-disc input[type="text"]:focus {
-    border-color: var(--orange);
-    box-shadow: 0 0 0 3px rgba(247, 148, 29, .15);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--orange);
 }
 
 .co-disc button {
     height: 46px;
     padding: 0 18px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: #fff;
-    color: var(--head);
+    border: var(--bw) solid var(--ink);
+    border-radius: 4px;
+    background: var(--ink);
+    color: #fff;
     font-family: inherit;
     font-size: 13.5px;
-    font-weight: 700;
+    font-weight: 800;
     cursor: pointer;
-    transition: background .15s;
+    box-shadow: 3px 3px 0 var(--orange);
+    transition: transform .15s var(--ease), box-shadow .15s var(--ease);
 }
 
 .co-disc button:hover {
-    background: #FFF3DE;
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--orange);
 }
 
-/* ===== Tạm tính ===== */
+/* =====================================================================
+   TẠM TÍNH / TỔNG
+   ===================================================================== */
 .co-row {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 14px;
-}
-
-.co-row.total {
-    padding-top: 6px;
-}
-
-.co-row.total > span {
-    font-size: 16px;
-    font-weight: 800;
-    color: var(--head);
-}
-
-.co-row.total > b {
-    font-size: 22px;
-    font-weight: 800;
-    color: var(--text);
-    font-variant-numeric: tabular-nums;
-}
-
-.co-note {
-    margin: 12px 0 0;
-    font-size: 12px;
-    line-height: 1.55;
+    padding: 6px 0;
+    font-size: 14px;
     color: var(--muted);
 }
 
-/* ===== Responsive ===== */
+.co-row b {
+    font-family: var(--mono);
+    font-weight: 800;
+    color: var(--ink);
+}
+
+.co-row.total {
+    margin-top: 12px;
+    padding-top: 18px;
+    border-top: var(--bw) solid var(--ink);
+}
+
+.co-row.total > span {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--ink);
+}
+
+/* tổng tiền: vệt highlight như bút dạ */
+.co-row.total > b {
+    padding: 0 4px;
+    font-size: 24px;
+    letter-spacing: -.5px;
+    background: linear-gradient(transparent 58%, rgba(247, 148, 29, .5) 58%);
+}
+
+.co-note {
+    margin: 16px 0 0;
+    padding-top: 12px;
+    border-top: 1.5px dashed #BDB5A6;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--muted);
+}
+
+/* =====================================================================
+   RESPONSIVE
+   ===================================================================== */
+@media (max-width: 1100px) {
+    .co-main,
+    .co-sum {
+        padding-left: 32px;
+        padding-right: 32px;
+    }
+}
+
 @media (max-width: 900px) {
     .co-layout {
         grid-template-columns: 1fr;
         min-height: 0;
     }
 
-    /* màn hình nhỏ: tóm tắt đơn lên trên để khách thấy mình đang mua gì */
+    /* màn hình nhỏ: hóa đơn lên trên */
     .co-sum {
         order: -1;
-        padding: 24px 20px;
-        border-left: none;
-        border-bottom: 1px solid var(--soft-line);
+        padding: 40px 18px 32px;
+        border-left: 0;
+        border-bottom: 3px solid var(--ink);
     }
 
     .co-sum-in {
-        position: static;
+        position: relative;
+        top: 0;
         max-width: none;
+        box-shadow: 6px 6px 0 var(--ink);
     }
 
     .co-main {
-        padding: 28px 20px 48px;
+        padding: 32px 20px 56px;
     }
 
     .co-col {
         max-width: none;
     }
 
+    .co-top::after {
+        display: none;
+    }
+
     .co-bag {
-        right: 12px;
+        right: 14px;
     }
 }
 
@@ -468,17 +694,33 @@ a {
     .co-grid {
         grid-template-columns: 1fr;
     }
+
+    .co-h::before {
+        font-size: 30px;
+    }
+
+    .co-row.total > b {
+        font-size: 21px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .co-f input,
     .co-f label,
     .co-btn,
-    .co-bag {
+    .co-btn::after,
+    .co-bag,
+    .co-back,
+    .co-disc input,
+    .co-disc button {
         transition: none;
     }
-}
-input[readonly] {
-    background: #f6f3ee;
-    cursor: not-allowed;
+
+    .co-btn:hover,
+    .co-btn:active,
+    .co-bag:hover,
+    .co-f input:focus,
+    .co-disc button:hover {
+        transform: none;
+    }
 }

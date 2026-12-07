@@ -23,15 +23,15 @@ import java.util.Set;
 @Service
 public class ProductService {
 
-    private static final int MAX_GALLERY = 10;   // [ẢNH PHỤ]
+    private static final int MAX_GALLERY = 10; // [ẢNH PHỤ]
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
-    private final JdbcTemplate jdbcTemplate;     // [ẢNH PHỤ]
+    private final JdbcTemplate jdbcTemplate; // [ẢNH PHỤ]
 
     public ProductService(ProductRepository productRepository,
-                          CategoryRepository categoryRepository,
-                          JdbcTemplate jdbcTemplate) {
+            CategoryRepository categoryRepository,
+            JdbcTemplate jdbcTemplate) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.jdbcTemplate = jdbcTemplate;
@@ -49,6 +49,11 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
+    public List<Product> findHomeByAudience(String audience) {
+        return productRepository.findForHomeByAudience(audience, PageRequest.of(0, 12));
+    }
+
+    @Transactional(readOnly = true)
     public List<Category> findSelectableCategories() {
         return categoryRepository.findByParentIsNotNullAndActiveTrueOrderByNameAsc();
     }
@@ -63,20 +68,19 @@ public class ProductService {
         f.setName(p.getName());
         f.setCategoryId(p.getCategory().getId());
         f.setMainImageUrl(p.getMainImageUrl());
-        f.setOriginalPrice(p.getOriginalPrice());
-        // Giá bán bằng giá gốc nghĩa là không giảm giá -> để trống ô "Giá bán" khi sửa
-        boolean noDiscount = p.getSalePrice() == null
-                || p.getSalePrice().compareTo(p.getOriginalPrice()) == 0;
-        f.setSalePrice(noDiscount ? null : p.getSalePrice());
-        f.setBadge(p.getBadge());
+        f.setSalePrice(p.getSalePrice()); // giá duy nhất
+        f.setAudience(p.getAudience()); // ADULT / KIDS
         f.setActive(p.isActive());
         for (ProductDetail d : p.getDetails()) {
             f.getSizes().add(d.getSize());
             f.getStocks().add(d.getStockQuantity());
-            if (f.getDescription() == null) f.setDescription(d.getDescription());
+            if (f.getDescription() == null)
+                f.setDescription(d.getDescription());
             // [CHẤT LIỆU] lấy giá trị đầu tiên có chữ trong các size
-            if (isBlank(f.getMaterial())) f.setMaterial(d.getMaterial());
-            if (isBlank(f.getSpecifications())) f.setSpecifications(d.getSpecifications());
+            if (isBlank(f.getMaterial()))
+                f.setMaterial(d.getMaterial());
+            if (isBlank(f.getSpecifications()))
+                f.setSpecifications(d.getSpecifications());
         }
         // [ẢNH PHỤ] nạp ảnh phụ đã lưu lên form (bỏ ảnh trùng với ảnh đại diện)
         f.setGalleryImages(loadGallery(p.getId(), p.getMainImageUrl()));
@@ -98,25 +102,18 @@ public class ProductService {
             errors.put("categoryId", "Vui lòng chọn danh mục.");
         }
 
-        // Giá gốc bắt buộc
-        if (f.getOriginalPrice() == null || f.getOriginalPrice().signum() < 0) {
-            errors.put("originalPrice", "Giá gốc không hợp lệ.");
-        }
-        // Giá bán không bắt buộc: để trống = không giảm giá. Nếu có nhập thì phải hợp lệ.
-        if (f.getSalePrice() != null && f.getSalePrice().signum() < 0) {
-            errors.put("salePrice", "Giá bán không hợp lệ.");
-        }
-        if (!errors.containsKey("originalPrice") && !errors.containsKey("salePrice")
-                && f.getSalePrice() != null
-                && f.getSalePrice().compareTo(f.getOriginalPrice()) > 0) {
-            errors.put("salePrice", "Giá bán không được lớn hơn giá gốc.");
+        // Giá duy nhất: bắt buộc nhập và không âm
+        if (f.getSalePrice() == null || f.getSalePrice().signum() < 0) {
+            errors.put("salePrice", "Vui lòng nhập giá sản phẩm hợp lệ.");
         }
 
-        if (f.getBadge() != null && f.getBadge().trim().length() > 30) {
-            errors.put("badge", "Nhãn tối đa 30 ký tự.");
+        // Đối tượng: chỉ nhận ADULT hoặc KIDS
+        if (!"ADULT".equals(f.getAudience()) && !"KIDS".equals(f.getAudience())) {
+            errors.put("audience", "Vui lòng chọn đối tượng: người lớn hoặc trẻ em.");
         }
 
-        // [CHẤT LIỆU] giới hạn độ dài (cột Material trong database dài tối đa 500 ký tự)
+        // [CHẤT LIỆU] giới hạn độ dài (cột Material trong database dài tối đa 500 ký
+        // tự)
         if (f.getMaterial() != null && f.getMaterial().trim().length() > 500) {
             errors.put("material", "Chất liệu tối đa 500 ký tự.");
         }
@@ -135,7 +132,8 @@ public class ProductService {
         int validSizes = 0;
         for (int i = 0; i < f.getSizes().size(); i++) {
             BigDecimal size = f.getSizes().get(i);
-            if (size == null) continue;               // dòng size để trống -> bỏ qua
+            if (size == null)
+                continue; // dòng size để trống -> bỏ qua
             Integer stock = i < f.getStocks().size() ? f.getStocks().get(i) : null;
             if (size.signum() <= 0 || size.compareTo(new BigDecimal("99.9")) > 0) {
                 errors.put("sizes", "Size phải lớn hơn 0 và nhỏ hơn 100.");
@@ -161,17 +159,16 @@ public class ProductService {
         p.setName(f.getName().trim());
         p.setCategory(categoryRepository.getReferenceById(f.getCategoryId()));
         p.setMainImageUrl(blankToNull(f.getMainImageUrl()));
-        p.setOriginalPrice(f.getOriginalPrice());
-        // Không nhập giá bán -> sản phẩm không giảm giá -> giá bán = giá gốc
-        p.setSalePrice(f.getSalePrice() != null ? f.getSalePrice() : f.getOriginalPrice());
-        p.setBadge(blankToNull(f.getBadge()));
+        p.setSalePrice(f.getSalePrice()); // giá duy nhất
+        p.setAudience(f.getAudience()); // ADULT / KIDS
         p.setActive(f.isActive());
 
         // Gom size -> tồn kho (bỏ dòng trống, size trùng thì lấy dòng sau)
         Map<BigDecimal, Integer> wanted = new LinkedHashMap<>();
         for (int i = 0; i < f.getSizes().size(); i++) {
             BigDecimal size = f.getSizes().get(i);
-            if (size == null) continue;
+            if (size == null)
+                continue;
             Integer stock = i < f.getStocks().size() ? f.getStocks().get(i) : null;
             wanted.put(size.setScale(1, RoundingMode.HALF_UP), stock == null ? 0 : stock);
         }
@@ -181,8 +178,8 @@ public class ProductService {
 
         // Thêm mới / cập nhật size (giữ nguyên SoldQuantity của size cũ)
         String desc = blankToNull(f.getDescription());
-        String material = blankToNull(f.getMaterial());               // [CHẤT LIỆU]
-        String specs = blankToNull(f.getSpecifications());            // [CHẤT LIỆU]
+        String material = blankToNull(f.getMaterial()); // [CHẤT LIỆU]
+        String specs = blankToNull(f.getSpecifications()); // [CHẤT LIỆU]
         for (Map.Entry<BigDecimal, Integer> e : wanted.entrySet()) {
             ProductDetail detail = p.getDetails().stream()
                     .filter(d -> d.getSize().compareTo(e.getKey()) == 0)
@@ -196,8 +193,8 @@ public class ProductService {
             }
             detail.setStockQuantity(e.getValue());
             detail.setDescription(desc);
-            detail.setMaterial(material);                              // [CHẤT LIỆU]
-            detail.setSpecifications(specs);                           // [CHẤT LIỆU]
+            detail.setMaterial(material); // [CHẤT LIỆU]
+            detail.setSpecifications(specs); // [CHẤT LIỆU]
         }
 
         Product saved = productRepository.save(p);
@@ -210,7 +207,7 @@ public class ProductService {
     // ---------- Xóa ----------
     @Transactional
     public void delete(Integer id) {
-        productRepository.deleteById(id);   // size + ảnh phụ bị xóa theo (ON DELETE CASCADE)
+        productRepository.deleteById(id); // size + ảnh phụ bị xóa theo (ON DELETE CASCADE)
     }
 
     // ---------- [ẢNH PHỤ] đọc / ghi bảng ProductImages ----------
@@ -221,27 +218,34 @@ public class ProductService {
                 "SELECT ImageUrl FROM ProductImages WHERE ProductId = ? ORDER BY SortOrder, ImageId",
                 String.class, productId);
         for (String u : rows) {
-            if (u == null || u.isBlank()) continue;
+            if (u == null || u.isBlank())
+                continue;
             String v = u.trim();
-            if (!v.equals(main)) out.add(v);
+            if (!v.equals(main))
+                out.add(v);
         }
         return out;
     }
 
-    /** Ghi lại toàn bộ ảnh phụ theo đúng thứ tự trên form: xóa hết cũ rồi chèn lại. */
+    /**
+     * Ghi lại toàn bộ ảnh phụ theo đúng thứ tự trên form: xóa hết cũ rồi chèn lại.
+     */
     private void replaceGallery(Integer productId, List<String> names, String mainImage) {
         jdbcTemplate.update("DELETE FROM ProductImages WHERE ProductId = ?", productId);
-        if (names == null) return;
+        if (names == null)
+            return;
 
         Set<String> seen = new HashSet<>();
         if (mainImage != null && !mainImage.isBlank()) {
-            seen.add(mainImage.trim());                // không lặp lại ảnh đại diện
+            seen.add(mainImage.trim()); // không lặp lại ảnh đại diện
         }
         int order = 1;
         for (String n : names) {
-            if (n == null) continue;
+            if (n == null)
+                continue;
             String v = n.trim();
-            if (v.isEmpty() || v.length() > 500 || !seen.add(v)) continue;   // bỏ trống, quá dài, trùng
+            if (v.isEmpty() || v.length() > 500 || !seen.add(v))
+                continue; // bỏ trống, quá dài, trùng
             jdbcTemplate.update(
                     "INSERT INTO ProductImages (ProductId, ImageUrl, SortOrder) VALUES (?, ?, ?)",
                     productId, v, order++);

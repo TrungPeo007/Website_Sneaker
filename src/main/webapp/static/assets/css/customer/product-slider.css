@@ -1,0 +1,77 @@
+/* Slideshow sản phẩm ở trang chủ (dùng chung cho Giày Người Lớn và Giày Trẻ Em)
+   Dùng cùng product-slider.jsp + product-slider.js */
+.ns {
+    position: relative;
+}
+
+/* Khung cắt: padding chừa chỗ cho bóng đổ / hiệu ứng nổi của thẻ khỏi bị cắt */
+.ns-viewport {
+    overflow: hidden;
+    padding: 10px 6px 28px;
+    margin: 0 -6px;
+}
+
+/* Đường ray: JS đặt độ rộng thẻ (--ns-w) và trượt bằng transform */
+.ns-track {
+    display: flex;
+    gap: 22px;
+    width: max-content;
+    will-change: transform;
+}
+
+.ns-track>.p-card {
+    flex: 0 0 var(--ns-w, 300px);
+    width: var(--ns-w, 300px);
+    max-width: none;
+    min-width: 0;
+}
+
+.ns-btn {
+    position: absolute;
+    top: 42%;
+    z-index: 5;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1.5px solid #1b1208;
+    background: #fff;
+    color: #1b1208;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(27, 18, 8, .18);
+    transition: background .18s, color .18s, transform .18s;
+}
+
+.ns-btn:hover {
+    background: #F5921E;
+    color: #fff;
+    transform: scale(1.06);
+}
+
+.ns-btn.prev {
+    left: -16px;
+}
+
+.ns-btn.next {
+    right: -16px;
+}
+
+.ns-btn[hidden] {
+    display: none;
+}
+
+@media (max-width: 800px) {
+    .ns-btn {
+        width: 38px;
+        height: 38px;
+    }
+
+    .ns-btn.prev {
+        left: -8px;
+    }
+
+    .ns-btn.next {
+        right: -8px;
+    }
+}

@@ -59,7 +59,7 @@ public class DiscountController {
     }
 
     /**
-     * Kệ mã kiểu Shopee: coupon công khai của shop + voucher riêng của khách, kèm số tiền sẽ giảm
+     * Hai kệ kiểu Shopee (coupon + voucher): mã còn hiệu lực + mã mới hết hạn/hết lượt (hiện mờ), kèm số tiền sẽ giảm
      * với giỏ hiện tại và có dùng được hay không (để khách bấm chọn, không cần gõ mã).
      * subtotal chỉ để HIỂN THỊ; lúc đặt hàng thật, redeem() vẫn tính lại ở server.
      */

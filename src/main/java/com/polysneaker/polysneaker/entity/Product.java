@@ -30,18 +30,19 @@ public class Product {
     @Column(name = "MainImageUrl", length = 500)
     private String mainImageUrl;
 
-    @Column(name = "OriginalPrice", nullable = false)
-    private BigDecimal originalPrice;
-
+    // Giá duy nhất của sản phẩm (DB v12 đã bỏ OriginalPrice và DiscountPercent)
     @Column(name = "SalePrice", nullable = false)
     private BigDecimal salePrice;
 
-    // Cột tính tự động trong SQL Server -> chỉ đọc
-    @Column(name = "DiscountPercent", insertable = false, updatable = false)
-    private Integer discountPercent;
+    // ADULT = giày người lớn (mặc định), KIDS = giày trẻ em
+    @Column(name = "Audience", nullable = false, length = 10)
+    private String audience = "ADULT";
 
-    @Column(name = "Badge", length = 30)
-    private String badge;
+    // ----- Nhãn tự động (không còn cột Badge). Đổi 3 con số này để chỉnh độ khó của nhãn -----
+    // public để AdminReviewService dùng chung, thống kê "sản phẩm yêu thích" luôn khớp với nhãn ngoài trang khách
+    public static final int BEST_SELLER_MIN_SOLD = 20;                                   // đã bán từ 20 đôi
+    public static final BigDecimal FAVORITE_MIN_RATING = new BigDecimal("4.5");          // điểm từ 4.5 sao
+    public static final int FAVORITE_MIN_REVIEWS = 1;                                    // và có ít nhất 5 lượt đánh giá
 
     @Column(name = "AvgRating", nullable = false)
     private BigDecimal avgRating = BigDecimal.ZERO;
@@ -66,6 +67,52 @@ public class Product {
                 .filter(ProductDetail::isActive)
                 .mapToInt(ProductDetail::getStockQuantity)
                 .sum();
+    }
+
+    /** Tổng số đôi đã bán của mọi size (SoldQuantity chỉ tăng khi admin bấm "Thanh toán thành công") */
+    public int getTotalSold() {
+        return details.stream()
+                .mapToInt(ProductDetail::getSoldQuantity)   // nếu IDE báo đỏ dòng này: gửi em ProductDetail.java
+                .sum();
+    }
+
+    /**
+     * Nhãn "Bán chạy" (xanh lá, góc TRÁI ảnh): đã bán từ BEST_SELLER_MIN_SOLD đôi.
+     * JSP dùng: ${p.bestSeller}
+     */
+    public boolean isBestSeller() {
+        return getTotalSold() >= BEST_SELLER_MIN_SOLD;
+    }
+
+    /**
+     * Nhãn "Yêu thích" (đỏ cam, góc PHẢI ảnh): điểm trung bình từ FAVORITE_MIN_RATING
+     * và có ít nhất FAVORITE_MIN_REVIEWS lượt đánh giá. JSP dùng: ${p.favorite}
+     * (AvgRating chỉ tính các đánh giá đang hiện, xem dbo.sp_RefreshProductRating)
+     */
+    public boolean isFavorite() {
+        return reviewCount >= FAVORITE_MIN_REVIEWS
+                && avgRating != null
+                && avgRating.compareTo(FAVORITE_MIN_RATING) >= 0;
+    }
+
+    /**
+     * Cách cũ: chỉ trả về 1 nhãn. Giữ lại để các JSP chưa sửa vẫn chạy.
+     * Sau khi đổi hết JSP sang ${p.bestSeller} / ${p.favorite} thì xóa hàm này.
+     */
+    @Deprecated
+    public String getBadge() {
+        if (isBestSeller()) {
+            return "Bán chạy";
+        }
+        if (isFavorite()) {
+            return "Yêu thích";
+        }
+        return null;
+    }
+
+    /** Giày trẻ em? (dùng trong JSP: ${p.kids}) */
+    public boolean isKids() {
+        return "KIDS".equals(audience);
     }
 
     /** DB chưa có cột SKU nên tạo mã hiển thị từ ProductId, ví dụ PS-007 */

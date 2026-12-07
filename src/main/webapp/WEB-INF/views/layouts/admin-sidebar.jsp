@@ -14,6 +14,7 @@
                 <a href="${ctx}/admin/products" class="${adminMenu == 'products' ? 'active' : ''}">Sản Phẩm</a>
                 <a href="${ctx}/admin/categories" class="${adminMenu == 'categories' ? 'active' : ''}">Danh Mục</a>
                 <a href="${ctx}/admin/blogs" class="${adminMenu == 'blogs' ? 'active' : ''}">Bài Viết</a>
+                <a href="${ctx}/admin/reviews" class="${adminMenu == 'reviews' ? 'active' : ''}">Đánh Giá</a>
                 <a href="${ctx}/admin/orders" class="${adminMenu == 'orders' ? 'active' : ''}">Đơn Hàng</a>
                 <a href="${ctx}/admin/coupons" class="${adminMenu == 'coupons' ? 'active' : ''}">Coupon</a>
                 <a href="${ctx}/admin/vouchers" class="${adminMenu == 'vouchers' ? 'active' : ''}">Voucher</a>
@@ -22,13 +23,20 @@
             </nav>
             <div class="side-foot">
                 <a href="${ctx}/logout" id="logoutLink" class="logout-link">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                        <polyline points="16 17 21 12 16 7" />
-                        <line x1="21" y1="12" x2="9" y2="12" />
+                    <span class="lo-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                            <polyline points="16 17 21 12 16 7" />
+                            <line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
+                    </span>
+                    <span class="lo-text">Đăng xuất</span>
+                    <svg class="lo-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12h14" />
+                        <path d="M13 6l6 6-6 6" />
                     </svg>
-                    <span>Đăng xuất</span>
                 </a>
             </div>
         </aside>
@@ -47,6 +55,92 @@
             </div>
 
             <style>
+                /* ===== Nút Đăng xuất ở sidebar ===== */
+                .side-foot .logout-link {
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    padding: 6px 14px 6px 6px;
+                    border: 2px solid #1E1410;
+                    border-radius: 12px;
+                    background: #fff;
+                    color: #1E1410;
+                    font-size: 14px;
+                    font-weight: 700;
+                    text-decoration: none;
+                    box-shadow: 4px 4px 0 #f26b1d;
+                    transition: transform .2s cubic-bezier(.22, .8, .3, 1), box-shadow .2s cubic-bezier(.22, .8, .3, 1);
+                }
+
+                .side-foot .logout-link .lo-icon {
+                    flex: none;
+                    width: 34px;
+                    height: 34px;
+                    display: grid;
+                    place-items: center;
+                    border-radius: 8px;
+                    background: #f26b1d;
+                    color: #fff;
+                    transition: background .2s, transform .3s cubic-bezier(.22, .8, .3, 1);
+                }
+
+                .side-foot .logout-link .lo-icon svg {
+                    transition: transform .3s cubic-bezier(.22, .8, .3, 1);
+                }
+
+                .side-foot .logout-link .lo-text {
+                    flex: 1;
+                }
+
+                .side-foot .logout-link .lo-text {
+                    color: #1E1410 !important;
+                    font-size: 14px;
+                    font-weight: 700;
+                    opacity: 1;
+                    visibility: visible;
+                }
+
+                .side-foot .logout-link:hover .lo-text {
+                    color: #1E1410 !important;
+                }
+
+                /* mũi tên ẩn, trượt ra khi rê chuột */
+                .side-foot .logout-link .lo-arrow {
+                    opacity: 0;
+                    transform: translateX(-8px);
+                    transition: opacity .2s, transform .3s cubic-bezier(.22, .8, .3, 1);
+                }
+
+                .side-foot .logout-link:hover {
+                    transform: translate(-2px, -2px);
+                    box-shadow: 6px 6px 0 #f26b1d;
+                }
+
+                .side-foot .logout-link:hover .lo-icon {
+                    background: #1E1410;
+                    transform: rotate(-6deg);
+                }
+
+                .side-foot .logout-link:hover .lo-icon svg {
+                    transform: translateX(2px);
+                }
+
+                .side-foot .logout-link:hover .lo-arrow {
+                    opacity: 1;
+                    transform: translateX(0);
+                }
+
+                .side-foot .logout-link:active {
+                    transform: translate(3px, 3px);
+                    box-shadow: 1px 1px 0 #f26b1d;
+                }
+
+                .side-foot .logout-link:focus-visible {
+                    outline: 3px solid rgba(242, 107, 29, .45);
+                    outline-offset: 3px;
+                }
+
+                /* ===== Popup xác nhận đăng xuất ===== */
                 .logout-modal {
                     position: fixed;
                     inset: 0;
@@ -54,7 +148,8 @@
                     display: none;
                     align-items: center;
                     justify-content: center;
-                    background: rgba(0, 0, 0, .45);
+                    background: rgba(30, 20, 16, .5);
+                    backdrop-filter: blur(2px);
                 }
 
                 .logout-modal.show {
@@ -64,82 +159,103 @@
 
                 .logout-box {
                     width: 90%;
-                    max-width: 380px;
-                    padding: 28px 24px 22px;
+                    max-width: 390px;
+                    padding: 28px 24px 24px;
                     background: #fff;
-                    border-radius: 14px;
+                    border: 2px solid #1E1410;
+                    border-radius: 16px;
                     text-align: center;
-                    box-shadow: 0 20px 50px rgba(0, 0, 0, .25);
-                    animation: lgPop .18s ease;
+                    box-shadow: 6px 6px 0 #f26b1d;
+                    animation: lgPop .28s cubic-bezier(.22, .8, .3, 1.2);
                 }
 
                 .logout-icon {
-                    width: 52px;
-                    height: 52px;
-                    margin: 0 auto 12px;
-                    border-radius: 50%;
-                    background: #fff1e6;
-                    color: #f26b1d;
+                    width: 54px;
+                    height: 54px;
+                    margin: 0 auto 14px;
+                    border: 2px solid #1E1410;
+                    border-radius: 14px;
+                    background: #f26b1d;
+                    color: #fff;
                     font-size: 28px;
-                    font-weight: 700;
-                    line-height: 52px;
+                    font-weight: 800;
+                    line-height: 50px;
+                    box-shadow: 3px 3px 0 #1E1410;
+                    transform: rotate(-4deg);
                 }
 
                 .logout-box h3 {
                     margin: 0 0 6px;
-                    font-size: 20px;
-                    color: #222;
+                    font-size: 21px;
+                    font-weight: 800;
+                    letter-spacing: -0.02em;
+                    color: #1E1410;
                 }
 
                 .logout-box p {
-                    margin: 0 0 20px;
+                    margin: 0 0 22px;
                     font-size: 14px;
-                    color: #666;
+                    line-height: 1.55;
+                    color: #6B5D50;
                 }
 
                 .logout-actions {
                     display: flex;
-                    gap: 10px;
+                    gap: 12px;
                 }
 
                 .logout-btn {
                     flex: 1;
-                    padding: 10px 0;
-                    border: 0;
-                    border-radius: 8px;
+                    padding: 11px 0;
+                    border: 2px solid #1E1410;
+                    border-radius: 10px;
+                    font-family: inherit;
                     font-size: 14px;
-                    font-weight: 600;
+                    font-weight: 700;
                     cursor: pointer;
                     text-decoration: none;
                     text-align: center;
-                    transition: transform .15s, box-shadow .25s, background .25s;
+                    transition: transform .2s cubic-bezier(.22, .8, .3, 1), box-shadow .2s cubic-bezier(.22, .8, .3, 1), background .2s;
                 }
 
-                .logout-btn:hover {
-                    transform: translateY(-1px);
-                }
-
-                .logout-btn:active {
-                    transform: scale(.95);
-                }
-
+                /* Ở lại: nền trắng, viền đen */
                 .logout-btn.cancel {
-                    background: #eee;
-                    color: #333;
+                    background: #fff;
+                    color: #1E1410;
                 }
 
                 .logout-btn.cancel:hover {
-                    background: #e0e0e0;
+                    background: #EBD6BB;
+                    transform: translateY(-2px);
+                    box-shadow: 0 3px 0 #1E1410;
                 }
 
+                /* Đăng xuất: nền cam, đổ bóng đen */
                 .logout-btn.confirm {
                     background: #f26b1d;
                     color: #fff;
+                    box-shadow: 3px 3px 0 #1E1410;
                 }
 
                 .logout-btn.confirm:hover {
                     background: #d95a10;
-                    box-shadow: 0 6px 16px rgba(242, 107, 29, .4);
+                    transform: translate(-1px, -1px);
+                    box-shadow: 4px 4px 0 #1E1410;
+                }
+
+                .logout-btn.cancel:active {
+                    transform: translateY(0);
+                    box-shadow: none;
+                }
+
+                .logout-btn.confirm:active {
+                    transform: translate(2px, 2px);
+                    box-shadow: 1px 1px 0 #1E1410;
+                }
+
+                .logout-btn:focus-visible {
+                    outline: 3px solid rgba(242, 107, 29, .45);
+                    outline-offset: 2px;
                 }
 
                 .logout-btn.confirm.loading {
@@ -172,12 +288,12 @@
 
                 @keyframes lgPop {
                     from {
-                        transform: scale(.92);
+                        transform: scale(.9) translateY(8px);
                         opacity: 0;
                     }
 
                     to {
-                        transform: scale(1);
+                        transform: scale(1) translateY(0);
                         opacity: 1;
                     }
                 }
@@ -188,73 +304,16 @@
                     }
                 }
 
-                /* Nút Đăng xuất ở sidebar */
-                .side-foot .logout-link {
-                    position: relative;
-                    z-index: 0;
-                    overflow: hidden;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 10px;
-                    padding: 11px 16px;
-                    border-radius: 10px;
-                    border: 1px solid rgba(242, 107, 29, .55);
-                    color: #f26b1d;
-                    font-weight: 600;
-                    text-decoration: none;
-                    background: transparent;
-                    transition: color .3s, transform .2s, box-shadow .3s;
-                }
+                @media (prefers-reduced-motion: reduce) {
 
-                /* nền cam tràn từ trái sang */
-                .side-foot .logout-link::before {
-                    content: "";
-                    position: absolute;
-                    inset: 0;
-                    z-index: -1;
-                    background: linear-gradient(90deg, #f26b1d, #ff9a4d);
-                    transform: translateX(-101%);
-                    transition: transform .4s cubic-bezier(.7, 0, .2, 1);
-                }
-
-                /* vệt sáng quét ngang */
-                .side-foot .logout-link::after {
-                    content: "";
-                    position: absolute;
-                    top: 0;
-                    left: -60%;
-                    width: 40%;
-                    height: 100%;
-                    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent);
-                    transform: skewX(-20deg);
-                }
-
-                .side-foot .logout-link svg {
-                    transition: transform .3s;
-                }
-
-                .side-foot .logout-link:hover {
-                    color: #fff;
-                    transform: translateY(-2px);
-                    box-shadow: 0 8px 20px rgba(242, 107, 29, .35);
-                }
-
-                .side-foot .logout-link:hover::before {
-                    transform: translateX(0);
-                }
-
-                .side-foot .logout-link:hover::after {
-                    left: 130%;
-                    transition: left .6s ease .15s;
-                }
-
-                .side-foot .logout-link:hover svg {
-                    transform: translateX(4px);
-                }
-
-                .side-foot .logout-link:active {
-                    transform: translateY(0) scale(.96);
+                    .side-foot .logout-link,
+                    .side-foot .logout-link *,
+                    .logout-modal.show,
+                    .logout-box,
+                    .logout-btn {
+                        animation: none !important;
+                        transition: none !important;
+                    }
                 }
             </style>
 

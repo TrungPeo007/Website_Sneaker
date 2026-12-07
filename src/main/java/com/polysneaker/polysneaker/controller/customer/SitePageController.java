@@ -12,9 +12,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 @Controller
 public class SitePageController {
 
-    // Tên view = đường dẫn tính từ /WEB-INF/views/, bỏ đuôi .jsp
-    private static final String VIEW_SITE_PAGE = "customer/page-security/site-page";
-
     private final SitePageService service;
 
     public SitePageController(SitePageService service) {

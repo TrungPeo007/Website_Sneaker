@@ -1,5 +1,5 @@
 /* =====================================================================
-   POLY_SNEAKER - FULL DATABASE SCRIPT v10 (SQL Server 2016 SP1+)
+   POLY_SNEAKER - FULL DATABASE SCRIPT v14 (SQL Server 2016 SP1+)
    - Safe to re-run: tables are created only if missing, so existing
      accounts / products / orders / pages are NEVER dropped.
    - Seed data is idempotent (no duplicates when run again).
@@ -24,9 +24,9 @@
        - Tồn kho vẫn là ProductDetails.StockQuantity (không đổi)
 
    v8: VOUCHER + COUPON - chỉ THÊM, không đổi chức năng cũ
-       - dbo.Coupons       : mã giảm giá công khai, ai nhập mã cũng dùng được (có giới hạn lượt)
+       - dbo.Coupons       : mã giảm giá công khai, ai cũng dùng được (có giới hạn TỔNG lượt)
        - dbo.CouponUsages  : lịch sử mỗi lần dùng coupon (theo tài khoản + đơn hàng)
-       - dbo.Vouchers      : voucher cá nhân, cấp riêng cho 1 tài khoản, dùng 1 lần
+       - dbo.Vouchers      : voucher (xem v11: dùng chung cho tất cả tài khoản hoặc riêng 1 tài khoản)
        - Orders thêm 3 cột: DiscountAmount, CouponCode, VoucherCode (snapshot, mặc định 0/NULL)
        - View: vw_CouponSummary, vw_VoucherDetail
 
@@ -43,6 +43,52 @@
    v10: BLOG (Bài viết) - chỉ THÊM, không đổi chức năng cũ
        - dbo.Blogs : bài viết do admin đăng, khách xem ở /blog/<slug>
        - IsPublished = 0 là bản nháp (chỉ admin thấy)
+
+   v11: VOUCHER DÙNG CHUNG CHO TẤT CẢ TÀI KHOẢN - chỉ THÊM, dữ liệu cũ giữ nguyên
+       - Vouchers.AccountId cho phép NULL:
+           NULL     = voucher cho TẤT CẢ tài khoản (mỗi tài khoản dùng 1 lần)
+           có giá trị = voucher riêng của tài khoản đó (như cũ, dùng 1 lần)
+       - Thêm dbo.VoucherUsages: ghi tài khoản nào đã dùng voucher dùng chung, ở đơn nào
+         (UNIQUE VoucherId + AccountId => mỗi tài khoản 1 lần; hủy đơn thì xóa dòng để trả lượt).
+       - vw_VoucherDetail đổi JOIN thành LEFT JOIN (voucher dùng chung không có chủ) + thêm cột Scope.
+       - Coupon = khuyến mãi theo chiến dịch (giới hạn TỔNG lượt toàn shop).
+         Voucher = ưu đãi mỗi tài khoản 1 lần, không giới hạn tổng.
+         Cả hai: tới StartsAt tự hiện cho khách, quá ExpiresAt tự hiện "Hết hạn".
+
+   v12: GOM VỀ 1 GIÁ DUY NHẤT (theo yêu cầu khách hàng)
+       - Products: BỎ cột OriginalPrice (giá gốc) và DiscountPercent (% giảm tự tính).
+         SalePrice giữ nguyên tên, nay là GIÁ DUY NHẤT của sản phẩm.
+       - CK_Products_Price chỉ còn: SalePrice >= 0.
+       - Viết lại 3 view đang dùng 2 cột trên: vw_ProductCards, vw_LookbookDetail, vw_LookbookProducts.
+       - DB cũ: tự migrate khi chạy script (giữ nguyên SalePrice). Giá gốc cũ được sao lưu
+         vào bảng dbo.Products_BackupPrice (ProductId, OriginalPrice, SalePrice) trước khi xóa cột.
+       - Code Java/JSP phải bỏ originalPrice / discountPercent (xem ghi chú cuối file).
+       - Products thêm cột Audience: ADULT = giày người lớn (mặc định, sản phẩm cũ đều là ADULT)
+                                     KIDS  = giày trẻ em. Danh mục vẫn theo hãng (Nike Jordan...),
+         Audience chỉ phân biệt bản người lớn / bản Kids của cùng một hãng.
+         (Tên sản phẩm vẫn không được trùng: bản Kids nên có chữ "Kids" trong tên.)
+       - Products BỎ cột Badge (nhãn tự gõ). Nhãn "Bán chạy" / "Được yêu thích" nay do code tự tính
+         từ ProductDetails.SoldQuantity (đơn đã thanh toán) và Products.AvgRating / ReviewCount.
+         Nhãn cũ được sao lưu vào dbo.Products_BackupBadge trước khi xóa cột.
+
+   v13: QUẢN LÝ ĐÁNH GIÁ SẢN PHẨM - chỉ THÊM, dữ liệu cũ giữ nguyên
+       - Reviews thêm 4 cột:
+           IsVisible  : 1 = hiện, 0 = admin đã ẩn (đánh giá bị ẩn KHÔNG tính vào điểm trung bình)
+           AdminReply : shop trả lời đánh giá
+           RepliedAt  : thời điểm shop trả lời
+           UpdatedAt  : lần khách sửa đánh giá gần nhất
+       - Thêm dbo.sp_RefreshProductRating(@ProductId): tính lại Products.AvgRating + ReviewCount
+         (chỉ đếm đánh giá đang hiện). App gọi sau mỗi lần thêm / sửa / xóa / ẩn / hiện đánh giá.
+       - Thêm view dbo.vw_ReviewAdmin (trang admin: đánh giá kèm tên sản phẩm + tài khoản).
+       - Thêm index IX_Reviews_Product_Visible.
+       - Script tự đồng bộ lại AvgRating / ReviewCount cho dữ liệu hiện có (chạy lại nhiều lần vẫn an toàn).
+
+   v14: CHO PHÉP 1 TÀI KHOẢN ĐÁNH GIÁ NHIỀU LẦN CHO CÙNG 1 SẢN PHẨM - chỉ BỎ ràng buộc, dữ liệu cũ giữ nguyên
+       - Bỏ UNIQUE (ProductId, AccountId) trên dbo.Reviews (UQ_Reviews_Product_Account).
+         Khách muốn đánh giá bao nhiêu lần cũng được, mỗi lần là 1 dòng riêng với CreatedAt riêng.
+       - sp_RefreshProductRating không đổi: mỗi đánh giá đang hiện (IsVisible = 1) đều được tính vào điểm trung bình.
+       - Admin vẫn có thể ẩn đánh giá bất kỳ (IsVisible = 0) nếu bị spam.
+       - Code Java: bỏ kiểm tra "đã đánh giá rồi" (xem ghi chú cuối file).
 
    Default logins after running:
      admin       / admin123      (plain text on purpose, owner-only account)
@@ -63,6 +109,7 @@ GO
 /* ---------------------------------------------------------------------
    OPTIONAL RESET (uncomment ONLY when you want to wipe everything)
    ---------------------------------------------------------------------
+IF OBJECT_ID('dbo.vw_ReviewAdmin', 'V')         IS NOT NULL DROP VIEW dbo.vw_ReviewAdmin;
 IF OBJECT_ID('dbo.vw_VoucherDetail', 'V')       IS NOT NULL DROP VIEW dbo.vw_VoucherDetail;
 IF OBJECT_ID('dbo.vw_CouponSummary', 'V')       IS NOT NULL DROP VIEW dbo.vw_CouponSummary;
 IF OBJECT_ID('dbo.vw_StockReceiptSummary', 'V') IS NOT NULL DROP VIEW dbo.vw_StockReceiptSummary;
@@ -74,8 +121,10 @@ IF OBJECT_ID('dbo.vw_LookbookProducts', 'V')    IS NOT NULL DROP VIEW dbo.vw_Loo
 IF OBJECT_ID('dbo.vw_LookbookDetail', 'V')      IS NOT NULL DROP VIEW dbo.vw_LookbookDetail;
 IF OBJECT_ID('dbo.vw_BestSellingProducts', 'V') IS NOT NULL DROP VIEW dbo.vw_BestSellingProducts;
 IF OBJECT_ID('dbo.vw_ProductCards', 'V')        IS NOT NULL DROP VIEW dbo.vw_ProductCards;
+IF OBJECT_ID('dbo.sp_RefreshProductRating', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_RefreshProductRating;
 IF OBJECT_ID('dbo.sp_RegisterAccount', 'P')     IS NOT NULL DROP PROCEDURE dbo.sp_RegisterAccount;
 IF OBJECT_ID('dbo.Blogs', 'U')                  IS NOT NULL DROP TABLE dbo.Blogs;
+IF OBJECT_ID('dbo.VoucherUsages', 'U')          IS NOT NULL DROP TABLE dbo.VoucherUsages;
 IF OBJECT_ID('dbo.CouponUsages', 'U')           IS NOT NULL DROP TABLE dbo.CouponUsages;
 IF OBJECT_ID('dbo.Vouchers', 'U')               IS NOT NULL DROP TABLE dbo.Vouchers;
 IF OBJECT_ID('dbo.Coupons', 'U')                IS NOT NULL DROP TABLE dbo.Coupons;
@@ -95,6 +144,8 @@ IF OBJECT_ID('dbo.LookbookItems', 'U')          IS NOT NULL DROP TABLE dbo.Lookb
 IF OBJECT_ID('dbo.Lookbooks', 'U')              IS NOT NULL DROP TABLE dbo.Lookbooks;
 IF OBJECT_ID('dbo.ProductImages', 'U')          IS NOT NULL DROP TABLE dbo.ProductImages;
 IF OBJECT_ID('dbo.ProductDetails', 'U')         IS NOT NULL DROP TABLE dbo.ProductDetails;
+IF OBJECT_ID('dbo.Products_BackupBadge', 'U')   IS NOT NULL DROP TABLE dbo.Products_BackupBadge;
+IF OBJECT_ID('dbo.Products_BackupPrice', 'U')   IS NOT NULL DROP TABLE dbo.Products_BackupPrice;
 IF OBJECT_ID('dbo.Products', 'U')               IS NOT NULL DROP TABLE dbo.Products;
 IF OBJECT_ID('dbo.Categories', 'U')             IS NOT NULL DROP TABLE dbo.Categories;
 IF OBJECT_ID('dbo.Accounts', 'U')               IS NOT NULL DROP TABLE dbo.Accounts;
@@ -219,6 +270,7 @@ GO
 
 /* =====================================================
    3. PRODUCTS
+   v12: chỉ còn MỘT giá: SalePrice (giá khách trả, admin chỉ nhập 1 giá).
    ===================================================== */
 IF OBJECT_ID('dbo.Products', 'U') IS NULL
 CREATE TABLE dbo.Products (
@@ -226,25 +278,69 @@ CREATE TABLE dbo.Products (
     ProductName     NVARCHAR(200) NOT NULL,
     CategoryId      INT           NOT NULL,
     MainImageUrl    NVARCHAR(500) NULL,
-    OriginalPrice   DECIMAL(18,0) NOT NULL,           -- strikethrough price
-    SalePrice       DECIMAL(18,0) NOT NULL,           -- price customer pays
-    DiscountPercent AS (
-        CASE WHEN OriginalPrice > 0 AND SalePrice < OriginalPrice
-             THEN CAST(ROUND((OriginalPrice - SalePrice) * 100.0 / OriginalPrice, 0) AS INT)
-             ELSE 0 END
-    ) PERSISTED,                                      -- "-30%" badge, auto calculated
-    Badge           NVARCHAR(30)  NULL,               -- manual label, e.g. N'YÊU THÍCH'
-    AvgRating       DECIMAL(2,1)  NOT NULL DEFAULT 0,
+    SalePrice       DECIMAL(18,0) NOT NULL,           -- GIÁ DUY NHẤT (v12)
+    Audience        VARCHAR(10)   NOT NULL DEFAULT 'ADULT',  -- ADULT = người lớn | KIDS = trẻ em (v12)
+    AvgRating       DECIMAL(2,1)  NOT NULL DEFAULT 0,  -- cập nhật bằng dbo.sp_RefreshProductRating (v13)
     ReviewCount     INT           NOT NULL DEFAULT 0,
     IsActive        BIT           NOT NULL DEFAULT 1,
     CreatedAt       DATETIME      NOT NULL DEFAULT GETDATE(),
 
     CONSTRAINT UQ_Products_ProductName  UNIQUE (ProductName),
     CONSTRAINT FK_Products_Categories   FOREIGN KEY (CategoryId) REFERENCES dbo.Categories(CategoryId),
-    CONSTRAINT CK_Products_Price        CHECK (SalePrice >= 0 AND OriginalPrice >= SalePrice),
+    CONSTRAINT CK_Products_Price        CHECK (SalePrice >= 0),
+    CONSTRAINT CK_Products_Audience     CHECK (Audience IN ('ADULT', 'KIDS')),
     CONSTRAINT CK_Products_AvgRating    CHECK (AvgRating BETWEEN 0 AND 5),
     CONSTRAINT CK_Products_ReviewCount  CHECK (ReviewCount >= 0)
 );
+GO
+
+/* ---------- v12 MIGRATION: DB cũ còn OriginalPrice / DiscountPercent -> gỡ bỏ ----------
+   An toàn khi chạy lại. Giữ nguyên SalePrice. Dùng EXEC vì cột có thể không còn tồn tại. */
+
+-- 1) Sao lưu giá cũ (1 lần)
+IF COL_LENGTH('dbo.Products', 'OriginalPrice') IS NOT NULL
+   AND OBJECT_ID('dbo.Products_BackupPrice', 'U') IS NULL
+    EXEC(N'SELECT ProductId, OriginalPrice, SalePrice INTO dbo.Products_BackupPrice FROM dbo.Products;');
+GO
+
+-- 2) Gỡ điều kiện giá cũ (có OriginalPrice)
+IF EXISTS (SELECT 1 FROM sys.check_constraints
+           WHERE name = 'CK_Products_Price' AND parent_object_id = OBJECT_ID('dbo.Products')
+             AND definition LIKE '%OriginalPrice%')
+    ALTER TABLE dbo.Products DROP CONSTRAINT CK_Products_Price;
+GO
+
+-- 3) Gỡ cột tự tính trước (nó phụ thuộc OriginalPrice), rồi gỡ OriginalPrice
+IF COL_LENGTH('dbo.Products', 'DiscountPercent') IS NOT NULL
+    ALTER TABLE dbo.Products DROP COLUMN DiscountPercent;
+GO
+IF COL_LENGTH('dbo.Products', 'OriginalPrice') IS NOT NULL
+    ALTER TABLE dbo.Products DROP COLUMN OriginalPrice;
+GO
+
+-- 4) Điều kiện mới: giá không âm
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+               WHERE name = 'CK_Products_Price' AND parent_object_id = OBJECT_ID('dbo.Products'))
+    ALTER TABLE dbo.Products ADD CONSTRAINT CK_Products_Price CHECK (SalePrice >= 0);
+GO
+
+-- 5) Cột Audience cho DB cũ: sản phẩm hiện có đều là giày người lớn (ADULT)
+IF COL_LENGTH('dbo.Products', 'Audience') IS NULL
+    ALTER TABLE dbo.Products ADD Audience VARCHAR(10) NOT NULL
+        CONSTRAINT DF_Products_Audience DEFAULT 'ADULT';
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+               WHERE name = 'CK_Products_Audience' AND parent_object_id = OBJECT_ID('dbo.Products'))
+    ALTER TABLE dbo.Products ADD CONSTRAINT CK_Products_Audience CHECK (Audience IN ('ADULT', 'KIDS'));
+GO
+
+-- 6) Bỏ cột Badge (nhãn tự gõ): sao lưu nhãn cũ 1 lần rồi xóa cột
+IF COL_LENGTH('dbo.Products', 'Badge') IS NOT NULL
+   AND OBJECT_ID('dbo.Products_BackupBadge', 'U') IS NULL
+    EXEC(N'SELECT ProductId, Badge INTO dbo.Products_BackupBadge FROM dbo.Products WHERE Badge IS NOT NULL;');
+GO
+IF COL_LENGTH('dbo.Products', 'Badge') IS NOT NULL
+    ALTER TABLE dbo.Products DROP COLUMN Badge;
 GO
 
 /* =====================================================
@@ -406,24 +502,46 @@ CREATE TABLE dbo.OrderDetails (
 GO
 
 /* =====================================================
-   9. REVIEWS (one review per customer per product)
-   After insert/update/delete, the app should refresh
-   Products.AvgRating and Products.ReviewCount.
+   9. REVIEWS (v14: 1 khách có thể đánh giá nhiều lần cho cùng 1 sản phẩm)
+   v13: thêm IsVisible / AdminReply / RepliedAt / UpdatedAt.
+   Sau mỗi lần thêm / sửa / xóa / ẩn / hiện đánh giá, app gọi
+   EXEC dbo.sp_RefreshProductRating @ProductId để cập nhật
+   Products.AvgRating và Products.ReviewCount (chỉ tính đánh giá IsVisible = 1).
    ===================================================== */
 IF OBJECT_ID('dbo.Reviews', 'U') IS NULL
 CREATE TABLE dbo.Reviews (
-    ReviewId  INT IDENTITY(1,1) PRIMARY KEY,
-    ProductId INT           NOT NULL,
-    AccountId INT           NOT NULL,
-    Rating    TINYINT       NOT NULL,
-    Comment   NVARCHAR(1000) NULL,
-    CreatedAt DATETIME      NOT NULL DEFAULT GETDATE(),
+    ReviewId   INT IDENTITY(1,1) PRIMARY KEY,
+    ProductId  INT            NOT NULL,
+    AccountId  INT            NOT NULL,
+    Rating     TINYINT        NOT NULL,
+    Comment    NVARCHAR(1000) NULL,
+    IsVisible  BIT            NOT NULL CONSTRAINT DF_Reviews_IsVisible DEFAULT 1,  -- v13: 0 = admin đã ẩn
+    AdminReply NVARCHAR(1000) NULL,                                                -- v13: shop trả lời
+    RepliedAt  DATETIME       NULL,                                                -- v13
+    CreatedAt  DATETIME       NOT NULL DEFAULT GETDATE(),
+    UpdatedAt  DATETIME       NULL,                                                -- v13: lần khách sửa gần nhất
 
     CONSTRAINT FK_Reviews_Products FOREIGN KEY (ProductId) REFERENCES dbo.Products(ProductId) ON DELETE CASCADE,
     CONSTRAINT FK_Reviews_Accounts FOREIGN KEY (AccountId) REFERENCES dbo.Accounts(AccountId),
-    CONSTRAINT UQ_Reviews_Product_Account UNIQUE (ProductId, AccountId),
     CONSTRAINT CK_Reviews_Rating CHECK (Rating BETWEEN 1 AND 5)
 );
+GO
+
+-- v13 MIGRATION: DB cũ đã có bảng Reviews -> thêm 4 cột mới (an toàn khi chạy lại, dữ liệu cũ giữ nguyên)
+IF COL_LENGTH('dbo.Reviews', 'IsVisible') IS NULL
+    ALTER TABLE dbo.Reviews ADD IsVisible BIT NOT NULL CONSTRAINT DF_Reviews_IsVisible DEFAULT 1;
+IF COL_LENGTH('dbo.Reviews', 'AdminReply') IS NULL
+    ALTER TABLE dbo.Reviews ADD AdminReply NVARCHAR(1000) NULL;
+IF COL_LENGTH('dbo.Reviews', 'RepliedAt') IS NULL
+    ALTER TABLE dbo.Reviews ADD RepliedAt DATETIME NULL;
+IF COL_LENGTH('dbo.Reviews', 'UpdatedAt') IS NULL
+    ALTER TABLE dbo.Reviews ADD UpdatedAt DATETIME NULL;
+GO
+
+-- v14 MIGRATION: DB cũ còn ràng buộc 1 khách / 1 sản phẩm / 1 đánh giá -> gỡ bỏ (dữ liệu giữ nguyên)
+IF EXISTS (SELECT 1 FROM sys.key_constraints
+           WHERE name = 'UQ_Reviews_Product_Account' AND parent_object_id = OBJECT_ID('dbo.Reviews'))
+    ALTER TABLE dbo.Reviews DROP CONSTRAINT UQ_Reviews_Product_Account;
 GO
 
 /* =====================================================
@@ -575,17 +693,21 @@ CREATE TABLE dbo.StockMovements (
 GO
 
 /* =====================================================
-   10e. VOUCHER + COUPON (v8)
-   - Coupons      : mã giảm giá CÔNG KHAI. Khách nhập mã ở bước thanh toán.
-                    Giới hạn tổng lượt (UsageLimit) và lượt / tài khoản (PerAccountLimit).
-   - CouponUsages : mỗi lần coupon được dùng cho 1 đơn (để đếm lượt theo tài khoản,
-                    và trả lượt lại khi đơn bị hủy).
-   - Vouchers     : voucher CÁ NHÂN, cấp riêng cho 1 tài khoản (quà sinh nhật, đền bù,
-                    khách thân thiết...). Chỉ chủ tài khoản dùng được, dùng 1 lần.
-   - DiscountType : PERCENT (giảm %, có thể chặn trần bằng MaxDiscount)
-                    AMOUNT  (giảm số tiền cố định, VND)
-   - Orders       : lưu snapshot DiscountAmount / CouponCode / VoucherCode,
-                    TotalAmount vẫn là số tiền khách phải trả cuối cùng.
+   10e. VOUCHER + COUPON (v8, mở rộng ở v11)
+   - Coupons       : mã giảm giá CÔNG KHAI theo chiến dịch. Khách chọn ở bước thanh toán.
+                     Giới hạn TỔNG lượt (UsageLimit) và lượt / tài khoản (PerAccountLimit).
+   - CouponUsages  : mỗi lần coupon được dùng cho 1 đơn (để đếm lượt theo tài khoản,
+                     và trả lượt lại khi đơn bị hủy).
+   - Vouchers      : AccountId = NULL  -> voucher cho TẤT CẢ tài khoản (mỗi tài khoản dùng 1 lần,
+                                          không giới hạn tổng, tracking ở VoucherUsages)
+                     AccountId có giá trị -> voucher RIÊNG của tài khoản đó (quà sinh nhật,
+                                          đền bù...), chỉ chủ tài khoản dùng, dùng 1 lần.
+   - VoucherUsages : (v11) tài khoản nào đã dùng voucher dùng chung, ở đơn nào.
+   - DiscountType  : PERCENT (giảm %, có thể chặn trần bằng MaxDiscount)
+                     AMOUNT  (giảm số tiền cố định, VND)
+   - Tới StartsAt mã tự hiện cho khách; quá ExpiresAt khách thấy "Hết hạn" (suy ra, không lưu).
+   - Orders        : lưu snapshot DiscountAmount / CouponCode / VoucherCode,
+                     TotalAmount vẫn là số tiền khách phải trả cuối cùng.
    - Mã (Code) chỉ gồm chữ, số, gạch ngang, gạch dưới; không phân biệt hoa thường.
      Coupons.Code và Vouchers.Code nên không trùng nhau (app kiểm tra khi tạo).
    ===================================================== */
@@ -655,15 +777,16 @@ CREATE TABLE dbo.CouponUsages (
 );
 GO
 
--- Voucher cá nhân. Status: UNUSED (chưa dùng), USED (đã dùng), REVOKED (thu hồi).
+-- Voucher. Status: UNUSED (chưa dùng / còn hiệu lực), USED (đã dùng - chỉ voucher RIÊNG), REVOKED (thu hồi).
 -- "Hết hạn" không lưu mà suy ra từ ExpiresAt (xem vw_VoucherDetail).
+-- v11: AccountId NULL = voucher cho TẤT CẢ tài khoản.
 IF OBJECT_ID('dbo.Vouchers', 'U') IS NULL
 CREATE TABLE dbo.Vouchers (
     VoucherId      INT IDENTITY(1,1) PRIMARY KEY,
     Code           VARCHAR(30)    NOT NULL,
-    AccountId      INT            NOT NULL,               -- chủ voucher
+    AccountId      INT            NULL,                   -- NULL = tất cả tài khoản | có giá trị = chủ voucher
     Title          NVARCHAR(200)  NOT NULL,
-    Reason         NVARCHAR(300)  NULL,                   -- lý do cấp (quà sinh nhật, đền bù...)
+    Reason         NVARCHAR(300)  NULL,                   -- ghi chú nội bộ (khuyến mãi hè, quà sinh nhật, đền bù...)
     DiscountType   VARCHAR(10)    NOT NULL,
     DiscountValue  DECIMAL(18,0)  NOT NULL,
     MaxDiscount    DECIMAL(18,0)  NULL,
@@ -688,6 +811,38 @@ CREATE TABLE dbo.Vouchers (
     CONSTRAINT CK_Vouchers_MinOrder    CHECK (MinOrderAmount >= 0),
     CONSTRAINT CK_Vouchers_Dates       CHECK (ExpiresAt > StartsAt),
     CONSTRAINT CK_Vouchers_Status      CHECK (Status IN ('UNUSED', 'USED', 'REVOKED'))
+);
+GO
+
+-- v11: DB cũ có Vouchers.AccountId NOT NULL -> cho phép NULL (dữ liệu voucher cũ giữ nguyên).
+-- Bỏ index IX_Vouchers_Account trước khi đổi cột; mục INDEXES bên dưới sẽ tạo lại.
+IF EXISTS (SELECT 1 FROM sys.columns
+           WHERE object_id = OBJECT_ID('dbo.Vouchers') AND name = 'AccountId' AND is_nullable = 0)
+BEGIN
+    IF EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name = 'IX_Vouchers_Account' AND object_id = OBJECT_ID('dbo.Vouchers'))
+        DROP INDEX IX_Vouchers_Account ON dbo.Vouchers;
+
+    ALTER TABLE dbo.Vouchers ALTER COLUMN AccountId INT NULL;
+END
+GO
+
+-- v11: lượt dùng của voucher DÙNG CHUNG. UNIQUE (VoucherId, AccountId) => mỗi tài khoản 1 lần.
+-- Hủy đơn thì app xóa dòng của đơn đó để trả lượt lại.
+IF OBJECT_ID('dbo.VoucherUsages', 'U') IS NULL
+CREATE TABLE dbo.VoucherUsages (
+    UsageId        INT IDENTITY(1,1) PRIMARY KEY,
+    VoucherId      INT           NOT NULL,
+    AccountId      INT           NOT NULL,
+    OrderId        INT           NOT NULL,
+    DiscountAmount DECIMAL(18,0) NOT NULL DEFAULT 0,      -- số tiền thực tế đã giảm
+    UsedAt         DATETIME      NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT FK_VoucherUsages_Voucher  FOREIGN KEY (VoucherId) REFERENCES dbo.Vouchers(VoucherId),
+    CONSTRAINT FK_VoucherUsages_Account  FOREIGN KEY (AccountId) REFERENCES dbo.Accounts(AccountId),
+    CONSTRAINT FK_VoucherUsages_Order    FOREIGN KEY (OrderId)   REFERENCES dbo.Orders(OrderId) ON DELETE CASCADE,
+    CONSTRAINT UQ_VoucherUsages_Voucher_Account UNIQUE (VoucherId, AccountId),
+    CONSTRAINT CK_VoucherUsages_Discount CHECK (DiscountAmount >= 0)
 );
 GO
 
@@ -822,6 +977,14 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Orders_Payment' AND ob
 -- v10
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Blogs_Published' AND object_id = OBJECT_ID('dbo.Blogs'))
     CREATE INDEX IX_Blogs_Published ON dbo.Blogs(IsPublished, CreatedAt DESC);
+-- v11
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_VoucherUsages_OrderId' AND object_id = OBJECT_ID('dbo.VoucherUsages'))
+    CREATE INDEX IX_VoucherUsages_OrderId ON dbo.VoucherUsages(OrderId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Vouchers_Window' AND object_id = OBJECT_ID('dbo.Vouchers'))
+    CREATE INDEX IX_Vouchers_Window ON dbo.Vouchers(Status, StartsAt, ExpiresAt);
+-- v13
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Reviews_Product_Visible' AND object_id = OBJECT_ID('dbo.Reviews'))
+    CREATE INDEX IX_Reviews_Product_Visible ON dbo.Reviews(ProductId, IsVisible, CreatedAt DESC) INCLUDE (Rating);
 GO
 
 /* =====================================================
@@ -868,10 +1031,11 @@ UPDATE dbo.Accounts SET Password = N'admin123' WHERE Username = N'admin';
 GO
 
 /* =====================================================
-   13. REGISTER PROCEDURE
-   (the Spring app registers through AccountService; this procedure
-   is kept for manual use / testing and expects an already-hashed password)
+   13. PROCEDURES
    ===================================================== */
+
+-- Register (the Spring app registers through AccountService; this procedure
+-- is kept for manual use / testing and expects an already-hashed password)
 CREATE OR ALTER PROCEDURE dbo.sp_RegisterAccount
     @Username NVARCHAR(50),
     @Password NVARCHAR(255),
@@ -893,11 +1057,35 @@ BEGIN
 END
 GO
 
+-- v13: Tính lại điểm trung bình + số đánh giá của 1 sản phẩm (chỉ đếm đánh giá đang hiện)
+CREATE OR ALTER PROCEDURE dbo.sp_RefreshProductRating
+    @ProductId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE dbo.Products
+    SET AvgRating = ISNULL((SELECT CAST(ROUND(AVG(CAST(Rating AS DECIMAL(4,2))), 1) AS DECIMAL(2,1))
+                            FROM dbo.Reviews
+                            WHERE ProductId = @ProductId AND IsVisible = 1), 0),
+        ReviewCount = (SELECT COUNT(*) FROM dbo.Reviews
+                       WHERE ProductId = @ProductId AND IsVisible = 1)
+    WHERE ProductId = @ProductId;
+END
+GO
+
+-- v13: Đồng bộ 1 lần cho dữ liệu hiện có (chạy lại nhiều lần vẫn an toàn)
+UPDATE p
+SET AvgRating = ISNULL((SELECT CAST(ROUND(AVG(CAST(r.Rating AS DECIMAL(4,2))), 1) AS DECIMAL(2,1))
+                        FROM dbo.Reviews r WHERE r.ProductId = p.ProductId AND r.IsVisible = 1), 0),
+    ReviewCount = (SELECT COUNT(*) FROM dbo.Reviews r WHERE r.ProductId = p.ProductId AND r.IsVisible = 1)
+FROM dbo.Products p;
+GO
+
 /* =====================================================
    14. VIEWS
    ===================================================== */
 
--- Everything the product card needs, in one query
+-- Everything the product card needs, in one query (v12: chỉ còn SalePrice)
 CREATE OR ALTER VIEW dbo.vw_ProductCards
 AS
 SELECT
@@ -905,12 +1093,10 @@ SELECT
     p.ProductName,
     p.MainImageUrl,
     c.CategoryName,
-    p.Badge,
     p.AvgRating,
     p.ReviewCount,
     p.SalePrice,
-    p.OriginalPrice,
-    p.DiscountPercent
+    p.Audience
 FROM dbo.Products AS p
 JOIN dbo.Categories AS c ON c.CategoryId = p.CategoryId
 WHERE p.IsActive = 1 AND c.IsActive = 1;
@@ -930,7 +1116,7 @@ WHERE p.IsActive = 1
 GROUP BY p.ProductId, p.ProductName, p.MainImageUrl;
 GO
 
--- Lookbook page: each photo with its tagged product (if any)
+-- Lookbook page: each photo with its tagged product (if any) (v12: chỉ còn SalePrice)
 CREATE OR ALTER VIEW dbo.vw_LookbookDetail
 AS
 SELECT
@@ -945,9 +1131,7 @@ SELECT
     li.SortOrder      AS ItemSortOrder,
     p.ProductId,
     p.ProductName,
-    p.SalePrice,
-    p.OriginalPrice,
-    p.DiscountPercent
+    p.SalePrice
 FROM dbo.Lookbooks AS l
 LEFT JOIN dbo.LookbookItems AS li ON li.LookbookId = l.LookbookId
 LEFT JOIN dbo.Products      AS p  ON p.ProductId   = li.ProductId AND p.IsActive = 1
@@ -958,6 +1142,7 @@ GO
 -- = products admin picked for the collection (LookbookProducts)
 --   + products tagged on photos of the collection (LookbookItems), no duplicates.
 -- Only active products. Order by SortOrder (picked products first, then photo-tagged ones).
+-- v12: chỉ còn SalePrice
 CREATE OR ALTER VIEW dbo.vw_LookbookProducts
 AS
 SELECT
@@ -965,10 +1150,8 @@ SELECT
     p.ProductId,
     p.ProductName,
     p.MainImageUrl,
-    p.Badge,
     p.SalePrice,
-    p.OriginalPrice,
-    p.DiscountPercent,
+    p.Audience,
     p.AvgRating,
     p.ReviewCount,
     MIN(x.SortOrder) AS SortOrder
@@ -978,8 +1161,8 @@ FROM (
     SELECT LookbookId, ProductId, 1000 + SortOrder FROM dbo.LookbookItems WHERE ProductId IS NOT NULL
 ) AS x
 JOIN dbo.Products AS p ON p.ProductId = x.ProductId AND p.IsActive = 1
-GROUP BY x.LookbookId, p.ProductId, p.ProductName, p.MainImageUrl, p.Badge,
-         p.SalePrice, p.OriginalPrice, p.DiscountPercent, p.AvgRating, p.ReviewCount;
+GROUP BY x.LookbookId, p.ProductId, p.ProductName, p.MainImageUrl,
+         p.SalePrice, p.Audience, p.AvgRating, p.ReviewCount;
 GO
 
 -- Cart page: items with live price, stock and line total
@@ -1101,7 +1284,7 @@ GROUP BY r.ReceiptId, r.ReceiptCode, r.SupplierId, s.SupplierName, r.CreatedBy,
          a.Username, r.Status, r.Note, r.CreatedAt, r.CompletedAt;
 GO
 
-/* ---------- v8: views cho voucher / coupon ---------- */
+/* ---------- v8 / v11: views cho voucher / coupon ---------- */
 
 -- Danh sách coupon cho admin: trạng thái hiệu lực + số lượt còn lại
 -- EffectiveStatus: DISABLED (tắt tay) / UPCOMING (chưa tới giờ) / EXPIRED (hết hạn)
@@ -1139,7 +1322,9 @@ FROM dbo.Coupons AS c
 LEFT JOIN dbo.Accounts AS a ON a.AccountId = c.CreatedBy;
 GO
 
--- Voucher cá nhân kèm thông tin chủ sở hữu.
+-- Voucher kèm thông tin chủ sở hữu (v11: LEFT JOIN vì voucher dùng chung không có chủ).
+-- Scope: ALL (tất cả tài khoản) / ONE (riêng 1 tài khoản)
+-- UsedCount: số tài khoản đã dùng (voucher dùng chung)
 -- EffectiveStatus: UNUSED / USED / REVOKED / EXPIRED (UNUSED nhưng quá hạn)
 CREATE OR ALTER VIEW dbo.vw_VoucherDetail
 AS
@@ -1147,6 +1332,7 @@ SELECT
     v.VoucherId,
     v.Code,
     v.AccountId,
+    CASE WHEN v.AccountId IS NULL THEN 'ALL' ELSE 'ONE' END AS Scope,
     o.Username AS OwnerUsername,
     o.FullName AS OwnerFullName,
     v.Title,
@@ -1161,12 +1347,37 @@ SELECT
     CASE WHEN v.Status = 'UNUSED' AND GETDATE() > v.ExpiresAt THEN 'EXPIRED' ELSE v.Status END AS EffectiveStatus,
     v.UsedOrderId,
     v.UsedAt,
+    (SELECT COUNT(*) FROM dbo.VoucherUsages AS u WHERE u.VoucherId = v.VoucherId) AS UsedCount,
     v.IssuedBy,
     i.Username AS IssuedByName,
     v.CreatedAt
 FROM dbo.Vouchers AS v
-JOIN dbo.Accounts AS o ON o.AccountId = v.AccountId
+LEFT JOIN dbo.Accounts AS o ON o.AccountId = v.AccountId
 LEFT JOIN dbo.Accounts AS i ON i.AccountId = v.IssuedBy;
+GO
+
+/* ---------- v13: view cho trang quản lý đánh giá ---------- */
+
+-- Trang admin: mỗi đánh giá kèm tên sản phẩm + tài khoản
+CREATE OR ALTER VIEW dbo.vw_ReviewAdmin
+AS
+SELECT
+    r.ReviewId,
+    r.ProductId,
+    p.ProductName,
+    p.MainImageUrl,
+    r.AccountId,
+    a.Username,
+    r.Rating,
+    r.Comment,
+    r.IsVisible,
+    r.AdminReply,
+    r.RepliedAt,
+    r.CreatedAt,
+    r.UpdatedAt
+FROM dbo.Reviews AS r
+JOIN dbo.Products AS p ON p.ProductId = r.ProductId
+JOIN dbo.Accounts AS a ON a.AccountId = r.AccountId;
 GO
 
 /* =====================================================
@@ -1296,6 +1507,7 @@ UNION ALL SELECT 'StockMovements',      COUNT(*) FROM dbo.StockMovements
 UNION ALL SELECT 'Coupons',             COUNT(*) FROM dbo.Coupons
 UNION ALL SELECT 'CouponUsages',        COUNT(*) FROM dbo.CouponUsages
 UNION ALL SELECT 'Vouchers',            COUNT(*) FROM dbo.Vouchers
+UNION ALL SELECT 'VoucherUsages',       COUNT(*) FROM dbo.VoucherUsages
 UNION ALL SELECT 'Blogs',               COUNT(*) FROM dbo.Blogs;
 
 SELECT * FROM dbo.vw_ProductCards;
@@ -1308,7 +1520,37 @@ SELECT TOP 50 * FROM dbo.vw_StockMovementDetail ORDER BY CreatedAt DESC;
 SELECT * FROM dbo.vw_CouponSummary ORDER BY CreatedAt DESC;
 SELECT * FROM dbo.vw_VoucherDetail ORDER BY CreatedAt DESC;
 SELECT TOP 50 OrderId, Username, Status, PaymentMethod, PaymentStatus, PaidAt, TotalAmount, CreatedAt FROM dbo.vw_OrderSummary ORDER BY CreatedAt DESC;
+SELECT TOP 50 * FROM dbo.vw_ReviewAdmin ORDER BY CreatedAt DESC;
 SELECT BlogId, Title, Slug, IsPublished, CreatedAt FROM dbo.Blogs ORDER BY CreatedAt DESC;
 SELECT AccountId, Username, Email, Role, BranchId, ManagerId, IsActive, CreatedAt FROM dbo.Accounts ORDER BY AccountId;
 SELECT PageId, Slug, Title, FooterGroup, SortOrder, IsActive FROM dbo.SitePages ORDER BY FooterGroup DESC, SortOrder;
 GO
+
+/* =====================================================
+   GHI CHÚ v12 - CODE PHẢI SỬA THEO (Java / JSP)
+   - Entity Product: xóa field originalPrice và discountPercent, giữ salePrice.
+   - ProductForm / DTO: xóa originalPrice. Form chỉ gửi salePrice.
+   - ProductService: bỏ kiểm tra "giá bán phải <= giá gốc" nếu có.
+   - JSP có hiện giá gạch ngang / "-30%": bỏ ${p.originalPrice}, ${p.discountPercent}
+     (trang chủ, shop, chi tiết sản phẩm, bộ sưu tập, admin products).
+   - Nếu ở trang quản trị đã dùng ô ẩn originalPrice (bản tạm), có thể xóa ô ẩn + đoạn JS đồng bộ.
+   - Cột mới Audience (ADULT / KIDS): thêm field audience vào Product, ProductForm; form sản phẩm có ô
+     "Đối tượng"; trang /shop có bộ lọc ?audience=KIDS; header có mục "Giày trẻ em".
+   - Badge tự động: bỏ field badge khỏi Product, ProductForm; bỏ ô "Nhãn" ở product-form.jsp.
+     Product.getBadge() trả về nhãn tính từ số đã bán + điểm đánh giá nên ${p.badge} trong JSP vẫn dùng được.
+
+   GHI CHÚ v13 - CODE PHẢI SỬA THEO (Java / JSP)
+   - Entity Review: thêm isVisible (boolean), adminReply (String), repliedAt, updatedAt (LocalDateTime).
+   - Trang chi tiết sản phẩm: chỉ liệt kê đánh giá có IsVisible = 1; hiện AdminReply (nếu có) dưới mỗi đánh giá.
+   - Khách sửa đánh giá: cập nhật Rating / Comment và gán UpdatedAt = GETDATE().
+   - Sau mỗi lần thêm / sửa / xóa / ẩn / hiện đánh giá: gọi EXEC dbo.sp_RefreshProductRating @ProductId
+     (ví dụ JPA: @Procedure / EntityManager.createNativeQuery). Thay cho việc tự tính AvgRating trong Java.
+   - Trang admin "Đánh giá": đọc từ dbo.vw_ReviewAdmin; nút Ẩn / Hiện (đổi IsVisible), ô Trả lời (ghi AdminReply + RepliedAt).
+
+   GHI CHÚ v14 - CODE PHẢI SỬA THEO (Java / JSP)
+   - ReviewService: bỏ đoạn kiểm tra "tài khoản đã đánh giá sản phẩm này chưa" (existsByProductIdAndAccountId...);
+     mỗi lần khách gửi form là INSERT 1 dòng Reviews mới.
+   - Entity Review: nếu có @UniqueConstraint(columnNames = {"productId","accountId"}) thì xóa đi.
+   - Repository: bỏ / không dùng findByProductIdAndAccountId trả về 1 kết quả (sẽ lỗi khi có nhiều dòng).
+   - Trang chi tiết sản phẩm: hiện danh sách ORDER BY CreatedAt DESC, mỗi đánh giá kèm ngày giờ (CreatedAt).
+   ===================================================== */

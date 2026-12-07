@@ -31,6 +31,10 @@
 
 <%-- CSS của trang chi tiết sản phẩm (toàn bộ style nằm trong file này) --%>
 <link rel="stylesheet" href="${ctx}/static/assets/css/customer/product-detail.css">
+<%-- CSS phần đánh giá sản phẩm --%>
+<link rel="stylesheet" href="${ctx}/static/assets/css/customer/product-review.css">
+<%-- CSS nhãn Bán chạy / Yêu thích --%>
+<link rel="stylesheet" href="${ctx}/static/assets/css/customer/product-badge.css">
 
 <section class="pd">
 
@@ -109,14 +113,14 @@
                     <span class="pd-count" id="pdCount">1 / ${galleryCount}</span>
                 </c:if>
 
-                <c:choose>
-                    <c:when test="${not empty product.badge}">
-                        <span class="pd-flag"><c:out value="${product.badge}" /></span>
-                    </c:when>
-                    <c:when test="${not empty product.discountPercent and product.discountPercent gt 0}">
-                        <span class="pd-flag sale">-${product.discountPercent}%</span>
-                    </c:when>
-                </c:choose>
+                <%-- Nhãn tự động: Bán chạy (xanh lá, góc trái) / Yêu thích (đỏ cam, góc phải).
+                     Hai nhãn độc lập, đủ điều kiện cả hai thì hiện cả hai. --%>
+                <c:if test="${product.bestSeller}">
+                    <span class="ps-badge ps-badge--sell">Bán chạy</span>
+                </c:if>
+                <c:if test="${product.favorite}">
+                    <span class="ps-badge ps-badge--love">Yêu thích</span>
+                </c:if>
             </div>
         </div>
 
@@ -131,7 +135,7 @@
                 <div class="rate">
                     <span class="stars" style="--rate:${product.avgRating * 20}%">★★★★★</span>
                     <fmt:formatNumber value="${product.avgRating}" minFractionDigits="1" maxFractionDigits="1" />
-                    (${product.reviewCount} đánh giá)
+                    <a href="#pdReviews" style="color:inherit;text-decoration:none">(${product.reviewCount} đánh giá)</a>
                 </div>
             </div>
 
@@ -139,12 +143,6 @@
                 <span class="pd-price">
                     <fmt:formatNumber value="${product.salePrice}" type="number" groupingUsed="true" />₫
                 </span>
-                <c:if test="${product.originalPrice gt product.salePrice}">
-                    <span class="pd-old">
-                        <fmt:formatNumber value="${product.originalPrice}" type="number" groupingUsed="true" />₫
-                    </span>
-                    <span class="pd-off">-${product.discountPercent}%</span>
-                </c:if>
                 <span class="pd-vat">(Đã bao gồm VAT)</span>
             </div>
 
@@ -153,6 +151,7 @@
                 <c:if test="${not empty product.category}">
                     <div><span>Danh mục</span><b><c:out value="${product.category.name}" /></b></div>
                 </c:if>
+                <div><span>Đối tượng</span><b>${product.kids ? 'Trẻ em' : 'Người lớn'}</b></div>
                 <div><span>Tình trạng</span>
                     <c:choose>
                         <c:when test="${totalStock gt 0}"><b class="ok">Còn hàng</b></c:when>
@@ -279,6 +278,65 @@
         </section>
     </c:if>
 
+    <%--===== Đánh giá sản phẩm =====--%>
+    <%-- Dữ liệu lấy từ /api/reviews (ReviewApiController), vẽ bằng product-review.js.
+         Ai cũng xem được; muốn gửi đánh giá phải đăng nhập. 1 tài khoản đánh giá nhiều lần được. --%>
+    <section class="rv" id="pdReviews" data-ctx="${ctx}" data-product="${product.id}">
+
+        <header class="rv-head">
+            <span class="rv-eyebrow">Phản hồi khách hàng</span>
+            <h2 id="rvHeading" tabindex="-1">Đánh giá sản phẩm</h2>
+        </header>
+
+        <div class="rv-body">
+
+            <%-- Cột trái: điểm trung bình + thanh phân bố theo sao (bấm để lọc) --%>
+            <aside class="rv-side">
+                <div class="rv-score"><b id="rvAvg">0.0</b><span>/ 5</span></div>
+                <span class="rv-stars rv-stars--lg" id="rvAvgStars" aria-hidden="true">★★★★★</span>
+                <div class="rv-total" id="rvTotal">Chưa có đánh giá</div>
+                <div class="rv-dist" id="rvDist"></div>
+            </aside>
+
+            <%-- Cột phải: form gửi đánh giá + danh sách --%>
+            <div class="rv-main">
+
+                <form class="rv-form" id="rvForm" novalidate>
+                    <div class="rv-form-title" id="rvFormTitle">Viết đánh giá của bạn</div>
+
+                    <div class="rv-pick" id="rvPick" role="radiogroup" aria-label="Chọn số sao">
+                        <button type="button" class="rv-pick-star" data-v="1" role="radio" aria-checked="false" aria-label="1 sao">★</button>
+                        <button type="button" class="rv-pick-star" data-v="2" role="radio" aria-checked="false" aria-label="2 sao">★</button>
+                        <button type="button" class="rv-pick-star" data-v="3" role="radio" aria-checked="false" aria-label="3 sao">★</button>
+                        <button type="button" class="rv-pick-star" data-v="4" role="radio" aria-checked="false" aria-label="4 sao">★</button>
+                        <button type="button" class="rv-pick-star" data-v="5" role="radio" aria-checked="false" aria-label="5 sao">★</button>
+                        <span class="rv-pick-text" id="rvPickText">Chọn số sao</span>
+                    </div>
+
+                    <textarea id="rvComment" maxlength="1000" rows="4"
+                              placeholder="Chia sẻ cảm nhận của bạn về sản phẩm (không bắt buộc)"
+                              aria-label="Bình luận"></textarea>
+
+                    <div class="rv-form-foot">
+                        <span class="rv-count" id="rvCount">0/1000</span>
+                        <span class="rv-form-msg" id="rvFormMsg" role="status"></span>
+                        <div class="rv-form-btns">
+                            <button type="submit" class="rv-btn" id="rvSubmit">Gửi đánh giá</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="rv-notice" id="rvNotice" hidden>
+                    Chỉ tài khoản khách hàng mới đánh giá được sản phẩm.
+                </div>
+
+                <div class="rv-note" id="rvFilterNote" hidden></div>
+                <div class="rv-list" id="rvList"></div>
+                <button type="button" class="rv-btn rv-btn--line rv-more" id="rvMore" hidden>Xem thêm đánh giá</button>
+            </div>
+        </div>
+    </section>
+
     <%--===== Gợi ý =====--%>
     <c:if test="${not empty related}">
         <div class="pd-sec">
@@ -303,14 +361,12 @@
                                 <img src="<c:out value='${img}'/>" alt="<c:out value='${p.name}'/>"
                                      onerror="this.style.display='none'">
                             </c:if>
-                            <c:choose>
-                                <c:when test="${not empty p.badge}">
-                                    <span class="p-tag hot"><c:out value="${p.badge}" /></span>
-                                </c:when>
-                                <c:when test="${not empty p.discountPercent and p.discountPercent gt 0}">
-                                    <span class="p-tag sale">-${p.discountPercent}%</span>
-                                </c:when>
-                            </c:choose>
+                            <c:if test="${p.bestSeller}">
+                                <span class="ps-badge ps-badge--sell">Bán chạy</span>
+                            </c:if>
+                            <c:if test="${p.favorite}">
+                                <span class="ps-badge ps-badge--love">Yêu thích</span>
+                            </c:if>
                         </div>
                         <div class="p-body">
                             <div class="p-brand"><c:out value="${p.category.name}" /></div>
@@ -329,12 +385,6 @@
                                     <div class="price">
                                         <fmt:formatNumber value="${p.salePrice}" type="number" groupingUsed="true" />₫
                                     </div>
-                                    <c:if test="${p.originalPrice gt p.salePrice}">
-                                        <div class="old">
-                                            <fmt:formatNumber value="${p.originalPrice}" type="number"
-                                                              groupingUsed="true" />₫
-                                        </div>
-                                    </c:if>
                                 </div>
                             </div>
                         </div>
@@ -345,10 +395,29 @@
     </c:if>
 </section>
 
+<%-- Popup "Bạn cần đăng nhập" (khách chưa đăng nhập bấm đánh giá).
+     Đặt ngoài các khung có hiệu ứng để position: fixed luôn phủ cả màn hình. --%>
+<div class="rv-modal" id="rvModal" hidden role="dialog" aria-modal="true" aria-labelledby="rvModalTitle">
+    <div class="rv-modal-box">
+        <button type="button" class="rv-modal-x" data-rv-close aria-label="Đóng">×</button>
+        <span class="rv-modal-mark" aria-hidden="true">★</span>
+        <h3 id="rvModalTitle">Bạn cần đăng nhập</h3>
+        <p>Hãy đăng nhập tài khoản khách hàng để gửi đánh giá cho sản phẩm này.</p>
+        <div class="rv-modal-actions">
+            <a class="rv-btn" id="rvLoginLink"
+               href="${ctx}/login?redirect=${ctx}/products/${product.id}%23pdReviews">Đăng nhập</a>
+            <button type="button" class="rv-btn rv-btn--line" data-rv-close>Để sau</button>
+        </div>
+        <div class="rv-modal-foot">Chưa có tài khoản? <a href="${ctx}/register">Đăng ký</a></div>
+    </div>
+</div>
+
 <div class="pd-toast" id="pdToast" role="status"></div>
 
 <%-- JS của trang chi tiết sản phẩm (phải nằm sau phần HTML ở trên) --%>
 <script src="${ctx}/static/assets/js/product-detail.js"></script>
+<%-- JS phần đánh giá sản phẩm --%>
+<script src="${ctx}/static/assets/js/product-review.js"></script>
 
 <%-- Chia "Thông số kỹ thuật" thành bảng: mỗi dòng "Tên: giá trị" là một hàng --%>
 <script>

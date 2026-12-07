@@ -14,7 +14,7 @@
                 <h1 class="page-title">Quản lý voucher</h1>
                 <p class="page-sub">Tổng cộng ${fn:length(vouchers)} voucher</p>
             </div>
-            <a href="${ctx}/admin/vouchers/new" class="btn-add">+ Cấp voucher</a>
+            <a href="${ctx}/admin/vouchers/new" class="btn-add">+ Tạo voucher</a>
         </div>
 
         <c:if test="${not empty success}">
@@ -34,8 +34,9 @@
             </div>
             <select id="statusFilter" class="dc-filter">
                 <option value="">Mọi trạng thái</option>
-                <option value="UNUSED">Chưa dùng</option>
-                <option value="USED">Đã dùng</option>
+                <option value="ACTIVE">Đang hiện</option>
+                <option value="UPCOMING">Chưa tới giờ</option>
+                <option value="USED">Đã dùng (voucher riêng)</option>
                 <option value="EXPIRED">Hết hạn</option>
                 <option value="REVOKED">Đã thu hồi</option>
             </select>
@@ -47,10 +48,10 @@
                     <thead>
                     <tr>
                         <th>Mã</th>
-                        <th>Chủ voucher</th>
+                        <th>Áp dụng cho</th>
                         <th>Mức giảm</th>
                         <th>Điều kiện</th>
-                        <th>Hạn dùng</th>
+                        <th>Hiệu lực</th>
                         <th>Trạng thái</th>
                         <th>Thao tác</th>
                     </tr>
@@ -65,8 +66,16 @@
                                 <c:if test="${not empty v.Reason}"><span class="dc-sub"><c:out value="${v.Reason}"/></span></c:if>
                             </td>
                             <td>
-                                <c:out value="${v.OwnerUsername}"/>
-                                <c:if test="${not empty v.OwnerFullName}"><span class="dc-sub"><c:out value="${v.OwnerFullName}"/></span></c:if>
+                                <c:choose>
+                                    <c:when test="${empty v.AccountId}">
+                                        <span class="num">Tất cả tài khoản</span>
+                                        <span class="dc-sub">đã dùng ${v.UsedCount} lượt</span>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <c:out value="${v.OwnerUsername}"/>
+                                        <span class="dc-sub">voucher riêng</span>
+                                    </c:otherwise>
+                                </c:choose>
                             </td>
                             <td>
                                 <c:choose>
@@ -80,10 +89,14 @@
                                 </c:choose>
                             </td>
                             <td>Đơn từ <fmt:formatNumber value="${v.MinOrderAmount}" pattern="#,##0"/>₫</td>
-                            <td><fmt:formatDate value="${v.ExpiresAt}" pattern="dd/MM/yyyy HH:mm"/></td>
+                            <td>
+                                <fmt:formatDate value="${v.StartsAt}" pattern="dd/MM/yyyy HH:mm"/>
+                                <span class="dc-sub">đến <fmt:formatDate value="${v.ExpiresAt}" pattern="dd/MM/yyyy HH:mm"/></span>
+                            </td>
                             <td>
                                 <c:choose>
-                                    <c:when test="${v.EffectiveStatus == 'UNUSED'}"><span class="dc-pill ok">Chưa dùng</span></c:when>
+                                    <c:when test="${v.EffectiveStatus == 'ACTIVE'}"><span class="dc-pill ok">Đang hiện</span></c:when>
+                                    <c:when test="${v.EffectiveStatus == 'UPCOMING'}"><span class="dc-pill info">Chưa tới giờ</span></c:when>
                                     <c:when test="${v.EffectiveStatus == 'USED'}">
                                         <span class="dc-pill info">Đã dùng</span>
                                         <c:if test="${not empty v.UsedOrderId}"><span class="dc-sub">đơn #${v.UsedOrderId}</span></c:if>
@@ -109,14 +122,15 @@
             </div>
 
             <c:if test="${empty vouchers}">
-                <div class="empty">Chưa có voucher nào. Bấm "Cấp voucher" để tặng voucher cho một khách.</div>
+                <div class="empty">Chưa có voucher nào. Bấm "Tạo voucher" để tung voucher cho khách.</div>
             </c:if>
             <div class="empty" id="noResult" hidden>Không tìm thấy voucher phù hợp.</div>
         </div>
 
         <p class="note">
-            <b>Voucher</b> được cấp riêng cho từng khách (quà sinh nhật, đền bù, khách thân thiết...). Chỉ chủ tài khoản dùng được,
-            mỗi voucher dùng một lần. Voucher chưa dùng có thể <b>Thu hồi</b>. Voucher đã hết hạn tự chuyển sang "Hết hạn".
+            <b>Voucher</b> dùng chung cho mọi tài khoản: tới giờ bắt đầu tự hiện cho khách, hết hạn tự chuyển "Hết hạn".
+            Mỗi tài khoản dùng một lần, không giới hạn tổng số lượt. Cần ưu đãi theo chiến dịch có giới hạn tổng lượt thì dùng mục <b>Coupon</b>.
+            Voucher chưa hết hạn có thể <b>Thu hồi</b> để ngừng áp dụng.
         </p>
 
 <script>

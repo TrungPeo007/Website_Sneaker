@@ -6,68 +6,18 @@
 <c:set var="pageTitle" value="Trang chủ" scope="request"/>
 <c:set var="activeMenu" value="home" scope="request"/>
 <jsp:include page="/WEB-INF/views/layouts/header.jsp"/>
-
+<link rel="stylesheet" href="${ctx}/static/assets/css/customer/product-badge.css">
     <!-- ===== 1. HERO XOAY GIÀY THEO CUỘN (file riêng: /WEB-INF/views/layouts/hero-banner.jsp) ===== -->
     <jsp:include page="/WEB-INF/views/layouts/hero-banner.jsp"/>
 
-    <!-- ===== 2. SẢN PHẨM (lấy từ database) ===== -->
-    <section class="sec" id="flash">
-        <div class="p-grid">
-            <c:forEach var="p" items="${products}">
-                <%-- Bấm vào thẻ (hoặc tên sản phẩm) để xem chi tiết: /products/{id} --%>
-                <article class="p-card" data-href="${ctx}/products/${p.id}" style="cursor:pointer">
-                    <div class="p-media">
-                        <svg class="ph"><use href="#ic-shoe"/></svg>
+    <!-- ===== 2a. GIÀY NGƯỜI LỚN (slideshow, dùng chung /WEB-INF/views/layouts/product-slider.jsp) ===== -->
+    <c:set var="sliderId" value="flash" scope="request"/>
+    <c:set var="sliderEyebrow" value="Hàng mới về" scope="request"/>
+    <c:set var="sliderTitle" value="Giày Người Lớn" scope="request"/>
+    <c:set var="sliderLink" value="${ctx}/shop?audience=ADULT" scope="request"/>
+    <c:set var="sliderItems" value="${adultProducts}" scope="request"/>
+    <jsp:include page="/WEB-INF/views/layouts/product-slider.jsp"/>
 
-                        <c:if test="${not empty p.mainImageUrl}">
-                            <%-- Nếu DB lưu sẵn đường dẫn (http...) thì dùng nguyên; bắt đầu bằng / thì thêm ctx; còn lại coi là tên file --%>
-                            <c:choose>
-                                <c:when test="${fn:startsWith(p.mainImageUrl, 'http')}">
-                                    <c:set var="img" value="${p.mainImageUrl}"/>
-                                </c:when>
-                                <c:when test="${fn:startsWith(p.mainImageUrl, '/')}">
-                                    <c:set var="img" value="${ctx}${p.mainImageUrl}"/>
-                                </c:when>
-                                <c:otherwise>
-                                    <c:set var="img" value="${ctx}/static/assets/images/${p.mainImageUrl}"/>
-                                </c:otherwise>
-                            </c:choose>
-                            <img src="<c:out value='${img}'/>" alt="<c:out value='${p.name}'/>" onerror="this.style.display='none'">
-                        </c:if>
-
-                        <c:choose>
-                            <c:when test="${not empty p.badge}">
-                                <span class="p-tag hot"><c:out value="${p.badge}"/></span>
-                            </c:when>
-                            <c:when test="${not empty p.discountPercent and p.discountPercent gt 0}">
-                                <span class="p-tag sale">-${p.discountPercent}%</span>
-                            </c:when>
-                        </c:choose>
-
-                        <button class="heart" type="button" aria-label="Yêu thích"><svg width="18" height="18"><use href="#ic-heart"/></svg></button>
-                    </div>
-                    <div class="p-body">
-                        <div class="p-brand"><c:out value="${p.category.name}"/></div>
-                        <div class="p-name"><a href="${ctx}/products/${p.id}" style="color:inherit;text-decoration:none"><c:out value="${p.name}"/></a></div>
-                        <div class="rate">
-                            <span class="stars" style="--rate:${p.avgRating * 20}%">★★★★★</span>
-                            <fmt:formatNumber value="${p.avgRating}" minFractionDigits="1" maxFractionDigits="1"/> (${p.reviewCount})
-                        </div>
-                        <div class="p-foot">
-                            <div class="price"><fmt:formatNumber value="${p.salePrice}" type="number" groupingUsed="true"/>₫</div>
-                            <c:if test="${p.originalPrice gt p.salePrice}">
-                                <div class="old"><fmt:formatNumber value="${p.originalPrice}" type="number" groupingUsed="true"/>₫</div>
-                            </c:if>
-                        </div>
-                    </div>
-                </article>
-            </c:forEach>
-
-            <c:if test="${empty products}">
-                <div class="p-empty">Chưa có sản phẩm nào để hiển thị.</div>
-            </c:if>
-        </div>
-    </section>
 
     <!-- ===== 3. LOOKBOOK (lấy từ database, dạng giới thiệu nhẹ để kéo người xem bấm vào) ===== -->
     <c:if test="${not empty lookbooks}">
@@ -131,6 +81,14 @@
     </section>
     </c:if>
 
+     <!-- ===== 2b. GIÀY TRẺ EM (slideshow riêng) ===== -->
+    <c:set var="sliderId" value="kids" scope="request"/>
+    <c:set var="sliderEyebrow" value="Dành cho bé" scope="request"/>
+    <c:set var="sliderTitle" value="Giày Trẻ Em" scope="request"/>
+    <c:set var="sliderLink" value="${ctx}/shop?audience=KIDS" scope="request"/>
+    <c:set var="sliderItems" value="${kidsProducts}" scope="request"/>
+    <jsp:include page="/WEB-INF/views/layouts/product-slider.jsp"/>
+    
     <!-- ===== 3b. NGÀY GIỜ (nằm dưới LookBook) ===== -->
     <section class="sec" id="now">
         <div class="flash-bar">
@@ -358,6 +316,7 @@
     if (vcForm) vcForm.addEventListener('submit', function (e) { e.preventDefault(); });
 </script>
 
+<script src="${ctx}/static/assets/js/product-slider.js"></script>
 <script src="${ctx}/static/assets/js/product-card.js"></script>
 
 <jsp:include page="/WEB-INF/views/layouts/footer.jsp"/>

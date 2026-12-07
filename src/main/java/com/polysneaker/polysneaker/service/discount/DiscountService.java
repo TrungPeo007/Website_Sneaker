@@ -1,5 +1,6 @@
 package com.polysneaker.polysneaker.service.discount;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +25,9 @@ import java.util.Map;
  * Phía khách:  preview()  -> xem trước số tiền giảm
  *              redeem()   -> gọi TRONG transaction đặt hàng, sau khi đã insert Orders + OrderDetails
  *              release()  -> gọi khi hủy đơn để trả lượt coupon / mở lại voucher
- *              availableCoupons() / availableVouchers() -> kệ mã kiểu Shopee để khách bấm chọn
+ *              availableCoupons() / availableVouchers() -> hai kệ (coupon + voucher) kiểu Shopee, tự hiện theo thời gian
+ * Coupon  = khuyến mãi theo chiến dịch: giới hạn TỔNG lượt toàn shop + lượt mỗi tài khoản.
+ * Voucher = ưu đãi mỗi tài khoản dùng 1 lần, không giới hạn tổng; cho tất cả tài khoản hoặc riêng 1 tài khoản.
  * Phía admin:  list / save / toggle / delete coupon, issue / revoke voucher.
  */
 @Service
@@ -103,23 +106,33 @@ public class DiscountService {
         }
 
         if (vc != null) {
-            Map<String, Object> v = one("SELECT *, CASE WHEN GETDATE() < StartsAt THEN 1 ELSE 0 END AS NotStarted "
-                    + "FROM dbo.vw_VoucherDetail WHERE Code = ?", vc);
-            if (v == null || lng(v, "AccountId") != accountId) {
+            Map<String, Object> v = one("SELECT VoucherId, AccountId, Status, DiscountType, DiscountValue, MaxDiscount, "
+                    + "MinOrderAmount, CASE WHEN GETDATE() < StartsAt THEN 1 ELSE 0 END AS NotStarted, "
+                    + "CASE WHEN ExpiresAt < GETDATE() THEN 1 ELSE 0 END AS IsExpired "
+                    + "FROM dbo.Vouchers WHERE Code = ?", vc);
+            if (v == null) throw new DiscountException("Voucher không tồn tại");
+            // AccountId NULL = voucher cho TẤT CẢ tài khoản; có giá trị = voucher riêng của tài khoản đó
+            Long owner = lngOrNull(v, "AccountId");
+            if (owner != null && owner.longValue() != accountId) {
                 throw new DiscountException("Voucher không tồn tại hoặc không thuộc tài khoản của bạn");
             }
-            switch (str(v, "EffectiveStatus")) {
-                case "USED" -> throw new DiscountException("Voucher này đã được sử dụng");
-                case "REVOKED" -> throw new DiscountException("Voucher này đã bị thu hồi");
-                case "EXPIRED" -> throw new DiscountException("Voucher đã hết hạn");
-                default -> { }
-            }
+            String vst = str(v, "Status");
+            if ("REVOKED".equals(vst)) throw new DiscountException("Voucher này đã bị thu hồi");
+            if (owner != null && "USED".equals(vst)) throw new DiscountException("Voucher này đã được sử dụng");
+            if (lng(v, "IsExpired") == 1) throw new DiscountException("Voucher đã hết hạn");
             if (lng(v, "NotStarted") == 1) throw new DiscountException("Voucher chưa tới thời gian sử dụng");
+            long vid = lng(v, "VoucherId");
+            if (owner == null) {
+                Integer usedByMe = jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM dbo.VoucherUsages WHERE VoucherId = ? AND AccountId = ?",
+                        Integer.class, vid, accountId);
+                if (usedByMe != null && usedByMe > 0) throw new DiscountException("Bạn đã dùng voucher này rồi");
+            }
             long min = lng(v, "MinOrderAmount");
             if (subtotal < min) {
                 throw new DiscountException("Đơn tối thiểu " + money(min) + "đ để dùng voucher này");
             }
-            voucherId = lng(v, "VoucherId");
+            voucherId = vid;
             voucherDisc = calc(str(v, "DiscountType"), lng(v, "DiscountValue"), lngOrNull(v, "MaxDiscount"), running);
         }
         return new Applied(couponId, cc, couponDisc, voucherId, vc, voucherDisc);
@@ -144,10 +157,26 @@ public class DiscountService {
                     a.couponId(), accountId, orderId, a.couponDiscount());
         }
         if (a.voucherId() != null) {
-            int n = jdbc.update("UPDATE dbo.Vouchers SET Status = 'USED', UsedOrderId = ?, UsedAt = GETDATE() "
-                    + "WHERE VoucherId = ? AND AccountId = ? AND Status = 'UNUSED' AND ExpiresAt >= GETDATE()",
-                    orderId, a.voucherId(), accountId);
-            if (n != 1) throw new DiscountException("Voucher không còn dùng được");
+            Integer pub = jdbc.queryForObject(
+                    "SELECT CASE WHEN AccountId IS NULL THEN 1 ELSE 0 END FROM dbo.Vouchers WHERE VoucherId = ?",
+                    Integer.class, a.voucherId());
+            if (pub != null && pub == 1) {
+                // Voucher cho tất cả tài khoản: mỗi tài khoản dùng 1 lần (ràng buộc UNIQUE VoucherId+AccountId)
+                Integer ok = jdbc.queryForObject("SELECT COUNT(*) FROM dbo.Vouchers WHERE VoucherId = ? "
+                        + "AND Status = 'UNUSED' AND ExpiresAt >= GETDATE()", Integer.class, a.voucherId());
+                if (ok == null || ok != 1) throw new DiscountException("Voucher không còn dùng được");
+                try {
+                    jdbc.update("INSERT INTO dbo.VoucherUsages (VoucherId, AccountId, OrderId, DiscountAmount) VALUES (?,?,?,?)",
+                            a.voucherId(), accountId, orderId, a.voucherDiscount());
+                } catch (DuplicateKeyException e) {
+                    throw new DiscountException("Bạn đã dùng voucher này rồi");
+                }
+            } else {
+                int n = jdbc.update("UPDATE dbo.Vouchers SET Status = 'USED', UsedOrderId = ?, UsedAt = GETDATE() "
+                        + "WHERE VoucherId = ? AND AccountId = ? AND Status = 'UNUSED' AND ExpiresAt >= GETDATE()",
+                        orderId, a.voucherId(), accountId);
+                if (n != 1) throw new DiscountException("Voucher không còn dùng được");
+            }
         }
         int n = jdbc.update("UPDATE dbo.Orders SET DiscountAmount = ?, CouponCode = ?, VoucherCode = ?, "
                         + "TotalAmount = CASE WHEN TotalAmount > ? THEN TotalAmount - ? ELSE 0 END, UpdatedAt = GETDATE() "
@@ -167,6 +196,7 @@ public class DiscountService {
                     + "WHERE CouponId = ?", id);
         }
         jdbc.update("DELETE FROM dbo.CouponUsages WHERE OrderId = ?", orderId);
+        jdbc.update("DELETE FROM dbo.VoucherUsages WHERE OrderId = ?", orderId);
         jdbc.update("UPDATE dbo.Vouchers SET Status = 'UNUSED', UsedOrderId = NULL, UsedAt = NULL "
                 + "WHERE UsedOrderId = ? AND Status = 'USED'", orderId);
     }
@@ -183,33 +213,63 @@ public class DiscountService {
      * subtotal chỉ để HIỂN THỊ; lúc đặt hàng thật redeem() vẫn tính lại ở server.
      */
     public List<Map<String, Object>> availableCoupons(int accountId, long subtotal) {
+        // Còn hiệu lực + hết lượt + mới hết hạn trong 30 ngày (để khách thấy "Đã hết hạn").
+        // Chưa tới giờ (UPCOMING) và đã tắt (DISABLED) thì chưa hiện: tới giờ tự hiện, không cần admin bấm.
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT * FROM dbo.vw_CouponSummary WHERE EffectiveStatus = 'ACTIVE'");
+                "SELECT * FROM dbo.vw_CouponSummary WHERE EffectiveStatus IN ('ACTIVE', 'USED_UP') "
+                        + "OR (EffectiveStatus = 'EXPIRED' AND ExpiresAt >= DATEADD(DAY, -30, GETDATE()))");
         List<Map<String, Object>> out = new ArrayList<>();
         for (Map<String, Object> c : rows) {
-            Integer used = jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM dbo.CouponUsages WHERE CouponId = ? AND AccountId = ?",
-                    Integer.class, c.get("CouponId"), accountId);
-            boolean usedUp = used != null && used >= lng(c, "PerAccountLimit");
-            out.add(shelfItem(c, subtotal, usedUp ? "Bạn đã dùng hết lượt của mã này" : null));
+            String st = str(c, "EffectiveStatus");
+            String blocked = null;
+            if ("EXPIRED".equals(st)) {
+                blocked = "Đã hết hạn";
+            } else if ("USED_UP".equals(st)) {
+                blocked = "Đã hết lượt sử dụng";
+            } else {
+                Integer used = jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM dbo.CouponUsages WHERE CouponId = ? AND AccountId = ?",
+                        Integer.class, c.get("CouponId"), accountId);
+                if (used != null && used >= lng(c, "PerAccountLimit")) blocked = "Bạn đã dùng hết lượt của mã này";
+            }
+            Map<String, Object> m = shelfItem(c, subtotal, blocked);
+            m.put("status", st);
+            out.add(m);
         }
         sortShelf(out);
         return out;
     }
 
     /**
-     * Kệ voucher của riêng khách đang đăng nhập (chỉ voucher chưa dùng, chưa hết hạn, chưa bị thu hồi).
-     * Cùng dạng dữ liệu với availableCoupons() để giao diện vẽ chung một kiểu thẻ.
+     * Kệ voucher cho khách: voucher dùng chung cho mọi tài khoản + voucher riêng của chính khách.
+     * Tới giờ bắt đầu thì tự hiện; hết hạn vẫn hiện mờ "Đã hết hạn" thêm 30 ngày.
+     * Mỗi tài khoản dùng 1 lần: dùng rồi thì hiện mờ "Bạn đã dùng voucher này".
      */
     public List<Map<String, Object>> availableVouchers(int accountId, long subtotal) {
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT *, CASE WHEN GETDATE() < StartsAt THEN 1 ELSE 0 END AS NotStarted "
-                        + "FROM dbo.vw_VoucherDetail WHERE AccountId = ? AND EffectiveStatus = 'UNUSED'",
-                accountId);
+                "SELECT v.*, CASE WHEN v.ExpiresAt < GETDATE() THEN 1 ELSE 0 END AS IsExpired, "
+                        + "CASE WHEN EXISTS (SELECT 1 FROM dbo.VoucherUsages u "
+                        + "WHERE u.VoucherId = v.VoucherId AND u.AccountId = ?) THEN 1 ELSE 0 END AS UsedByMe "
+                        + "FROM dbo.Vouchers v "
+                        + "WHERE (v.AccountId IS NULL OR v.AccountId = ?) AND v.Status IN ('UNUSED', 'USED') "
+                        + "AND v.StartsAt <= GETDATE() AND v.ExpiresAt >= DATEADD(DAY, -30, GETDATE())",
+                accountId, accountId);
         List<Map<String, Object>> out = new ArrayList<>();
         for (Map<String, Object> v : rows) {
-            boolean notStarted = lng(v, "NotStarted") == 1;
-            out.add(shelfItem(v, subtotal, notStarted ? "Chưa tới thời gian sử dụng" : null));
+            String st;
+            String blocked = null;
+            if (lng(v, "IsExpired") == 1) {
+                st = "EXPIRED";
+                blocked = "Đã hết hạn";
+            } else if ("USED".equals(str(v, "Status")) || lng(v, "UsedByMe") == 1) {
+                st = "USED";
+                blocked = "Bạn đã dùng voucher này";
+            } else {
+                st = "ACTIVE";
+            }
+            Map<String, Object> m = shelfItem(v, subtotal, blocked);
+            m.put("status", st);
+            out.add(m);
         }
         sortShelf(out);
         return out;
@@ -239,10 +299,18 @@ public class DiscountService {
         return m;
     }
 
-    /** Dùng được xếp trước, trong đó giảm nhiều xếp trước. */
+    /** Thứ tự trên kệ: dùng được -> còn hạn nhưng chưa đủ điều kiện -> hết lượt -> hết hạn. */
+    private static int shelfRank(Map<String, Object> m) {
+        if (Boolean.TRUE.equals(m.get("usable"))) return 0;
+        return switch (String.valueOf(m.get("status"))) {
+            case "ACTIVE" -> 1;
+            case "USED_UP", "USED" -> 2;
+            default -> 3;
+        };
+    }
+
     private static void sortShelf(List<Map<String, Object>> list) {
-        list.sort(Comparator
-                .comparing((Map<String, Object> m) -> !(Boolean) m.get("usable"))
+        list.sort(Comparator.comparingInt(DiscountService::shelfRank)
                 .thenComparing(m -> -((Number) m.get("discount")).longValue()));
     }
 
@@ -377,7 +445,16 @@ public class DiscountService {
     // =====================================================================
 
     public List<Map<String, Object>> listVouchers(String q, String status) {
-        StringBuilder sql = new StringBuilder("SELECT * FROM dbo.vw_VoucherDetail WHERE 1 = 1");
+        StringBuilder sql = new StringBuilder("SELECT * FROM ("
+                + "SELECT v.VoucherId, v.Code, v.Title, v.Reason, v.AccountId, v.DiscountType, v.DiscountValue, "
+                + "v.MaxDiscount, v.MinOrderAmount, v.StartsAt, v.ExpiresAt, v.Status, v.UsedOrderId, "
+                + "a.Username AS OwnerUsername, "
+                + "(SELECT COUNT(*) FROM dbo.VoucherUsages u WHERE u.VoucherId = v.VoucherId) AS UsedCount, "
+                + "CASE WHEN v.Status = 'REVOKED' THEN 'REVOKED' "
+                + "WHEN v.AccountId IS NOT NULL AND v.Status = 'USED' THEN 'USED' "
+                + "WHEN v.ExpiresAt < GETDATE() THEN 'EXPIRED' "
+                + "WHEN v.StartsAt > GETDATE() THEN 'UPCOMING' ELSE 'ACTIVE' END AS EffectiveStatus "
+                + "FROM dbo.Vouchers v LEFT JOIN dbo.Accounts a ON a.AccountId = v.AccountId) x WHERE 1 = 1");
         List<Object> args = new ArrayList<>();
         if (q != null && !q.isBlank()) {
             sql.append(" AND (Code LIKE ? OR OwnerUsername LIKE ? OR Title LIKE ?)");
@@ -390,20 +467,25 @@ public class DiscountService {
             sql.append(" AND EffectiveStatus = ?");
             args.add(status);
         }
-        sql.append(" ORDER BY CreatedAt DESC");
+        sql.append(" ORDER BY VoucherId DESC");
         return jdbc.queryForList(sql.toString(), args.toArray());
     }
 
     public Map<String, String> newVoucherForm() {
         Map<String, String> f = new HashMap<>();
+        f.put("scope", "ALL");
         f.put("type", "AMOUNT");
         f.put("minOrder", "0");
         return f;
     }
 
-    /** Cấp voucher cho 1 khách (theo username). Để trống code thì hệ thống tự sinh. */
+    /**
+     * Tạo voucher. scope = ALL (mặc định): dùng chung cho MỌI tài khoản, mỗi tài khoản dùng 1 lần;
+     * scope = ONE: riêng 1 tài khoản (theo username). Để trống code thì hệ thống tự sinh.
+     */
     @Transactional
     public void issueVoucher(Map<String, String> p, CurrentUser u) {
+        boolean all = !"ONE".equals(s(p, "scope"));
         String username = s(p, "username");
         String title = s(p, "title");
         String reason = s(p, "reason");
@@ -415,17 +497,23 @@ public class DiscountService {
         Timestamp start = ts(p, "startsAt", "Ngày bắt đầu");
         Timestamp end = ts(p, "expiresAt", "Ngày hết hạn");
 
-        if (username == null) throw new DiscountException("Nhập username của khách");
+        if (!all && username == null) throw new DiscountException("Nhập username của khách");
         if (title == null) throw new DiscountException("Nhập tiêu đề voucher");
         if (end == null) throw new DiscountException("Voucher phải có ngày hết hạn");
         if (start == null) start = new Timestamp(System.currentTimeMillis() - 60_000);
         validateRule(type, value, max, min, start, end);
         if ("AMOUNT".equals(type)) max = null;
 
-        Map<String, Object> acc = one("SELECT AccountId, Role, IsActive FROM dbo.Accounts WHERE Username = ?", username);
-        if (acc == null) throw new DiscountException("Không có tài khoản '" + username + "'");
-        if (!"CUSTOMER".equals(str(acc, "Role"))) throw new DiscountException("Chỉ cấp voucher cho tài khoản khách hàng");
-        if (!Boolean.TRUE.equals(acc.get("IsActive"))) throw new DiscountException("Tài khoản này đang bị khóa");
+        Object accountId = null;
+        String owner = "tất cả tài khoản";
+        if (!all) {
+            Map<String, Object> acc = one("SELECT AccountId, Role, IsActive FROM dbo.Accounts WHERE Username = ?", username);
+            if (acc == null) throw new DiscountException("Không có tài khoản '" + username + "'");
+            if (!"CUSTOMER".equals(str(acc, "Role"))) throw new DiscountException("Chỉ cấp voucher cho tài khoản khách hàng");
+            if (!Boolean.TRUE.equals(acc.get("IsActive"))) throw new DiscountException("Tài khoản này đang bị khóa");
+            accountId = acc.get("AccountId");
+            owner = username;
+        }
 
         String code = norm(p.get("code"));
         if (code == null) {
@@ -437,8 +525,8 @@ public class DiscountService {
         }
         jdbc.update("INSERT INTO dbo.Vouchers (Code, AccountId, Title, Reason, DiscountType, DiscountValue, MaxDiscount, "
                         + "MinOrderAmount, StartsAt, ExpiresAt, IssuedBy) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                code, acc.get("AccountId"), title, reason, type, value, max, min, start, end, u.accountId());
-        audit(u, "VOUCHER_ISSUE", code, "Cấp cho " + username + ": " + title);
+                code, accountId, title, reason, type, value, max, min, start, end, u.accountId());
+        audit(u, "VOUCHER_ISSUE", code, "Cấp cho " + owner + ": " + title);
     }
 
     @Transactional

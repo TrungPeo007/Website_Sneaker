@@ -532,9 +532,346 @@ label.f {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     *,
     *::before,
     *::after {
         transition: none !important;
+    }
+}
+
+/* ===================================================
+   FORM THÊM/SỬA — giao diện chuyên nghiệp + hiệu ứng nhẹ
+   =================================================== */
+
+/* Breadcrumb */
+.pg-crumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.pg-crumb a {
+    color: var(--muted);
+    font-weight: 600;
+    transition: color .15s;
+}
+
+.pg-crumb a:hover {
+    color: var(--btn-main);
+}
+
+.pg-crumb b {
+    color: var(--ink);
+    font-weight: 700;
+}
+
+/* Thẻ form */
+.pg-form-card {
+    max-width: 860px;
+    padding: 8px 32px 0;
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(30, 20, 16, .04), 0 12px 32px -12px rgba(30, 20, 16, .12);
+    animation: pgCardIn .45s var(--ease) both;
+}
+
+@keyframes pgCardIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Mỗi mục hiện lần lượt */
+.pg-section {
+    padding: 26px 0 8px;
+    border-bottom: 1px dashed #EBDDC6;
+    animation: pgFadeUp .5s var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 90ms + 120ms);
+}
+
+.pg-section:last-of-type {
+    border-bottom: none;
+}
+
+@keyframes pgFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.pg-section-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.pg-section-head h2 {
+    margin: 0;
+    font-family: var(--font-head);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+}
+
+.pg-section-head p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.pg-step {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: var(--btn-tan);
+    color: var(--ink);
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 15px;
+    box-shadow: 2px 2px 0 var(--ink);
+    transition: transform .2s var(--ease), background .2s;
+}
+
+.pg-section:hover .pg-step {
+    background: var(--btn-main);
+    color: #fff;
+    transform: rotate(-6deg);
+}
+
+/* Nhãn + bộ đếm */
+.label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.label-row label.f {
+    margin-bottom: 6px;
+}
+
+.counter {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    transition: color .2s;
+}
+
+.counter.warn {
+    color: var(--danger);
+}
+
+/* Ô nhập */
+.pg-form-card input[type=text],
+.pg-form-card input[type=number],
+.pg-form-card select,
+.pg-form-card textarea {
+    border-radius: 10px;
+}
+
+.pg-form-card input[type=text]:hover,
+.pg-form-card input[type=number]:hover,
+.pg-form-card select:hover,
+.pg-form-card textarea:hover {
+    border-color: #D9C3A0;
+}
+
+.pg-form-card input:focus,
+.pg-form-card select:focus,
+.pg-form-card textarea:focus {
+    transform: translateY(-1px);
+}
+
+/* Ô đường dẫn có tiền tố */
+.input-group {
+    display: flex;
+    align-items: stretch;
+    border-radius: 10px;
+    transition: box-shadow .2s;
+}
+
+.input-group:focus-within {
+    box-shadow: 0 0 0 4px rgba(255, 87, 34, .15);
+}
+
+.input-prefix {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 14px;
+    border: 1.5px solid #EBD6BB;
+    border-right: none;
+    border-radius: 10px 0 0 10px;
+    background: #F6EBD8;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pg-form-card .input-group input[type=text] {
+    border-radius: 0 10px 10px 0;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Công tắc bật/tắt */
+.switch {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border: 1.5px solid #EBD6BB;
+    border-radius: 12px;
+    background: #FFFAEF;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+}
+
+.switch:hover {
+    border-color: #D9C3A0;
+    background: #FFF6E3;
+}
+
+.switch input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.switch-track {
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 26px;
+    border-radius: 999px;
+    background: #CFC4B3;
+    transition: background .25s var(--ease);
+}
+
+.switch-track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+    transition: transform .25s var(--ease);
+}
+
+.switch input:checked+.switch-track {
+    background: var(--tag-on);
+}
+
+.switch input:checked+.switch-track::after {
+    transform: translateX(20px);
+}
+
+.switch input:focus-visible+.switch-track {
+    outline: 3px solid rgba(255, 87, 34, .45);
+    outline-offset: 2px;
+}
+
+.switch-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.switch-text b {
+    font-size: 14px;
+    color: var(--ink);
+}
+
+.switch-text small {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* Thanh nút dính đáy */
+.form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 18px -32px 0;
+    padding: 16px 32px;
+    border-top: 1px solid #F1E4CC;
+    border-radius: 0 0 16px 16px;
+    background: rgba(255, 252, 245, .92);
+    backdrop-filter: blur(8px);
+}
+
+/* Nút lưu: có trạng thái đang lưu */
+.btn-save.loading {
+    pointer-events: none;
+    opacity: .85;
+}
+
+.btn-save.loading .btn-label::before {
+    content: "";
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-right: 8px;
+    vertical-align: -2px;
+    border: 2px solid rgba(255, 255, 255, .5);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: pgSpin .7s linear infinite;
+}
+
+@keyframes pgSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Thông báo lỗi trượt xuống */
+.alert {
+    animation: pgFadeUp .4s var(--ease) both;
+}
+
+@media (max-width: 700px) {
+    .pg-form-card {
+        padding: 4px 18px 0;
+    }
+
+    .form-actions {
+        margin: 14px -18px 0;
+        padding: 14px 18px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .pg-form-card,
+    .pg-section,
+    .alert {
+        animation: none !important;
     }
 }

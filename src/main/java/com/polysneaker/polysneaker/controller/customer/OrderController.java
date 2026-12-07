@@ -17,9 +17,12 @@ import java.util.Map;
 /**
  * Đơn hàng của tôi: đặt hàng thành công, danh sách, chi tiết, hủy đơn. Cần đăng nhập.
  * (Thanh toán nằm ở CheckoutController.)
+ * View nằm trong /WEB-INF/views/customer/orders/.
  */
 @Controller
 public class OrderController {
+
+    private static final String VIEW = "customer/orders/";
 
     private final OrderService orderService;
 
@@ -38,7 +41,7 @@ public class OrderController {
         }
         model.addAttribute("order", order);
         model.addAttribute("lines", orderService.orderLines(id));
-        return "order-success";
+        return VIEW + "order-success";
     }
 
     @GetMapping("/orders")
@@ -46,8 +49,9 @@ public class OrderController {
         CurrentUser u = CurrentUser.from(session);
         if (u == null) return "redirect:/login";
         model.addAttribute("orders", orderService.myOrders(u.accountId()));
-        return "orders";
+        return VIEW + "orders";
     }
+
     @GetMapping("/orders/{id}")
     public String orderDetail(@PathVariable("id") int id, HttpSession session, Model model, RedirectAttributes ra) {
         CurrentUser u = CurrentUser.from(session);
@@ -59,7 +63,7 @@ public class OrderController {
         }
         model.addAttribute("order", order);
         model.addAttribute("lines", orderService.orderLines(id));
-        return "order-detail";
+        return VIEW + "order-detail";
     }
 
     @PostMapping("/orders/{id}/cancel")

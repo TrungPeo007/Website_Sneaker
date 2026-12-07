@@ -14,9 +14,8 @@ public class ProductForm {
     private String name;
     private Integer categoryId;
     private String mainImageUrl;        // tên file ảnh trong /static/assets/images
-    private BigDecimal originalPrice;
-    private BigDecimal salePrice;
-    private String badge;
+    private BigDecimal salePrice;       // giá duy nhất của sản phẩm
+    private String audience = "ADULT";  // ADULT = người lớn, KIDS = trẻ em
     private boolean active = true;
     private String description;
     private String material;            // chất liệu

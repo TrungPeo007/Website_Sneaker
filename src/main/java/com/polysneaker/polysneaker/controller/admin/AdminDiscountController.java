@@ -16,7 +16,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Map;
 
-/** Trang quản lý coupon + voucher. Chỉ role trong CurrentUser.MANAGER_ROLES (ADMIN, BOD) vào được. */
+/**
+ * Trang quản lý coupon + voucher (hai danh sách riêng). Cả hai đều cho MỌI tài khoản dùng:
+ * admin cài đặt thời gian + điều kiện, tới giờ mã tự hiện cho khách, hết hạn tự chuyển "Hết hạn".
+ * Chỉ role trong CurrentUser.MANAGER_ROLES (ADMIN, BOD) vào được.
+ */
 @Controller
 @RequestMapping("/admin")
 public class AdminDiscountController {
@@ -154,7 +158,7 @@ public class AdminDiscountController {
         if (u == null) return "redirect:/login";
         try {
             service.issueVoucher(p, u);
-            ra.addFlashAttribute("success", "Đã cấp voucher");
+            ra.addFlashAttribute("success", "Đã tạo voucher");
             return "redirect:/admin/vouchers";
         } catch (DiscountException e) {
             model.addAttribute("error", e.getMessage());

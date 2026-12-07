@@ -36,6 +36,10 @@ public class PageController {
     public String index(Model model, HttpServletRequest req) {
         model.addAttribute("products", productService.findHomeProducts(4));
 
+        // Hai slideshow sản phẩm ở trang chủ
+        model.addAttribute("adultProducts", productService.findHomeByAudience("ADULT"));
+        model.addAttribute("kidsProducts", productService.findHomeByAudience("KIDS"));
+
         // 3 bộ sưu tập đang bật đầu tiên cho mục LookBook ở trang chủ
         List<LookbookDto> lookbooks = lookbookService.findActive();
         model.addAttribute("lookbooks", lookbooks.size() > 3 ? lookbooks.subList(0, 3) : lookbooks);

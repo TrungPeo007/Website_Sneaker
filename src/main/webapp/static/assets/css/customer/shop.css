@@ -1,30 +1,55 @@
 /* =====================================================
-   shop.css - Trang danh sách sản phẩm PolySneaker
+   shop.css - Trang danh sách sản phẩm PolySneaker  (bản làm lại)
+   -----------------------------------------------------
+   Bố cục:  tiêu đề  >  tab đối tượng  >  [ cột lọc size | thanh lọc + lưới sản phẩm ]
+   Muốn trang rộng / hẹp hơn: đổi --shop-w ở ngay dưới.
+   Tên class / id giữ nguyên để shop.js và product-card.js chạy như cũ.
    ===================================================== */
 
-.shop-sec,
-.fl,
-.sb {
+.shop-sec {
+    --shop-w: 1360px;
+    --side-w: 240px;
     --o: #F7941D;
     --od: #E8830C;
     --cream: #FFF6E6;
-    --line: #F8E3BC;
+    --line: #F3E2C2;
+    --line-soft: #F8EEDA;
     --head: #6E3A12;
     --brown: #5C4430;
     --muted: #9A8C7E;
+    --paper: #fff;
     --ease: cubic-bezier(.2, .8, .2, 1);
 }
 
-/* ===== Tiêu đề trang: chữ mở ra từ trái + gạch cam vẽ theo ===== */
+/* ===== Khung trang: luôn căn giữa, không còn lệch trái ===== */
+.sec.shop-sec {
+    width: 100%;
+    max-width: var(--shop-w);
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+}
+
+.shop-sec *,
+.shop-sec *::before,
+.shop-sec *::after {
+    box-sizing: border-box;
+}
+
+/* ===== Tiêu đề trang ===== */
+.shop-sec .sec-head {
+    margin: 0 0 28px;
+}
+
 .shop-sec .eyebrow {
-    animation: shop-slide .7s var(--ease) both;
+    animation: shop-slide .6s var(--ease) both;
 }
 
 .shop-sec .sec-title {
     position: relative;
     display: inline-block;
-    padding-bottom: 12px;
-    animation: shop-title .95s .1s var(--ease) both;
+    margin: 6px 0 0;
+    padding-bottom: 14px;
+    animation: shop-slide .7s .08s var(--ease) both;
 }
 
 .shop-sec .sec-title::after {
@@ -32,40 +57,71 @@
     position: absolute;
     left: 0;
     bottom: 0;
+    width: 56px;
     height: 3px;
-    width: 64px;
     background: var(--o);
     transform: scaleX(0);
     transform-origin: left;
-    animation: shop-draw .8s .7s var(--ease) forwards;
+    animation: shop-draw .7s .5s var(--ease) forwards;
 }
 
 @keyframes shop-slide {
-    from { opacity: 0; transform: translateX(-18px); }
-    to   { opacity: 1; transform: none; }
-}
+    from {
+        opacity: 0;
+        transform: translateX(-14px);
+    }
 
-@keyframes shop-title {
-    from { clip-path: inset(0 100% 0 0); transform: translateX(-14px); }
-    to   { clip-path: inset(-20px -20px -20px -20px); transform: none; }
+    to {
+        opacity: 1;
+        transform: none;
+    }
 }
 
 @keyframes shop-draw {
-    to { transform: scaleX(1); }
+    to {
+        transform: scaleX(1);
+    }
 }
 
-/* ===== Bố cục: thanh lọc bên trái + danh sách bên phải ===== */
+@keyframes shop-rise {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes shop-pop {
+    0% {
+        transform: scale(1);
+    }
+
+    35% {
+        transform: scale(1.45) rotate(-8deg);
+    }
+
+    70% {
+        transform: scale(.92) rotate(4deg);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+/* ===== Bố cục 2 cột: cột lọc bên trái + nội dung bên phải ===== */
 .shop-layout {
-    position: relative;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(1400px, calc(100vw - 40px));
     display: grid;
-    grid-template-columns: 200px minmax(0, 1fr);
-    gap: 28px;
+    grid-template-columns: var(--side-w) minmax(0, 1fr);
+    gap: 40px;
     align-items: start;
 }
 
+/* Không có sản phẩm (hoặc JS ẩn cột lọc) -> nội dung chiếm hết chiều ngang */
 .shop-layout.no-side {
     grid-template-columns: minmax(0, 1fr);
 }
@@ -77,47 +133,79 @@
 .shop-side {
     position: sticky;
     top: 96px;
-    animation: shop-slide .8s .15s var(--ease) both;
+    animation: shop-slide .7s .1s var(--ease) both;
 }
 
 .shop-side[hidden] {
     display: none;
 }
 
-/* Lưới card trong trang shop: cỡ card giống main.css (cao 350px, rộng khoảng 250 - 290px).
-   Muốn card to hơn thì tăng 250px; muốn cao/thấp hơn thì đổi --media-h. */
-.shop-main .p-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
-    gap: 20px;
+/* ===== Tab đối tượng: Tất cả / Người lớn / Trẻ em ===== */
+.aud-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 30px;
+    margin: 0 0 22px;
+    border-bottom: 1px solid var(--line);
+    animation: shop-rise .5s .05s var(--ease) both;
 }
 
-.shop-main .p-card {
-    --media-h: 350px;
+.aud-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 2px;
+    color: var(--muted);
+    font-size: 14.5px;
+    font-weight: 800;
+    letter-spacing: .01em;
+    text-decoration: none;
+    transition: color .25s;
 }
 
-/* Tim: nảy lên khi bấm thích */
-.shop-main .heart.on svg {
-    animation: shop-pop .5s var(--ease);
+.aud-tab::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 3px;
+    background: var(--o);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .35s var(--ease);
 }
 
-@keyframes shop-pop {
-    0%   { transform: scale(1); }
-    35%  { transform: scale(1.55) rotate(-8deg); }
-    70%  { transform: scale(.9) rotate(4deg); }
-    100% { transform: scale(1); }
+.aud-tab:hover {
+    color: var(--head);
+}
+
+.aud-tab:hover::after {
+    transform: scaleX(.4);
+}
+
+.aud-tab.on {
+    color: var(--head);
+}
+
+.aud-tab.on::after {
+    transform: scaleX(1);
+}
+
+.aud-tab:focus-visible {
+    outline: 2px solid var(--o);
+    outline-offset: 2px;
 }
 
 /* =====================================================
-   KHUNG LỌC SIZE (cột trái) - ô vuông, không bo góc
+   CỘT LỌC SIZE (bên trái)
    ===================================================== */
 .fl {
+    padding: 18px 18px 16px;
+    background: var(--paper);
+    border: 1px solid var(--line);
     color: var(--brown);
-}
-
-.fl *,
-.fl *::before,
-.fl *::after {
-    box-sizing: border-box;
 }
 
 .fl-head {
@@ -126,10 +214,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 0 0 10px;
-    border: none;
-    border-bottom: 2px solid var(--head);
-    border-radius: 0;
+    padding: 0;
+    border: 0;
     background: none;
     color: var(--head);
     font: inherit;
@@ -178,14 +264,14 @@
     transform: rotate(180deg);
 }
 
-/* Thu gọn / mở ra mượt (không cần biết chiều cao) */
+/* Thu gọn / mở ra mượt */
 .fl-body {
     display: grid;
     grid-template-rows: 1fr;
     transition: grid-template-rows .4s var(--ease);
 }
 
-.fl-head[aria-expanded="false"] + .fl-body {
+.fl-head[aria-expanded="false"]+.fl-body {
     grid-template-rows: 0fr;
 }
 
@@ -195,7 +281,7 @@
     transition: opacity .3s, visibility 0s;
 }
 
-.fl-head[aria-expanded="false"] + .fl-body .fl-inner {
+.fl-head[aria-expanded="false"]+.fl-body .fl-inner {
     opacity: 0;
     visibility: hidden;
     transition: opacity .25s, visibility 0s .4s;
@@ -204,11 +290,11 @@
 /* Lưới ô size */
 .fl-list {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
-    max-height: 320px;
+    max-height: 340px;
     overflow-y: auto;
-    padding: 14px 2px 4px;
+    padding: 16px 2px 4px;
     scrollbar-width: thin;
     scrollbar-color: #8A7560 #EFE7D8;
 }
@@ -231,14 +317,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 46px;
+    height: 42px;
     border: 1px solid var(--line);
-    border-radius: 0;
     background: #fff;
     cursor: pointer;
     overflow: hidden;
     transition: border-color .2s, transform .2s var(--ease);
-    animation: shop-rise .5s calc(var(--i, 0) * 35ms + .25s) var(--ease) both;
+    animation: shop-rise .45s calc(var(--i, 0) * 30ms + .2s) var(--ease) both;
 }
 
 /* nền cam dâng từ đáy lên khi chọn */
@@ -277,7 +362,7 @@
 }
 
 .fl-item span {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 800;
     color: var(--head);
     transition: color .25s;
@@ -285,9 +370,9 @@
 
 .fl-item small {
     position: absolute;
-    top: 3px;
-    right: 5px;
-    font-size: 9.5px;
+    top: 2px;
+    right: 4px;
+    font-size: 9px;
     font-weight: 700;
     color: var(--muted);
     transition: color .25s;
@@ -303,13 +388,13 @@
 }
 
 .fl-clear {
-    margin: 8px 0 0;
+    margin: 10px 0 0;
     padding: 4px 0;
-    border: none;
+    border: 0;
     background: transparent;
     color: var(--od);
     font: inherit;
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 800;
     text-decoration: underline;
     cursor: pointer;
@@ -325,50 +410,30 @@
 }
 
 /* =====================================================
-   THANH SẮP XẾP + LỌC GIÁ - phong cách tạp chí, phẳng
+   THANH SẮP XẾP + LỌC GIÁ  (một khối trắng, các hàng cách nhau bằng đường mảnh)
    ===================================================== */
 .sb {
     position: relative;
     z-index: 5;
     margin: 0 0 28px;
-    padding: 4px 0 0;
-    border-top: 1px solid var(--line);
+    padding: 4px 24px 0;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--o);
     color: var(--brown);
-    animation: shop-rise .7s .1s var(--ease) both;
-}
-
-.sb *,
-.sb *::before,
-.sb *::after {
-    box-sizing: border-box;
-}
-
-/* đường cam vẽ ra từ trái khi vào trang */
-.sb::before {
-    content: "";
-    position: absolute;
-    top: -2px;
-    left: 0;
-    height: 3px;
-    width: 0;
-    background: var(--o);
-    animation: sb-draw 1.2s .3s var(--ease) forwards;
-}
-
-@keyframes sb-draw {
-    to { width: 100%; }
+    animation: shop-rise .6s .1s var(--ease) both;
 }
 
 .sb-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 14px 24px;
-    padding: 14px 0;
+    gap: 12px 28px;
+    padding: 16px 0;
 }
 
-.sb-row + .sb-row {
-    border-top: 1px dashed var(--line);
+.sb-row+.sb-row {
+    border-top: 1px solid var(--line-soft);
 }
 
 .sb-top {
@@ -376,14 +441,15 @@
 }
 
 .sb-count {
-    font-size: 13.5px;
+    font-size: 14px;
     color: var(--muted);
 }
 
 .sb-count b {
     display: inline-block;
     min-width: 1ch;
-    font-size: 26px;
+    margin-right: 2px;
+    font-size: 24px;
     font-weight: 900;
     line-height: 1;
     letter-spacing: -.02em;
@@ -392,11 +458,11 @@
     vertical-align: -2px;
 }
 
-/* Sắp xếp: chỉ có gạch chân, không viền hộp */
+/* ----- Sắp xếp ----- */
 .sb-sort {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     font-size: 12px;
     font-weight: 800;
     letter-spacing: .1em;
@@ -404,19 +470,19 @@
     color: var(--muted);
 }
 
+/* select gốc: phòng khi JS chưa dựng dropdown */
 .sb select {
     -webkit-appearance: none;
     appearance: none;
-    height: 38px;
-    padding: 0 28px 0 2px;
-    border: none;
-    border-bottom: 2px solid var(--head);
+    height: 40px;
+    padding: 0 30px 0 12px;
+    border: 1px solid var(--line);
     border-radius: 0;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236E3A12' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 4px center;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236E3A12' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 10px center;
     color: var(--head);
     font: inherit;
     font-size: 14px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0;
     text-transform: none;
     outline: none;
@@ -429,7 +495,7 @@
     border-color: var(--o);
 }
 
-/* ----- Dropdown "Sắp xếp" tuỳ biến: số thứ tự, bóng cứng, menu mở như kéo màn ----- */
+/* select gốc bị ẩn khi JS đã dựng dropdown tuỳ biến */
 .sb select.dd-native {
     position: absolute;
     width: 1px;
@@ -451,13 +517,11 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    min-width: 220px;
-    height: 40px;
-    padding: 0 4px 0 2px;
-    border: none;
-    border-bottom: 2px solid var(--head);
-    border-radius: 0;
-    background: none;
+    min-width: 230px;
+    height: 42px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    background: #fff;
     color: var(--head);
     font: inherit;
     font-size: 14px;
@@ -466,26 +530,17 @@
     text-align: left;
     text-transform: none;
     cursor: pointer;
+    transition: border-color .25s, box-shadow .25s;
 }
 
-/* gạch cam quét qua khi rê chuột / mở / đã chọn kiểu khác mặc định */
-.dd-btn::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: -2px;
-    width: 100%;
-    height: 2px;
-    background: var(--o);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform .45s var(--ease);
+.dd-btn:hover,
+.dd.open .dd-btn,
+.dd-btn.set {
+    border-color: var(--o);
 }
 
-.dd-btn:hover::after,
-.dd.open .dd-btn::after,
-.dd-btn.set::after {
-    transform: scaleX(1);
+.dd.open .dd-btn {
+    box-shadow: 0 0 0 3px rgba(247, 148, 29, .16);
 }
 
 .dd-val {
@@ -505,22 +560,29 @@
 }
 
 .dd-val.bump {
-    animation: dd-bump .45s var(--ease);
+    animation: dd-bump .4s var(--ease);
 }
 
 @keyframes dd-bump {
-    from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: none; }
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
 }
 
 .dd-ico {
     width: 8px;
     height: 8px;
-    margin: 0 4px 3px 0;
+    margin: 0 2px 3px 0;
     border-right: 2px solid currentColor;
     border-bottom: 2px solid currentColor;
     transform: rotate(45deg);
-    transition: transform .4s var(--ease), margin .4s var(--ease);
+    transition: transform .35s var(--ease), margin .35s var(--ease);
 }
 
 .dd.open .dd-ico {
@@ -531,7 +593,7 @@
 .dd-menu {
     position: absolute;
     right: 0;
-    top: calc(100% + 12px);
+    top: calc(100% + 8px);
     z-index: 30;
     width: 280px;
     max-width: calc(100vw - 40px);
@@ -539,22 +601,22 @@
     padding: 6px 0;
     list-style: none;
     background: #fff;
-    border: 1.5px solid var(--head);
-    border-top: 4px solid var(--o);
-    box-shadow: 8px 8px 0 var(--head);
-    clip-path: inset(0 -14px 100% -14px);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--o);
+    box-shadow: 0 18px 40px rgba(110, 58, 18, .18);
+    clip-path: inset(0 -20px 100% -20px);
     visibility: hidden;
     opacity: 0;
     transform: translateY(-6px);
-    transition: clip-path .45s var(--ease), opacity .2s, transform .45s var(--ease), visibility 0s .45s;
+    transition: clip-path .4s var(--ease), opacity .2s, transform .4s var(--ease), visibility 0s .4s;
 }
 
 .dd.open .dd-menu {
-    clip-path: inset(-6px -14px -14px -14px);
+    clip-path: inset(-6px -20px -40px -20px);
     visibility: visible;
     opacity: 1;
     transform: none;
-    transition: clip-path .45s var(--ease), opacity .2s, transform .45s var(--ease), visibility 0s;
+    transition: clip-path .4s var(--ease), opacity .2s, transform .4s var(--ease), visibility 0s;
 }
 
 .dd-opt {
@@ -563,27 +625,27 @@
     display: grid;
     grid-template-columns: 36px 1fr 14px;
     align-items: center;
-    padding: 13px 18px 13px 20px;
+    padding: 12px 18px 12px 20px;
     font-size: 14px;
     font-weight: 700;
     color: var(--head);
     cursor: pointer;
     overflow: hidden;
     opacity: 0;
-    transform: translateX(-14px);
+    transform: translateX(-12px);
     transition: opacity .15s, color .25s;
 }
 
 .dd.open .dd-opt {
     opacity: 1;
     transform: none;
-    transition: opacity .35s calc(var(--i) * 45ms + .1s),
-                transform .5s calc(var(--i) * 45ms + .1s) var(--ease),
-                color .25s;
+    transition: opacity .3s calc(var(--i) * 40ms + .08s),
+        transform .45s calc(var(--i) * 40ms + .08s) var(--ease),
+        color .25s;
 }
 
-.dd-opt + .dd-opt {
-    border-top: 1px dashed var(--line);
+.dd-opt+.dd-opt {
+    border-top: 1px solid var(--line-soft);
 }
 
 /* nền nâu quét từ trái theo con trỏ / phím mũi tên */
@@ -595,7 +657,7 @@
     background: var(--head);
     transform: scaleX(0);
     transform-origin: left;
-    transition: transform .35s var(--ease);
+    transition: transform .3s var(--ease);
 }
 
 .dd-opt.act {
@@ -620,14 +682,14 @@
 }
 
 .dd-opt span {
-    transition: transform .35s var(--ease);
+    transition: transform .3s var(--ease);
 }
 
 .dd-opt.act span {
     transform: translateX(6px);
 }
 
-/* mục đang chọn: thanh cam bên trái + núm thoi (giống núm thanh trượt giá) */
+/* mục đang chọn: thanh cam bên trái + núm thoi */
 .dd-opt.on span {
     font-weight: 900;
 }
@@ -655,6 +717,7 @@
     transform: none;
 }
 
+/* ----- Mức giá nhanh ----- */
 .sb-label {
     font-size: 12px;
     font-weight: 900;
@@ -663,7 +726,6 @@
     color: var(--head);
 }
 
-/* Chip giá: hình chữ nhật, màu quét từ trái khi rê chuột */
 .sb-chips {
     display: flex;
     flex-wrap: wrap;
@@ -675,9 +737,8 @@
     isolation: isolate;
     height: 36px;
     padding: 0 16px;
-    border: 1px solid var(--head);
-    border-radius: 0;
-    background: transparent;
+    border: 1px solid var(--line);
+    background: #fff;
     color: var(--head);
     font: inherit;
     font-size: 13px;
@@ -695,10 +756,11 @@
     background: var(--head);
     transform: scaleX(0);
     transform-origin: left;
-    transition: transform .4s var(--ease);
+    transition: transform .35s var(--ease);
 }
 
 .sb-chip:hover {
+    border-color: var(--head);
     color: #fff;
 }
 
@@ -716,9 +778,9 @@
     transform: scaleX(0);
 }
 
-/* ----- Thanh trượt giá 2 đầu, núm hình thoi ----- */
+/* ----- Thanh trượt giá 2 đầu ----- */
 .sb-tune {
-    gap: 18px 28px;
+    gap: 18px 32px;
 }
 
 .sb-slidebox {
@@ -781,7 +843,7 @@
     width: 18px;
     height: 18px;
     margin-top: 5px;
-    border: none;
+    border: 0;
     background: var(--head);
     clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
     pointer-events: auto;
@@ -792,7 +854,7 @@
 .sb-slider input[type="range"]::-moz-range-thumb {
     width: 18px;
     height: 18px;
-    border: none;
+    border: 0;
     border-radius: 0;
     background: var(--head);
     clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
@@ -839,7 +901,7 @@
     background: var(--muted);
 }
 
-/* Ô nhập giá: chỉ gạch chân */
+/* Ô nhập giá */
 .sb-range {
     display: flex;
     align-items: center;
@@ -847,25 +909,24 @@
 }
 
 .sb-range i {
-    width: 14px;
+    width: 12px;
     height: 1px;
     background: var(--muted);
 }
 
 .sb-range input {
-    width: 124px;
-    height: 36px;
-    padding: 0 2px;
-    border: none;
-    border-bottom: 2px solid var(--line);
+    width: 128px;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
     border-radius: 0;
-    background: transparent;
+    background: #fff;
     color: var(--head);
     font: inherit;
     font-size: 14px;
     font-weight: 700;
     outline: none;
-    transition: border-color .25s;
+    transition: border-color .25s, box-shadow .25s;
 }
 
 .sb-range input::placeholder {
@@ -875,9 +936,10 @@
 
 .sb-range input:focus {
     border-color: var(--o);
+    box-shadow: 0 0 0 3px rgba(247, 148, 29, .14);
 }
 
-/* Công tắc "chỉ giảm giá": núm vuông trượt */
+/* Công tắc "chỉ giảm giá": đã ẩn (chỉ còn một giá). Giữ style phòng khi bật lại. */
 .sb-check {
     position: relative;
     display: inline-flex;
@@ -888,6 +950,10 @@
     color: var(--head);
     cursor: pointer;
     user-select: none;
+}
+
+.sb-check[hidden] {
+    display: none;
 }
 
 .sb-check input {
@@ -918,40 +984,47 @@
     transition: transform .4s var(--ease), background .3s;
 }
 
-.sb-check input:checked + .sb-sw {
+.sb-check input:checked+.sb-sw {
     background: var(--o);
     border-color: var(--o);
 }
 
-.sb-check input:checked + .sb-sw::before {
+.sb-check input:checked+.sb-sw::before {
     transform: translateX(22px) rotate(90deg);
     background: #fff;
 }
 
-.sb-check input:focus-visible + .sb-sw {
+.sb-check input:focus-visible+.sb-sw {
     outline: 2px solid var(--o);
     outline-offset: 2px;
 }
 
+/* Nút "Xóa lọc" */
 .sb-reset {
     height: 36px;
-    padding: 0;
-    border: none;
+    padding: 0 16px;
+    border: 1px solid var(--head);
     background: transparent;
-    color: var(--od);
+    color: var(--head);
     font: inherit;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 800;
-    text-decoration: underline;
+    letter-spacing: .04em;
     cursor: pointer;
     animation: shop-slide .4s var(--ease);
+    transition: background .25s, color .25s;
+}
+
+.sb-reset:hover {
+    background: var(--head);
+    color: #fff;
 }
 
 .sb-reset[hidden] {
     display: none;
 }
 
-/* Thẻ "đang lọc" */
+/* Thẻ "đang lọc" (bấm để gỡ từng cái) */
 .sb-tags {
     gap: 8px;
 }
@@ -966,16 +1039,15 @@
     gap: 10px;
     height: 32px;
     padding: 0 12px;
-    border: none;
+    border: 0;
     border-left: 3px solid var(--o);
-    border-radius: 0;
     background: var(--cream);
     color: var(--head);
     font: inherit;
     font-size: 12.5px;
     font-weight: 800;
     cursor: pointer;
-    animation: sb-tag-in .45s var(--ease) both;
+    animation: sb-tag-in .4s var(--ease) both;
     transition: background .2s, color .2s;
 }
 
@@ -1017,18 +1089,31 @@
 }
 
 @keyframes sb-tag-in {
-    from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-8px); }
-    to   { opacity: 1; clip-path: inset(0 0 0 0); transform: none; }
+    from {
+        opacity: 0;
+        clip-path: inset(0 100% 0 0);
+        transform: translateX(-8px);
+    }
+
+    to {
+        opacity: 1;
+        clip-path: inset(0 0 0 0);
+        transform: none;
+    }
 }
 
 @keyframes sb-tag-out {
-    to { opacity: 0; transform: translateY(-6px) scale(.92); }
+    to {
+        opacity: 0;
+        transform: translateY(-6px) scale(.92);
+    }
 }
 
-/* Thanh tiến độ: bao nhiêu % sản phẩm còn hiển thị */
+/* Thanh tiến độ ở đáy khối lọc: tỉ lệ sản phẩm còn hiển thị */
 .sb-line {
-    height: 2px;
-    background: var(--line);
+    height: 3px;
+    margin: 0 -24px;
+    background: var(--line-soft);
     overflow: hidden;
 }
 
@@ -1045,36 +1130,75 @@
     outline-offset: 2px;
 }
 
+/* =====================================================
+   LƯỚI SẢN PHẨM
+   Cỡ card lấy từ main.css; muốn card to / nhỏ hơn thì đổi 250px,
+   muốn cao / thấp hơn thì đổi --media-h.
+   ===================================================== */
+.shop-main .p-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+    gap: 28px 20px;
+}
+
+.shop-main .p-card {
+    --media-h: 350px;
+}
+
+/* Tim: nảy lên khi bấm thích */
+.shop-main .heart.on svg {
+    animation: shop-pop .5s var(--ease);
+}
+
 /* Thẻ bị lọc thì ẩn hẳn */
 .p-grid .p-card[hidden] {
     display: none !important;
 }
 
-.sb-none {
+/* Thông báo "chưa có sản phẩm" / "không khớp bộ lọc": trải hết chiều ngang lưới */
+.shop-main .p-empty {
     grid-column: 1 / -1;
-}
-
-.sb-none:not([hidden]) {
-    animation: shop-rise .5s var(--ease) both;
+    padding: 80px 24px;
+    background: var(--paper);
+    border: 1px dashed #E8CFA0;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.7;
+    text-align: center;
 }
 
 .sb-none[hidden] {
     display: none;
 }
 
-@keyframes shop-rise {
-    from { opacity: 0; transform: translateY(14px); }
-    to   { opacity: 1; transform: none; }
+.sb-none:not([hidden]) {
+    animation: shop-rise .45s var(--ease) both;
 }
 
-/* ===== Responsive ===== */
-@media (max-width: 900px) {
+/* =====================================================
+   RESPONSIVE
+   ===================================================== */
+@media (max-width: 1100px) {
+    .shop-sec {
+        --side-w: 210px;
+    }
+
     .shop-layout {
-        left: auto;
-        transform: none;
-        width: auto;
+        gap: 28px;
+    }
+
+    .fl-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    .sec.shop-sec {
+        padding: 28px 16px 64px;
+    }
+
+    .shop-layout {
         grid-template-columns: minmax(0, 1fr);
-        gap: 18px;
+        gap: 20px;
     }
 
     .shop-side {
@@ -1082,8 +1206,16 @@
     }
 
     .fl-list {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         max-height: 200px;
+    }
+
+    .sb {
+        padding: 2px 16px 0;
+    }
+
+    .sb-line {
+        margin: 0 -16px;
     }
 }
 
@@ -1099,7 +1231,7 @@
 
     .dd {
         flex: 1;
-        max-width: 260px;
+        max-width: 270px;
     }
 
     .dd-btn {
@@ -1122,28 +1254,29 @@
     .fl-list {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
+
+    .aud-tabs {
+        gap: 4px 22px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     .shop-sec .eyebrow,
     .shop-sec .sec-title,
     .shop-side,
+    .aud-tabs,
     .sb,
     .fl-item,
     .sb-tag,
+    .sb-reset,
     .sb-none:not([hidden]) {
         animation: none;
     }
 
-    .shop-sec .sec-title::after,
-    .sb::before {
+    .shop-sec .sec-title::after {
         animation: none;
         transform: none;
-        width: 100%;
-    }
-
-    .shop-sec .sec-title::after {
-        width: 64px;
     }
 
     .fl-body,
@@ -1151,10 +1284,10 @@
     .sb-chip::before,
     .sb-line i,
     .sb-sw::before,
+    .aud-tab::after,
     .dd-menu,
     .dd-opt,
     .dd-opt::before,
-    .dd-btn::after,
     .dd-ico {
         transition: none !important;
     }

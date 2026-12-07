@@ -143,12 +143,12 @@
 
                                             <div class="co-row">
                                                 <span>Giảm giá</span>
-                                                <b id="coDiscountAmount">0đ</b>
+                                                <b id="coDiscountAmount" data-co-discount>0₫</b>
                                             </div>
 
                                             <div class="co-row total">
                                                 <span>Tổng thanh toán</span>
-                                                <b id="coFinalAmount">
+                                                <b id="coFinalAmount" data-co-total>
                                                     <fmt:formatNumber value="${subtotal}" pattern="#,##0" />₫
                                                 </b>
                                             </div>

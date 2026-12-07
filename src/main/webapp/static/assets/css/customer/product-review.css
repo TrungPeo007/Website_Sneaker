@@ -1,0 +1,697 @@
+/*
+=====================================================
+product-review.css - Đánh giá sản phẩm + popup đăng nhập
+PolySneaker  |  đặt tại: static/assets/css/customer/
+Phong cách: vuông vắn, đường kẻ mảnh, KHÔNG bo góc.
+=====================================================
+*/
+.rv,
+.rv-modal {
+    --o: #F7941D;
+    --od: #E8830C;
+    --cream: #FFF6E6;
+    --line: #F8E3BC;
+    --brown: #5C4430;
+    --head: #6E3A12;
+    --muted: #9A8C7E;
+    --danger: #C2410C;
+    --ok: #15803D;
+}
+
+.rv *,
+.rv *::before,
+.rv *::after,
+.rv-modal *,
+.rv-modal *::before,
+.rv-modal *::after {
+    box-sizing: border-box;
+    border-radius: 0;
+}
+
+.rv [hidden],
+.rv-modal[hidden] {
+    display: none !important;
+}
+
+/* ===== Khung chung ===== */
+.rv {
+    margin: 56px 0 40px;
+    padding: 44px 0 8px;
+    border-top: 1px solid var(--line);
+    color: var(--brown);
+    scroll-margin-top: 96px;
+}
+
+.rv.rv-anim .rv-head,
+.rv.rv-anim .rv-side,
+.rv.rv-anim .rv-main {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity .6s ease, transform .6s ease;
+}
+
+.rv.rv-anim.in .rv-head,
+.rv.rv-anim.in .rv-side,
+.rv.rv-anim.in .rv-main {
+    opacity: 1;
+    transform: none;
+}
+
+.rv.rv-anim.in .rv-side {
+    transition-delay: .1s;
+}
+
+.rv.rv-anim.in .rv-main {
+    transition-delay: .2s;
+}
+
+.rv-head {
+    margin-bottom: 34px;
+}
+
+.rv-eyebrow {
+    display: block;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--od);
+}
+
+.rv-head h2 {
+    margin: 8px 0 14px;
+    font-size: clamp(26px, 3.4vw, 38px);
+    line-height: 1.1;
+    font-weight: 800;
+    color: var(--head);
+    outline: none;
+}
+
+.rv-head h2::after {
+    content: "";
+    display: block;
+    width: 56px;
+    height: 3px;
+    margin-top: 14px;
+    background: var(--o);
+}
+
+.rv-body {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+}
+
+/* ===== Sao hiển thị ===== */
+.rv-stars {
+    --rate: 0%;
+    position: relative;
+    display: inline-block;
+    font-size: 16px;
+    letter-spacing: 2px;
+    line-height: 1;
+    color: #E9DCC8;
+    white-space: nowrap;
+}
+
+.rv-stars::before {
+    content: "★★★★★";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--rate);
+    overflow: hidden;
+    color: var(--o);
+}
+
+.rv-stars--lg {
+    font-size: 24px;
+}
+
+/* ===== Cột trái: điểm + phân bố ===== */
+.rv-side {
+    position: sticky;
+    top: 100px;
+}
+
+.rv-score {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.rv-score b {
+    font-size: 68px;
+    line-height: 1;
+    font-weight: 800;
+    color: var(--head);
+}
+
+.rv-score span {
+    font-size: 18px;
+    color: var(--muted);
+    font-weight: 700;
+}
+
+.rv-side .rv-stars {
+    margin: 10px 0 8px;
+}
+
+.rv-total {
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.rv-dist {
+    margin-top: 22px;
+    display: grid;
+    gap: 2px;
+}
+
+.rv-dist-row {
+    display: grid;
+    grid-template-columns: 46px 1fr 34px;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-left: 3px solid transparent;
+    background: transparent;
+    color: var(--brown);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: background .2s, border-color .2s, padding-left .2s;
+}
+
+.rv-dist-row:hover {
+    background: var(--cream);
+    padding-left: 14px;
+}
+
+.rv-dist-row.on {
+    background: var(--cream);
+    border-left-color: var(--o);
+    font-weight: 800;
+    color: var(--head);
+}
+
+.rv-bar {
+    display: block;
+    height: 8px;
+    background: #F3E7D2;
+    overflow: hidden;
+}
+
+.rv-bar i {
+    display: block;
+    height: 100%;
+    background: var(--o);
+    transition: width .6s ease;
+}
+
+.rv-dist-n {
+    text-align: right;
+    color: var(--muted);
+}
+
+/* ===== Form đánh giá ===== */
+.rv-form {
+    margin-bottom: 36px;
+    padding: 24px 26px 22px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--o);
+}
+
+.rv-form-title {
+    margin-bottom: 14px;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--head);
+}
+
+.rv-pick {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-bottom: 16px;
+}
+
+.rv-pick-star {
+    padding: 0 3px;
+    border: 0;
+    background: transparent;
+    font-size: 36px;
+    line-height: 1;
+    color: #E5D7BF;
+    cursor: pointer;
+    transition: color .15s, transform .15s;
+}
+
+.rv-pick-star.on {
+    color: var(--o);
+}
+
+.rv-pick-star:hover {
+    transform: translateY(-2px) scale(1.12);
+}
+
+.rv-pick-star:focus-visible {
+    outline: 2px solid var(--head);
+    outline-offset: 2px;
+}
+
+.rv-pick-text {
+    margin-left: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--head);
+}
+
+.rv-form textarea {
+    display: block;
+    width: 100%;
+    min-height: 112px;
+    padding: 13px 15px;
+    border: 1px solid var(--line);
+    background: #FFFDF9;
+    color: var(--brown);
+    font: inherit;
+    font-size: 14.5px;
+    line-height: 1.6;
+    resize: vertical;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.rv-form textarea:focus {
+    outline: none;
+    border-color: var(--o);
+    box-shadow: 4px 4px 0 var(--line);
+}
+
+.rv-form-foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.rv-count {
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.rv-form-msg {
+    flex: 1 1 200px;
+    min-height: 18px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.rv-form-msg.err {
+    color: var(--danger);
+}
+
+.rv-form-msg.ok {
+    color: var(--ok);
+}
+
+.rv-form-btns {
+    display: flex;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.rv-notice {
+    margin-bottom: 36px;
+    padding: 18px 22px;
+    background: var(--cream);
+    border-left: 3px solid var(--head);
+    font-size: 14.5px;
+}
+
+/* ===== Nút ===== */
+.rv-btn {
+    display: inline-block;
+    padding: 12px 26px;
+    border: 1.5px solid var(--o);
+    background: var(--o);
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    text-align: center;
+    cursor: pointer;
+    transition: transform .2s, box-shadow .2s, background .2s, color .2s;
+}
+
+.rv-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--head);
+}
+
+.rv-btn:active {
+    transform: none;
+    box-shadow: none;
+}
+
+.rv-btn:disabled {
+    opacity: .55;
+    cursor: wait;
+    transform: none;
+    box-shadow: none;
+}
+
+.rv-btn--line {
+    background: transparent;
+    border-color: var(--head);
+    color: var(--head);
+}
+
+.rv-btn--line:hover {
+    background: var(--head);
+    color: #fff;
+    box-shadow: 4px 4px 0 var(--o);
+}
+
+.rv-btn--danger {
+    background: transparent;
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+.rv-btn--danger:hover {
+    background: var(--danger);
+    color: #fff;
+    box-shadow: 4px 4px 0 var(--line);
+}
+
+/* ===== Lọc + danh sách ===== */
+.rv-note {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--head);
+}
+
+.rv-note button {
+    border: 0;
+    background: transparent;
+    color: var(--od);
+    font: inherit;
+    font-weight: 800;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.rv-list {
+    border-top: 1px solid var(--line);
+}
+
+.rv-empty {
+    padding: 34px 4px;
+    color: var(--muted);
+    font-size: 14.5px;
+}
+
+.rv-item {
+    display: grid;
+    gap: 9px;
+    padding: 24px 4px;
+    border-bottom: 1px solid var(--line);
+    animation: rvIn .45s ease both;
+}
+
+.rv-item--mine {
+    padding-left: 18px;
+    border-left: 3px solid var(--o);
+    background: linear-gradient(90deg, rgba(247, 148, 29, .08), transparent 70%);
+}
+
+.rv-item-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+}
+
+.rv-name {
+    font-weight: 800;
+    color: var(--head);
+}
+
+.rv-date {
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.rv-text {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.rv-reply {
+    margin-top: 6px;
+    padding: 13px 18px;
+    background: var(--cream);
+    border-left: 3px solid var(--head);
+}
+
+.rv-reply b {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 13px;
+    color: var(--head);
+}
+
+.rv-reply p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.rv-reply small {
+    display: block;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.rv-more {
+    display: block;
+    margin: 26px auto 0;
+}
+
+@keyframes rvIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* ===== Popup "Bạn cần đăng nhập" ===== */
+.rv-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(27, 18, 8, .58);
+    animation: rvFade .2s ease both;
+}
+
+.rv-modal-box {
+    position: relative;
+    width: min(440px, 100%);
+    padding: 38px 34px 26px;
+    background: #fff;
+    border-top: 4px solid var(--o);
+    box-shadow: 10px 10px 0 var(--head);
+    text-align: center;
+    color: var(--brown);
+    animation: rvPop .28s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+
+.rv-modal-x {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    background: transparent;
+    font-size: 26px;
+    line-height: 1;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color .2s, transform .2s;
+}
+
+.rv-modal-x:hover {
+    color: var(--head);
+    transform: rotate(90deg);
+}
+
+.rv-modal-mark {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 44px;
+    line-height: 1;
+    color: var(--o);
+}
+
+.rv-modal-box h3 {
+    margin: 0 0 10px;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--head);
+}
+
+.rv-modal-box p {
+    margin: 0 0 24px;
+    font-size: 14.5px;
+    line-height: 1.65;
+}
+
+.rv-modal-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.rv-modal-foot {
+    margin-top: 20px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.rv-modal-foot a {
+    color: var(--od);
+    font-weight: 800;
+}
+
+body.rv-lock {
+    overflow: hidden;
+}
+
+@keyframes rvFade {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes rvPop {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 900px) {
+    .rv-body {
+        grid-template-columns: 1fr;
+        gap: 34px;
+    }
+
+    .rv-side {
+        position: static;
+    }
+}
+
+@media (max-width: 520px) {
+    .rv-form {
+        padding: 20px 16px 18px;
+    }
+
+    .rv-pick-star {
+        font-size: 31px;
+    }
+
+    .rv-form-btns {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .rv-form-btns .rv-btn {
+        flex: 1 1 0;
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .rv-modal-box {
+        padding: 34px 20px 22px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .rv *,
+    .rv-modal,
+    .rv-modal * {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .rv.rv-anim .rv-head,
+    .rv.rv-anim .rv-side,
+    .rv.rv-anim .rv-main {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.rv-del {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: var(--danger);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 800;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.rv-del:hover {
+    color: var(--head);
+}
+
+.rv-del:disabled {
+    opacity: .5;
+    cursor: wait;
+}

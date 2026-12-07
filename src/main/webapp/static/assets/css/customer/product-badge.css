@@ -1,0 +1,52 @@
+/* Nhãn trên ảnh sản phẩm: Bán chạy (xanh lá, góc trái) / Yêu thích (đỏ cam, góc phải) */
+
+/* Khung chứa ảnh phải là mốc định vị cho nhãn */
+.pd-main,
+.p-media {
+    position: relative;
+}
+
+.ps-badge {
+    position: absolute;
+    top: 12px;
+    z-index: 3;
+    padding: 5px 12px;
+    border: 2px solid #1E1410;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+    box-shadow: 2px 2px 0 #1E1410;
+    pointer-events: none;
+}
+
+.ps-badge--sell {
+    left: 12px;
+    background: #2E9E4F;
+    /* xanh lá */
+}
+
+.ps-badge--love {
+    right: 12px;
+    background: #FF4B2B;
+    /* đỏ cam */
+}
+
+/* Thẻ sản phẩm nhỏ (lưới sản phẩm) */
+.p-media .ps-badge {
+    top: 8px;
+    padding: 3px 8px;
+    font-size: 10.5px;
+    box-shadow: 1px 1px 0 #1E1410;
+}
+
+.p-media .ps-badge--sell {
+    left: 8px;
+}
+
+.p-media .ps-badge--love {
+    right: 8px;
+}
