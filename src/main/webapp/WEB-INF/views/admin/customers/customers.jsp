@@ -1,6 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" scope="request" />
 <c:set var="pageTitle" value="Khách Hàng" scope="request" />
 <c:set var="adminMenu" value="customers" scope="request" />
@@ -74,7 +75,33 @@
                         <tr class="${u.IsActive ? '' : 'cs-locked'}">
                             <td class="rv-sub">${u.AccountId}</td>
                             <td><b class="cs-name"><c:out value="${u.Username}" /></b></td>
-                            <td><c:out value="${u.Email}" /></td>
+                            <td>
+                                <%-- Email mặc định bị che; bấm con mắt để xem đầy đủ --%>
+                                <c:set var="mail" value="${u.Email}" />
+                                <c:set var="maskedMail"
+                                    value="${fn:substring(fn:substringBefore(mail, '@'), 0, 2)}***@${fn:substringAfter(mail, '@')}" />
+                                <div class="cs-mailwrap">
+                                    <span class="cs-mail-text" data-full="<c:out value='${mail}'/>"
+                                        data-mask="<c:out value='${maskedMail}'/>"><c:out value="${maskedMail}" /></span>
+                                    <button type="button" class="cs-eye" aria-pressed="false"
+                                        aria-label="Hiện email đầy đủ" title="Hiện email đầy đủ">
+                                        <%-- Mắt có dấu xuyệt: đang che --%>
+                                        <svg class="eye-off" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                                            stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                                            <line x1="1" y1="1" x2="23" y2="23" />
+                                        </svg>
+                                        <%-- Mắt mở: đang hiện đầy đủ --%>
+                                        <svg class="eye-on" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                                            stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                            <circle cx="12" cy="12" r="3" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
                             <td class="rv-sub">
                                 <fmt:formatDate value="${u.CreatedAt}" pattern="dd/MM/yyyy HH:mm" />
                             </td>
@@ -119,5 +146,20 @@
         </c:if>
     </section>
 </div>
+<script>
+    // Con mắt cạnh email: bấm để hiện đầy đủ / che lại
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest('.cs-eye');
+        if (!b) return;
 
+        var text = b.parentNode.querySelector('.cs-mail-text');
+        var show = b.getAttribute('aria-pressed') !== 'true';
+
+        text.textContent = show ? text.getAttribute('data-full') : text.getAttribute('data-mask');
+        b.setAttribute('aria-pressed', show ? 'true' : 'false');
+        b.setAttribute('aria-label', show ? 'Che email' : 'Hiện email đầy đủ');
+        b.title = show ? 'Che email' : 'Hiện email đầy đủ';
+        b.classList.toggle('on', show);
+    });
+</script>
 <jsp:include page="/WEB-INF/views/layouts/admin-footer.jsp" />

@@ -11,16 +11,60 @@
             <nav class="side-nav">
                 <a href="${ctx}/admin" class="${adminMenu == 'dashboard' ? 'active' : ''}">Tổng Quan</a>
                 <a href="${ctx}/admin/banners" class="${adminMenu == 'banners' ? 'active' : ''}">Banner</a>
-                <a href="${ctx}/admin/products" class="${adminMenu == 'products' ? 'active' : ''}">Sản Phẩm</a>
-                <a href="${ctx}/admin/categories" class="${adminMenu == 'categories' ? 'active' : ''}">Danh Mục</a>
-                <a href="${ctx}/admin/blogs" class="${adminMenu == 'blogs' ? 'active' : ''}">Bài Viết</a>
-                <a href="${ctx}/admin/reviews" class="${adminMenu == 'reviews' ? 'active' : ''}">Đánh Giá</a>
-                <a href="${ctx}/admin/orders" class="${adminMenu == 'orders' ? 'active' : ''}">Đơn Hàng</a>
-                <a href="${ctx}/admin/customers" class="${adminMenu == 'customers' ? 'active' : ''}">Khách Hàng</a>
-                <a href="${ctx}/admin/coupons" class="${adminMenu == 'coupons' ? 'active' : ''}">Coupon</a>
-                <a href="${ctx}/admin/vouchers" class="${adminMenu == 'vouchers' ? 'active' : ''}">Voucher</a>
-                <a href="${ctx}/admin/lookbooks" class="${adminMenu == 'lookbooks' ? 'active' : ''}">Bộ Sưu Tập</a>
-                <a href="${ctx}/admin/pages" class="${adminMenu == 'pages' ? 'active' : ''}">Trang Nội Dung</a>
+
+                <%-- Nhóm "Cửa Hàng" : gom Sản Phẩm + Danh Mục --%>
+                    <div class="side-group ${adminMenu == 'products' or adminMenu == 'categories' ? 'open' : ''}"
+                        id="navShop">
+                        <a href="#" class="side-group-toggle" role="button"
+                            aria-expanded="${adminMenu == 'products' or adminMenu == 'categories'}"
+                            aria-controls="navShopSub">
+                            <span>Cửa Hàng</span>
+                            <svg class="side-group-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="6 9 12 15 18 9" />
+                            </svg>
+                        </a>
+                        <div class="side-sub" id="navShopSub">
+                            <div class="side-sub-inner">
+                                <a href="${ctx}/admin/products" class="${adminMenu == 'products' ? 'active' : ''}">Sản
+                                    Phẩm</a>
+                                <a href="${ctx}/admin/categories"
+                                    class="${adminMenu == 'categories' ? 'active' : ''}">Danh Mục</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <a href="${ctx}/admin/blogs" class="${adminMenu == 'blogs' ? 'active' : ''}">Bài Viết</a>
+                    <a href="${ctx}/admin/reviews" class="${adminMenu == 'reviews' ? 'active' : ''}">Đánh Giá</a>
+                    <a href="${ctx}/admin/orders" class="${adminMenu == 'orders' ? 'active' : ''}">Đơn Hàng</a>
+                    <a href="${ctx}/admin/customers" class="${adminMenu == 'customers' ? 'active' : ''}">Khách Hàng</a>
+
+                    <%-- Nhóm "Khuyến Mãi" : gom Coupon + Voucher --%>
+                        <div class="side-group ${adminMenu == 'coupons' or adminMenu == 'vouchers' ? 'open' : ''}"
+                            id="navPromo">
+                            <a href="#" class="side-group-toggle" role="button"
+                                aria-expanded="${adminMenu == 'coupons' or adminMenu == 'vouchers'}"
+                                aria-controls="navPromoSub">
+                                <span>Khuyến Mãi</span>
+                                <svg class="side-group-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <polyline points="6 9 12 15 18 9" />
+                                </svg>
+                            </a>
+                            <div class="side-sub" id="navPromoSub">
+                                <div class="side-sub-inner">
+                                    <a href="${ctx}/admin/coupons"
+                                        class="${adminMenu == 'coupons' ? 'active' : ''}">Coupon</a>
+                                    <a href="${ctx}/admin/vouchers"
+                                        class="${adminMenu == 'vouchers' ? 'active' : ''}">Voucher</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <a href="${ctx}/admin/lookbooks" class="${adminMenu == 'lookbooks' ? 'active' : ''}">Bộ Sưu
+                            Tập</a>
+                        <a href="${ctx}/admin/pages" class="${adminMenu == 'pages' ? 'active' : ''}">Trang Nội Dung</a>
             </nav>
             <div class="side-foot">
                 <a href="${ctx}/logout" id="logoutLink" class="logout-link">
@@ -316,6 +360,70 @@
                         transition: none !important;
                     }
                 }
+
+                /* ===== Nhóm menu "Khuyến Mãi" (Coupon + Voucher) ===== */
+                .side-nav .side-group-toggle {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    cursor: pointer;
+                }
+
+                .side-group-chev {
+                    flex: none;
+                    width: 16px;
+                    height: 16px;
+                    opacity: .7;
+                    transition: transform .3s cubic-bezier(.22, .8, .3, 1), opacity .2s;
+                }
+
+                .side-group.open>.side-group-toggle {
+                    color: #fff;
+                }
+
+                .side-group.open .side-group-chev {
+                    transform: rotate(180deg);
+                    opacity: 1;
+                }
+
+                /* Thu gọn / mở ra mượt */
+                .side-sub {
+                    display: grid;
+                    grid-template-rows: 0fr;
+                    transition: grid-template-rows .3s cubic-bezier(.22, .8, .3, 1);
+                }
+
+                .side-group.open .side-sub {
+                    grid-template-rows: 1fr;
+                }
+
+                .side-sub-inner {
+                    min-height: 0;
+                    overflow: hidden;
+                    visibility: hidden;
+                    /* đóng thì không Tab vào được */
+                    transition: visibility 0s .3s;
+                }
+
+                .side-group.open .side-sub-inner {
+                    visibility: visible;
+                    transition-delay: 0s;
+                }
+
+                /* Mục con thụt vào một chút */
+                .side-nav .side-sub-inner a {
+                    padding-left: 34px;
+                    font-size: .93em;
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+
+                    .side-sub,
+                    .side-sub-inner,
+                    .side-group-chev {
+                        transition: none;
+                    }
+                }
             </style>
 
             <script>
@@ -339,6 +447,19 @@
                         confirmBtn.classList.add('loading');
                         confirmBtn.firstChild.textContent = 'Đang đăng xuất';
                         setTimeout(function () { window.location.href = confirmBtn.href; }, 700);
+                    });
+                })();
+                // Các menu cha (Cửa Hàng, Khuyến Mãi...): bấm để mở / thu gọn
+                (function () {
+                    document.querySelectorAll('.side-group').forEach(function (group) {
+                        var toggle = group.querySelector('.side-group-toggle');
+                        if (!toggle) return;
+
+                        toggle.addEventListener('click', function (e) {
+                            e.preventDefault();
+                            var open = group.classList.toggle('open');
+                            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                        });
                     });
                 })();
             </script>

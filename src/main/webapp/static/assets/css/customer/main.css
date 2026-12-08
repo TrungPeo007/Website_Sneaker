@@ -2854,3 +2854,25 @@ main.container {
         gap: 30px;
     }
 }
+/* Nút tìm bằng hình ảnh (camera) */
+.sp-cam {
+    position: relative;
+    z-index: 1;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--orange-dark);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background .15s, color .15s, transform .2s;
+}
+
+.sp-cam:hover {
+    background: #FFEFC8;
+    transform: scale(1.08);
+}

@@ -142,3 +142,63 @@
         transition: none !important;
     }
 }
+/* ===== Email có con mắt bật / tắt ===== */
+.cs-mailwrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cs-mail-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.cs-eye {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 2px solid #1E1410;
+    border-radius: 8px;
+    background: #fff;
+    color: #1E1410;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 #1E1410;
+    transition: transform .15s, box-shadow .15s, background .15s, color .15s;
+}
+
+.cs-eye:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 #1E1410;
+}
+
+.cs-eye:active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+}
+
+.cs-eye:focus-visible {
+    outline: 3px solid rgba(242, 107, 29, .45);
+    outline-offset: 2px;
+}
+
+/* Che: hiện mắt có dấu xuyệt. Hiện đầy đủ: hiện mắt mở, nút đổi sang màu cam */
+.cs-eye .eye-on {
+    display: none;
+}
+
+.cs-eye.on {
+    background: #f26b1d;
+    color: #fff;
+}
+
+.cs-eye.on .eye-off {
+    display: none;
+}
+
+.cs-eye.on .eye-on {
+    display: block;
+}

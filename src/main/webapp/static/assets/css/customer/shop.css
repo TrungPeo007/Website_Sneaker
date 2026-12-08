@@ -1301,3 +1301,105 @@
         animation: none;
     }
 }
+.shop-reset-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 8px 16px 8px 12px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--head);
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: background .2s, color .2s, border-color .2s;
+}
+/* Chấm màu nhận diện ở trang tìm bằng hình ảnh */
+.pal-dot {
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid #ddd;
+    background: var(--c);
+}
+.shop-reset-link:hover {
+    background: var(--head);
+    border-color: var(--head);
+    color: #fff;
+}
+/* =====================================================
+   PHÂN TRANG
+   ===================================================== */
+/* Thẻ nằm ngoài trang hiện tại thì ẩn (khác với [hidden] do bộ lọc) */
+.p-grid .p-card.pg-off {
+    display: none !important;
+}
+
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 44px;
+}
+
+.pager[hidden] {
+    display: none;
+}
+
+.pg-btn {
+    min-width: 42px;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--head);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background .2s, color .2s, border-color .2s, transform .2s var(--ease);
+}
+
+.pg-btn:hover:not(:disabled):not(.on) {
+    border-color: var(--o);
+    color: var(--od);
+    transform: translateY(-2px);
+}
+
+.pg-btn.on {
+    background: var(--o);
+    border-color: var(--o);
+    color: #fff;
+    cursor: default;
+}
+
+.pg-btn:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+}
+
+.pg-nav {
+    font-size: 18px;
+    line-height: 1;
+}
+
+.pg-btn:focus-visible {
+    outline: 2px solid var(--o);
+    outline-offset: 2px;
+}
+
+.pg-gap {
+    min-width: 24px;
+    text-align: center;
+    color: var(--muted);
+    font-weight: 800;
+}
+
+/* Khoảng cách giữa phân trang và nút "Xem tất cả sản phẩm" */
+.pager:not([hidden]) + .shop-more {
+    margin-top: 32px;
+}
