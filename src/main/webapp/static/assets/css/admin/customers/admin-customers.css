@@ -1,0 +1,144 @@
+/* Bổ sung cho trang Khách hàng. Phần còn lại dùng chung admin-reviews.css (các class rv-*). */
+
+.cs-name {
+    font-size: 15px;
+}
+
+/* ===== Tag trạng thái ===== */
+.cs-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 13px 4px 10px;
+    border: 2px solid #1E1410;
+    border-radius: 99px;
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.cs-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #fff;
+}
+
+/* Hoạt động: chữ trắng, nền xanh, nhấp nháy */
+.cs-tag.cs-on {
+    background: #16A34A;
+    animation: cs-glow 1.6s ease-in-out infinite;
+}
+
+.cs-tag.cs-on .cs-dot {
+    animation: cs-blink 1.2s ease-in-out infinite;
+}
+
+/* Đã khóa: chữ trắng, nền đỏ, đứng yên */
+.cs-tag.cs-off {
+    background: #E5332A;
+}
+
+.cs-tag.cs-off .cs-dot {
+    background: #FFD0CC;
+}
+
+@keyframes cs-blink {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .25; transform: scale(.7); }
+}
+
+@keyframes cs-glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, .55); }
+    50% { box-shadow: 0 0 0 6px rgba(22, 163, 74, 0); }
+}
+
+/* ===== Công tắc bật / tắt ===== */
+.cs-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+}
+
+.cs-switch {
+    position: relative;
+    flex: none;
+    width: 54px;
+    height: 30px;
+    padding: 0;
+    border: 2px solid #1E1410;
+    border-radius: 99px;
+    background: #D9CDBE;
+    box-shadow: 2px 2px 0 #1E1410;
+    cursor: pointer;
+    transition: background .2s, transform .12s, box-shadow .12s;
+}
+
+.cs-switch:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 #1E1410;
+}
+
+.cs-switch:active {
+    transform: translate(1px, 1px);
+    box-shadow: 0 0 0 #1E1410;
+}
+
+.cs-switch:focus-visible {
+    outline: 3px solid rgba(242, 107, 29, .5);
+    outline-offset: 3px;
+}
+
+.cs-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 22px;
+    height: 22px;
+    border: 2px solid #1E1410;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform .22s cubic-bezier(.22, .8, .3, 1.2);
+}
+
+.cs-switch.on {
+    background: #2ED47A;
+}
+
+.cs-switch.on .cs-knob {
+    transform: translateX(24px);
+}
+
+.cs-switch-lbl {
+    min-width: 24px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #6B5D50;
+}
+
+.cs-switch-lbl.on {
+    color: #16A34A;
+}
+
+/* Hàng của tài khoản đã bị khóa: nền sọc xám, chữ mờ */
+.rv-table tbody tr.cs-locked,
+.rv-table tbody tr.cs-locked:hover {
+    background: repeating-linear-gradient(45deg, #F1EAE0, #F1EAE0 10px, #E8DFD2 10px, #E8DFD2 20px);
+}
+
+.rv-table tbody tr.cs-locked td:not(:last-child):not(:nth-last-child(2)) {
+    opacity: .7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .cs-tag.cs-on,
+    .cs-tag.cs-on .cs-dot,
+    .cs-knob,
+    .cs-switch {
+        animation: none !important;
+        transition: none !important;
+    }
+}

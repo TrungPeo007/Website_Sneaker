@@ -35,7 +35,7 @@ public class AdminController {
     }
 
     // ---------- Danh sách ----------
-    @GetMapping({"/admin", "/admin/products"})
+    @GetMapping({"/admin/products"})
     public String list(HttpSession session, Model model) {
         String g = guard(session);
         if (g != null) return g;

@@ -1,0 +1,457 @@
+/* Trang Tổng Quan. Dùng biến màu và .card của admin.css. */
+
+/* ===== Tiêu đề + công cụ ===== */
+.db-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 26px;
+}
+
+.db-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.db-seg {
+    display: inline-flex;
+    padding: 4px;
+    background: #fff;
+    border: 1px solid #F4E2BE;
+    border-radius: 14px;
+}
+
+.db-seg a {
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    transition: background .15s, color .15s;
+}
+
+.db-seg a:hover {
+    color: var(--head);
+}
+
+.db-seg a.on {
+    background: var(--orange);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(247, 148, 29, .35);
+}
+
+.db-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 12px;
+    background: var(--side);
+    color: #FFE9C7;
+    font-size: 13px;
+    font-weight: 700;
+    transition: transform .15s, box-shadow .15s, background .15s;
+}
+
+.db-btn:hover {
+    background: #4D2F18;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px rgba(59, 36, 18, .25);
+}
+
+/* ===== Thẻ số liệu ===== */
+.db-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 18px;
+    margin-bottom: 22px;
+}
+
+.db-kpi {
+    padding: 20px 22px;
+}
+
+.db-ico {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 14px;
+    border-radius: 14px;
+}
+
+.db-ico.c1 { background: #FFF1DC; color: #D97706; }
+.db-ico.c2 { background: #E3EEFF; color: #2563EB; }
+.db-ico.c3 { background: #E4F7EA; color: #16A34A; }
+.db-ico.c4 { background: #EFE7FF; color: #7C3AED; }
+
+.db-kpi-lbl {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.db-kpi-num {
+    margin: 2px 0 6px;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -.01em;
+    color: var(--head);
+}
+
+.db-kpi-sub {
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.db-kpi-sub .up {
+    color: var(--ok);
+}
+
+/* ===== Lưới + thẻ ===== */
+.db-grid {
+    display: grid;
+    gap: 18px;
+    margin-bottom: 22px;
+}
+
+.db-g21 { grid-template-columns: 2fr 1fr; }
+.db-g3 { grid-template-columns: repeat(3, 1fr); }
+.db-g2 { grid-template-columns: repeat(2, 1fr); }
+
+.db-card {
+    padding: 22px;
+    min-width: 0;
+}
+
+.db-card h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--head);
+}
+
+.db-card h4 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+}
+
+.db-card .hint {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.db-sec {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 34px 0 16px;
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--head);
+}
+
+.db-sec::before {
+    content: "";
+    width: 5px;
+    height: 20px;
+    border-radius: 3px;
+    background: var(--orange);
+}
+
+/* ===== Biểu đồ ===== */
+.db-trend {
+    position: relative;
+    height: 300px;
+    margin-top: 14px;
+}
+
+.db-donut {
+    position: relative;
+    height: 200px;
+    margin: 16px 0 18px;
+}
+
+.db-donut.sm {
+    height: 170px;
+    margin-bottom: 14px;
+}
+
+.db-donut .db-empty {
+    display: none;
+    position: absolute;
+    inset: 0;
+    place-items: center;
+    border: 2px dashed #F1DDB6;
+    border-radius: 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.db-donut.empty canvas {
+    display: none;
+}
+
+.db-donut.empty .db-empty {
+    display: grid;
+}
+
+/* ===== Chú thích có thanh tỷ lệ ===== */
+.db-legend {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.db-legend li {
+    display: grid;
+    grid-template-columns: 10px 1fr auto 52px;
+    align-items: center;
+    gap: 4px 10px;
+    font-size: 13px;
+}
+
+.db-legend .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.db-legend .lbl {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.db-legend b {
+    color: var(--head);
+}
+
+.db-legend em {
+    font-style: normal;
+    font-weight: 700;
+    text-align: right;
+    color: var(--muted);
+}
+
+.db-legend .bar {
+    grid-column: 2 / -1;
+    height: 5px;
+    border-radius: 3px;
+    background: #F6EBD3;
+    overflow: hidden;
+}
+
+.db-legend .bar i {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+}
+
+/* ===== Bảng + xếp hạng ===== */
+.db-scroll {
+    overflow-x: auto;
+    margin-top: 12px;
+}
+
+.db-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.db-table th {
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid #F4E2BE;
+}
+
+.db-table td {
+    padding: 12px;
+    border-bottom: 1px solid #FBF0D6;
+}
+
+.db-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.db-table .r {
+    text-align: right;
+}
+
+.db-none {
+    padding: 18px 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    list-style: none;
+}
+
+.db-rank {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: #F6EBD3;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--brown);
+}
+
+.db-rank.r1 { background: var(--orange); color: #fff; }
+.db-rank.r2 { background: #FFD9A0; color: var(--head); }
+.db-rank.r3 { background: #FBE6C2; color: var(--head); }
+
+/* ===== Khuyến mãi ===== */
+.db-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+    margin-bottom: 18px;
+    padding: 22px 26px;
+    border-radius: 20px;
+    background: linear-gradient(120deg, #3B2412 0%, #6E3A12 100%);
+    box-shadow: 0 10px 28px rgba(59, 36, 18, .22);
+}
+
+.db-banner-lbl {
+    font-size: 13px;
+    font-weight: 700;
+    color: #E7C58F;
+}
+
+.db-banner-num {
+    margin-top: 2px;
+    font-size: 30px;
+    font-weight: 800;
+    color: #FFB74D;
+}
+
+.db-banner-note {
+    font-size: 12.5px;
+    color: #D9BC93;
+}
+
+.db-promo-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.db-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.db-chip {
+    padding: 5px 12px;
+    border-radius: 99px;
+    background: var(--cream);
+    border: 1px solid var(--cream-border);
+    font-size: 12px;
+    color: var(--brown);
+}
+
+.db-chip b {
+    color: var(--head);
+}
+
+.db-promo-body {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 26px;
+    margin-top: 18px;
+}
+
+.db-top {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.db-top li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.db-top-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.db-top-info code {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: var(--cream);
+    border: 1px dashed #E8C98A;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--amber);
+}
+
+.db-top-info small {
+    display: block;
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.db-top-num {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--head);
+    white-space: nowrap;
+}
+
+/* ===== Màn hình nhỏ ===== */
+@media (max-width: 1100px) {
+    .db-g21,
+    .db-g3,
+    .db-g2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .db-promo-body {
+        grid-template-columns: 1fr;
+    }
+
+    .db-kpi-num {
+        font-size: 24px;
+    }
+}
