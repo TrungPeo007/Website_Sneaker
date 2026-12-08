@@ -10,18 +10,26 @@ import com.polysneaker.polysneaker.security.CurrentUser;
 import com.polysneaker.polysneaker.service.discount.DiscountService;
 import com.polysneaker.polysneaker.service.exception.ShopException;
 import com.polysneaker.polysneaker.service.mail.EmailService;
+import com.polysneaker.polysneaker.service.orders.MomoService;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Quản lý đơn hàng phía admin, theo quy tắc DB v9:
- *  - markPaid(): admin xác nhận khách đã trả tiền -> PaymentStatus = PAID, PaidAt, PaidBy
- *                và TRỪ tồn kho đúng số lượng khách đặt (ghi StockMovements OUT_SALE). Chỉ chạy được 1 lần cho mỗi đơn.
- *                Sau đó gửi email xác nhận thanh toán thành công về email tài khoản đặt hàng.
- *  - advance():  PENDING -> CONFIRMED -> SHIPPING -> COMPLETED (hoàn tất chỉ khi đã thanh toán).
- *  - cancel():   hủy đơn; nếu đơn đã PAID thì cộng tồn kho lại (StockMovements CANCEL_RETURN); trả lượt coupon, mở lại voucher.
+ * Quản lý đơn hàng phía admin.
+ *
+ * QUY TẮC TỒN KHO: OrderService.placeOrder() đã TRỪ kho ngay lúc khách đặt hàng (giữ chỗ).
+ * Vì vậy ở đây:
+ *  - markPaid() chỉ đổi PaymentStatus, KHÔNG trừ kho nữa (bản cũ trừ lần 2 gây hụt kho).
+ *  - cancel() luôn cộng kho lại (mọi đơn chưa hoàn tất đều đã bị trừ kho lúc đặt).
+ *
+ * QUY TẮC THANH TOÁN theo PaymentMethod:
+ *  - COD  : đóng gói / giao hàng chạy trước; bấm "Đã nhận" (COMPLETED) thì tự đánh dấu PAID (thu tiền tận tay).
+ *  - MOMO : khách trả tiền trong ví lúc đặt; chưa PAID thì chưa được "Đóng gói". Admin không xác nhận tay.
+ *  - BANK : (cũ) chưa PAID thì chưa được "Đóng gói"; admin bấm "Thanh toán thành công" sau khi kiểm tra tiền về.
+ *
+ * advance(): PENDING -> CONFIRMED -> SHIPPING -> COMPLETED, không nhảy cóc, không lùi.
+ * cancel():  hủy đơn, cộng kho, trả lượt coupon / mở lại voucher, hoàn tiền ví MoMo nếu đã trả.
  */
 @Service
 public class AdminOrderService {
@@ -31,13 +39,16 @@ public class AdminOrderService {
     private final JdbcTemplate jdbc;
     private final DiscountService discountService;
     private final EmailService emailService;
+    private final MomoService momoService;
 
     public AdminOrderService(JdbcTemplate jdbc,
                              DiscountService discountService,
-                             EmailService emailService) {
+                             EmailService emailService,
+                             MomoService momoService) {
         this.jdbc = jdbc;
         this.discountService = discountService;
         this.emailService = emailService;
+        this.momoService = momoService;
     }
 
     // ------------------------------------------------------------ đọc
@@ -51,7 +62,7 @@ public class AdminOrderService {
                 + "LEFT JOIN dbo.Accounts pb ON pb.AccountId = s.PaidBy WHERE s.OrderId = ?", orderId);
     }
 
-    /** Các dòng của đơn kèm tồn kho hiện tại (để admin biết còn đủ hàng để trừ kho không). */
+    /** Các dòng của đơn kèm tồn kho hiện tại. */
     public List<Map<String, Object>> lines(int orderId) {
         return jdbc.queryForList("SELECT od.OrderDetailId, od.ProductDetailId, od.ProductName, od.Size, od.UnitPrice, od.Quantity, "
                 + "od.UnitPrice * od.Quantity AS LineTotal, pd.StockQuantity "
@@ -59,41 +70,26 @@ public class AdminOrderService {
                 + "WHERE od.OrderId = ? ORDER BY od.OrderDetailId", orderId);
     }
 
-    // ------------------------------------------------------------ thanh toán thành công -> trừ kho
+    // ------------------------------------------------------------ xác nhận đã thu tiền (BANK / COD)
 
     @Transactional
     public void markPaid(CurrentUser admin, int orderId) {
         Map<String, Object> o = lockOrder(orderId);
         if ("CANCELLED".equals(str(o.get("Status")))) throw new ShopException("Đơn đã hủy, không thể xác nhận thanh toán");
+        if ("MOMO".equals(str(o.get("PaymentMethod")))) {
+            throw new ShopException("Đơn MoMo tự thanh toán qua ví MoMo, không xác nhận thủ công");
+        }
         if (!"UNPAID".equals(str(o.get("PaymentStatus")))) throw new ShopException("Đơn này đã được xác nhận thanh toán rồi");
 
-        for (Map<String, Object> ln : orderLinesForStock(orderId)) {
-            int pdId = ((Number) ln.get("ProductDetailId")).intValue();
-            int qty = ((Number) ln.get("Quantity")).intValue();
+        setPaid(admin, orderId);
+        audit(admin, "ORDER_PAID", "Đơn #" + orderId, "Xác nhận đã thu tiền");
+        sendPaymentSuccessEmail(orderId);
+    }
 
-            Integer before = jdbc.queryForObject(
-                    "SELECT StockQuantity FROM dbo.ProductDetails WITH (UPDLOCK, ROWLOCK) WHERE ProductDetailId = ?",
-                    Integer.class, pdId);
-            if (before == null || before < qty) {
-                throw new ShopException(label(ln) + " chỉ còn " + (before == null ? 0 : before)
-                        + " đôi, không đủ " + qty + " đôi khách đặt để trừ kho. Hãy nhập thêm hàng rồi xác nhận lại.");
-            }
-            int n = jdbc.update("UPDATE dbo.ProductDetails SET StockQuantity = StockQuantity - ?, "
-                    + "SoldQuantity = SoldQuantity + ? WHERE ProductDetailId = ? AND StockQuantity >= ?",
-                    qty, qty, pdId, qty);
-            if (n != 1) throw new ShopException(label(ln) + " vừa thay đổi tồn kho, hãy thử lại");
-
-            jdbc.update("INSERT INTO dbo.StockMovements (ProductDetailId, MovementType, Quantity, StockBefore, StockAfter, "
-                    + "RefType, RefId, Note, CreatedBy) VALUES (?, 'OUT_SALE', ?, ?, ?, 'ORDER', ?, ?, ?)",
-                    pdId, -qty, before, before - qty, orderId, "Thanh toán đơn #" + orderId, admin.accountId());
-        }
-
+    private void setPaid(CurrentUser admin, int orderId) {
         int n = jdbc.update("UPDATE dbo.Orders SET PaymentStatus = 'PAID', PaidAt = GETDATE(), PaidBy = ?, UpdatedAt = GETDATE() "
                 + "WHERE OrderId = ? AND PaymentStatus = 'UNPAID'", admin.accountId(), orderId);
         if (n != 1) throw new ShopException("Không cập nhật được trạng thái thanh toán, hãy thử lại");
-        audit(admin, "ORDER_PAID", "Đơn #" + orderId, "Thanh toán thành công, đã trừ tồn kho");
-
-        sendPaymentSuccessEmail(orderId);
     }
 
     private void sendPaymentSuccessEmail(int orderId) {
@@ -124,6 +120,10 @@ public class AdminOrderService {
     public void advance(CurrentUser admin, int orderId, String newStatus) {
         Map<String, Object> o = lockOrder(orderId);
         String cur = str(o.get("Status"));
+        String method = str(o.get("PaymentMethod"));
+        boolean paid = "PAID".equals(str(o.get("PaymentStatus")));
+        boolean cod = "COD".equals(method);
+
         String next = switch (cur) {
             case "PENDING" -> "CONFIRMED";
             case "CONFIRMED" -> "SHIPPING";
@@ -132,11 +132,22 @@ public class AdminOrderService {
         };
         if (next == null) throw new ShopException("Đơn ở trạng thái này không thể chuyển tiếp");
         if (!next.equals(newStatus)) throw new ShopException("Chỉ được chuyển sang bước kế tiếp của đơn");
-        if ("COMPLETED".equals(next) && !"PAID".equals(str(o.get("PaymentStatus")))) {
-            throw new ShopException("Hãy bấm \"Thanh toán thành công\" trước khi hoàn tất đơn");
+
+        // MoMo / chuyển khoản: tiền phải về trước khi quy trình chạy
+        if (!cod && !paid && ("CONFIRMED".equals(next) || "COMPLETED".equals(next))) {
+            throw new ShopException("Đơn " + ("MOMO".equals(method) ? "MoMo" : "chuyển khoản")
+                    + " chưa thanh toán, chưa thể xử lý tiếp");
         }
+
         jdbc.update("UPDATE dbo.Orders SET Status = ?, UpdatedAt = GETDATE() WHERE OrderId = ?", next, orderId);
         audit(admin, "ORDER_STATUS", "Đơn #" + orderId, cur + " -> " + next);
+
+        // COD: giao tận tay, khách đưa tiền lúc nhận hàng -> hoàn tất cũng là đã thu tiền
+        if ("COMPLETED".equals(next) && cod && !paid) {
+            setPaid(admin, orderId);
+            audit(admin, "ORDER_PAID", "Đơn #" + orderId, "Đơn COD: thu tiền khi giao hàng");
+            sendPaymentSuccessEmail(orderId);
+        }
     }
 
     // ------------------------------------------------------------ hủy đơn
@@ -150,32 +161,33 @@ public class AdminOrderService {
 
         jdbc.update("UPDATE dbo.Orders SET Status = 'CANCELLED', UpdatedAt = GETDATE() WHERE OrderId = ?", orderId);
 
-        boolean paid = "PAID".equals(str(o.get("PaymentStatus")));
-        if (paid) {
-            // đơn đã trừ kho lúc thanh toán thì cộng lại
-            for (Map<String, Object> ln : orderLinesForStock(orderId)) {
-                int pdId = ((Number) ln.get("ProductDetailId")).intValue();
-                int qty = ((Number) ln.get("Quantity")).intValue();
-                Integer before = jdbc.queryForObject(
-                        "SELECT StockQuantity FROM dbo.ProductDetails WITH (UPDLOCK, ROWLOCK) WHERE ProductDetailId = ?",
-                        Integer.class, pdId);
-                int b = before == null ? 0 : before;
-                jdbc.update("UPDATE dbo.ProductDetails SET StockQuantity = StockQuantity + ?, "
-                        + "SoldQuantity = CASE WHEN SoldQuantity >= ? THEN SoldQuantity - ? ELSE 0 END "
-                        + "WHERE ProductDetailId = ?", qty, qty, qty, pdId);
-                jdbc.update("INSERT INTO dbo.StockMovements (ProductDetailId, MovementType, Quantity, StockBefore, StockAfter, "
-                        + "RefType, RefId, Note, CreatedBy) VALUES (?, 'CANCEL_RETURN', ?, ?, ?, 'ORDER', ?, ?, ?)",
-                        pdId, qty, b, b + qty, orderId, "Hủy đơn #" + orderId, admin.accountId());
-            }
+        // kho đã bị trừ lúc khách đặt hàng -> cộng lại
+        for (Map<String, Object> ln : orderLinesForStock(orderId)) {
+            int pdId = ((Number) ln.get("ProductDetailId")).intValue();
+            int qty = ((Number) ln.get("Quantity")).intValue();
+            Integer before = jdbc.queryForObject(
+                    "SELECT StockQuantity FROM dbo.ProductDetails WITH (UPDLOCK, ROWLOCK) WHERE ProductDetailId = ?",
+                    Integer.class, pdId);
+            int b = before == null ? 0 : before;
+            jdbc.update("UPDATE dbo.ProductDetails SET StockQuantity = StockQuantity + ?, "
+                    + "SoldQuantity = CASE WHEN SoldQuantity >= ? THEN SoldQuantity - ? ELSE 0 END "
+                    + "WHERE ProductDetailId = ?", qty, qty, qty, pdId);
+            jdbc.update("INSERT INTO dbo.StockMovements (ProductDetailId, MovementType, Quantity, StockBefore, StockAfter, "
+                    + "RefType, RefId, Note, CreatedBy) VALUES (?, 'CANCEL_RETURN', ?, ?, ?, 'ORDER', ?, ?, ?)",
+                    pdId, qty, b, b + qty, orderId, "Hủy đơn #" + orderId, admin.accountId());
         }
+
         discountService.release(orderId);
-        audit(admin, "ORDER_CANCEL", "Đơn #" + orderId, paid ? "Đã cộng lại tồn kho" : "Đơn chưa thanh toán, kho không đổi");
+        momoService.refundIfPaid(orderId);   // đã trả bằng ví MoMo thì hoàn tiền về ví
+
+        audit(admin, "ORDER_CANCEL", "Đơn #" + orderId, "Đã cộng lại tồn kho"
+                + ("MOMO".equals(str(o.get("PaymentMethod"))) ? ", hoàn tiền ví MoMo nếu đã thanh toán" : ""));
     }
 
     // ------------------------------------------------------------ helper
 
     private Map<String, Object> lockOrder(int orderId) {
-        Map<String, Object> o = one("SELECT OrderId, Status, PaymentStatus FROM dbo.Orders WITH (UPDLOCK, ROWLOCK) "
+        Map<String, Object> o = one("SELECT OrderId, Status, PaymentMethod, PaymentStatus FROM dbo.Orders WITH (UPDLOCK, ROWLOCK) "
                 + "WHERE OrderId = ?", orderId);
         if (o == null) throw new ShopException("Không tìm thấy đơn hàng");
         return o;
@@ -199,11 +211,5 @@ public class AdminOrderService {
 
     private static String str(Object o) {
         return o == null ? "" : o.toString();
-    }
-
-    private static String label(Map<String, Object> ln) {
-        Object size = ln.get("Size");
-        String sz = size instanceof BigDecimal bd ? bd.stripTrailingZeros().toPlainString() : str(size);
-        return ln.get("ProductName") + " (size " + sz + ")";
     }
 }

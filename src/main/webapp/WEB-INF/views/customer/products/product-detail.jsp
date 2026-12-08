@@ -418,7 +418,7 @@
 <script src="${ctx}/static/assets/js/product-detail.js"></script>
 <%-- JS phần đánh giá sản phẩm --%>
 <script src="${ctx}/static/assets/js/product-review.js"></script>
-
+<script src="${ctx}/static/assets/js/cart-drawer.js"></script>
 <%-- Chia "Thông số kỹ thuật" thành bảng: mỗi dòng "Tên: giá trị" là một hàng --%>
 <script>
     (function () {

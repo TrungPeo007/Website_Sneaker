@@ -1,5 +1,5 @@
 /* =====================================================================
-   POLY_SNEAKER - FULL DATABASE SCRIPT v14 (SQL Server 2016 SP1+)
+   POLY_SNEAKER - FULL DATABASE SCRIPT v15 (SQL Server 2016 SP1+)
    - Safe to re-run: tables are created only if missing, so existing
      accounts / products / orders / pages are NEVER dropped.
    - Seed data is idempotent (no duplicates when run again).
@@ -90,6 +90,16 @@
        - Admin vẫn có thể ẩn đánh giá bất kỳ (IsVisible = 0) nếu bị spam.
        - Code Java: bỏ kiểm tra "đã đánh giá rồi" (xem ghi chú cuối file).
 
+   v15: VÍ MOMO GIẢ LẬP - chỉ THÊM, dữ liệu cũ giữ nguyên
+       - Orders.PaymentMethod cho phép thêm 'MOMO' (COD / BANK / MOMO).
+       - Thêm dbo.MomoWallets: mỗi tài khoản 1 ví, tạo lần đầu vào trang MoMo với 100.000.000đ (100 triệu).
+       - Thêm dbo.MomoTransactions: sổ giao dịch ví (PAY / REFUND / TOPUP), Amount có dấu
+         (PAY là số âm, REFUND / TOPUP là số dương), mỗi giao dịch có mã giả TransCode.
+       - TransCode dài tối đa 40 ký tự (DB cũ tự nới từ 30 lên 40); số dư mặc định của ví mới là 100.000.000đ
+         (DB cũ tự đổi mặc định; ví đã tạo trước đó giữ nguyên số dư, xem lệnh UPDATE tùy chọn ở mục 10h).
+       - Xóa tài khoản thì ví bị xóa theo (ON DELETE CASCADE); đơn hàng thì KHÔNG cascade.
+       - Code Java: xem ghi chú v15 cuối file.
+
    Default logins after running:
      admin       / admin123      (plain text on purpose, owner-only account)
      customer01  / customer123   (BCrypt hash)
@@ -123,6 +133,8 @@ IF OBJECT_ID('dbo.vw_BestSellingProducts', 'V') IS NOT NULL DROP VIEW dbo.vw_Bes
 IF OBJECT_ID('dbo.vw_ProductCards', 'V')        IS NOT NULL DROP VIEW dbo.vw_ProductCards;
 IF OBJECT_ID('dbo.sp_RefreshProductRating', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_RefreshProductRating;
 IF OBJECT_ID('dbo.sp_RegisterAccount', 'P')     IS NOT NULL DROP PROCEDURE dbo.sp_RegisterAccount;
+IF OBJECT_ID('dbo.MomoTransactions', 'U')       IS NOT NULL DROP TABLE dbo.MomoTransactions;
+IF OBJECT_ID('dbo.MomoWallets', 'U')            IS NOT NULL DROP TABLE dbo.MomoWallets;
 IF OBJECT_ID('dbo.Blogs', 'U')                  IS NOT NULL DROP TABLE dbo.Blogs;
 IF OBJECT_ID('dbo.VoucherUsages', 'U')          IS NOT NULL DROP TABLE dbo.VoucherUsages;
 IF OBJECT_ID('dbo.CouponUsages', 'U')           IS NOT NULL DROP TABLE dbo.CouponUsages;
@@ -462,6 +474,7 @@ GO
      so later price or name changes never alter old orders.
    - No cascade delete: an account/variant with orders cannot be hard-deleted
      (use IsActive = 0 instead).
+   - v15: PaymentMethod = COD / BANK / MOMO
    ===================================================== */
 IF OBJECT_ID('dbo.Orders', 'U') IS NULL
 CREATE TABLE dbo.Orders (
@@ -478,7 +491,7 @@ CREATE TABLE dbo.Orders (
     UpdatedAt     DATETIME      NULL,
 
     CONSTRAINT FK_Orders_Accounts  FOREIGN KEY (AccountId) REFERENCES dbo.Accounts(AccountId),
-    CONSTRAINT CK_Orders_Payment   CHECK (PaymentMethod IN ('COD', 'BANK')),
+    CONSTRAINT CK_Orders_Payment   CHECK (PaymentMethod IN ('COD', 'BANK', 'MOMO')),
     CONSTRAINT CK_Orders_Status    CHECK (Status IN ('PENDING', 'CONFIRMED', 'SHIPPING', 'COMPLETED', 'CANCELLED')),
     CONSTRAINT CK_Orders_Total     CHECK (TotalAmount >= 0)
 );
@@ -912,6 +925,94 @@ CREATE TABLE dbo.Blogs (
 GO
 
 /* =====================================================
+   10h. VÍ MOMO GIẢ LẬP (v15)
+   - Orders.PaymentMethod cho phép thêm 'MOMO' (COD / BANK / MOMO).
+   - MomoWallets      : mỗi tài khoản 1 ví, tạo lần đầu vào trang MoMo với 100.000.000đ (100 triệu).
+   - MomoTransactions : sổ giao dịch ví. Amount có dấu:
+                        PAY là số âm, REFUND / TOPUP là số dương.
+   ===================================================== */
+
+-- DB cũ: CK_Orders_Payment chưa có MOMO -> gỡ ra rồi tạo lại (dữ liệu đơn cũ giữ nguyên)
+IF EXISTS (SELECT 1 FROM sys.check_constraints
+           WHERE name = 'CK_Orders_Payment' AND parent_object_id = OBJECT_ID('dbo.Orders')
+             AND definition NOT LIKE '%MOMO%')
+    ALTER TABLE dbo.Orders DROP CONSTRAINT CK_Orders_Payment;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+               WHERE name = 'CK_Orders_Payment' AND parent_object_id = OBJECT_ID('dbo.Orders'))
+    ALTER TABLE dbo.Orders ADD CONSTRAINT CK_Orders_Payment
+        CHECK (PaymentMethod IN ('COD', 'BANK', 'MOMO'));
+GO
+
+-- Ví: mỗi tài khoản 1 ví, tạo lần đầu vào trang MoMo với 100.000.000đ (100 triệu)
+IF OBJECT_ID('dbo.MomoWallets', 'U') IS NULL
+CREATE TABLE dbo.MomoWallets (
+    WalletId  INT IDENTITY(1,1) PRIMARY KEY,
+    AccountId INT           NOT NULL,
+    Balance   DECIMAL(18,0) NOT NULL CONSTRAINT DF_MomoWallets_Balance DEFAULT 100000000,
+    CreatedAt DATETIME      NOT NULL DEFAULT GETDATE(),
+    UpdatedAt DATETIME      NULL,
+
+    CONSTRAINT UQ_MomoWallets_Account UNIQUE (AccountId),
+    CONSTRAINT FK_MomoWallets_Account FOREIGN KEY (AccountId) REFERENCES dbo.Accounts(AccountId) ON DELETE CASCADE,
+    CONSTRAINT CK_MomoWallets_Balance CHECK (Balance >= 0)
+);
+GO
+
+-- Sổ giao dịch. Amount có dấu: PAY là số âm, REFUND / TOPUP là số dương
+IF OBJECT_ID('dbo.MomoTransactions', 'U') IS NULL
+CREATE TABLE dbo.MomoTransactions (
+    TransId       BIGINT IDENTITY(1,1) PRIMARY KEY,
+    WalletId      INT           NOT NULL,
+    OrderId       INT           NULL,
+    TransType     VARCHAR(10)   NOT NULL,              -- PAY / REFUND / TOPUP
+    Amount        DECIMAL(18,0) NOT NULL,
+    BalanceBefore DECIMAL(18,0) NOT NULL,
+    BalanceAfter  DECIMAL(18,0) NOT NULL,
+    TransCode     VARCHAR(40)   NOT NULL,              -- mã giao dịch giả, vd MM1733650000000123
+    CreatedAt     DATETIME      NOT NULL DEFAULT GETDATE(),
+
+    CONSTRAINT UQ_MomoTrans_Code   UNIQUE (TransCode),
+    CONSTRAINT FK_MomoTrans_Wallet FOREIGN KEY (WalletId) REFERENCES dbo.MomoWallets(WalletId) ON DELETE CASCADE,
+    CONSTRAINT FK_MomoTrans_Order  FOREIGN KEY (OrderId)  REFERENCES dbo.Orders(OrderId),
+    CONSTRAINT CK_MomoTrans_Type   CHECK (TransType IN ('PAY', 'REFUND', 'TOPUP')),
+    CONSTRAINT CK_MomoTrans_Amount CHECK (Amount <> 0),
+    CONSTRAINT CK_MomoTrans_After  CHECK (BalanceAfter >= 0)
+);
+GO
+-- DB cũ (đã chạy v15 bản đầu): đổi số dư mặc định của ví mới thành 100.000.000đ, nới TransCode lên 40 ký tự.
+-- Ví đã tạo trước đó KHÔNG bị đổi số dư.
+IF EXISTS (SELECT 1 FROM sys.default_constraints
+           WHERE parent_object_id = OBJECT_ID('dbo.MomoWallets')
+             AND parent_column_id = COLUMNPROPERTY(OBJECT_ID('dbo.MomoWallets'), 'Balance', 'ColumnId')
+             AND definition <> '((100000000))')
+BEGIN
+    DECLARE @dfName SYSNAME, @sql NVARCHAR(400);
+    SELECT @dfName = name FROM sys.default_constraints
+    WHERE parent_object_id = OBJECT_ID('dbo.MomoWallets')
+      AND parent_column_id = COLUMNPROPERTY(OBJECT_ID('dbo.MomoWallets'), 'Balance', 'ColumnId');
+    SET @sql = N'ALTER TABLE dbo.MomoWallets DROP CONSTRAINT ' + QUOTENAME(@dfName);
+    EXEC(@sql);
+    ALTER TABLE dbo.MomoWallets ADD CONSTRAINT DF_MomoWallets_Balance DEFAULT 100000000 FOR Balance;
+END
+GO
+IF COL_LENGTH('dbo.MomoTransactions', 'TransCode') < 40
+    ALTER TABLE dbo.MomoTransactions ALTER COLUMN TransCode VARCHAR(40) NOT NULL;
+GO
+
+/* Tùy chọn: muốn các ví ĐÃ TẠO cũng có 100 triệu thì bỏ comment lệnh dưới, chạy 1 lần rồi comment lại.
+   (Chỉ nâng những ví đang thấp hơn 100 triệu, không đụng ví có nhiều tiền hơn.)
+UPDATE dbo.MomoWallets SET Balance = 100000000, UpdatedAt = GETDATE() WHERE Balance < 100000000;
+*/
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_MomoTrans_Wallet' AND object_id = OBJECT_ID('dbo.MomoTransactions'))
+    CREATE INDEX IX_MomoTrans_Wallet ON dbo.MomoTransactions(WalletId, CreatedAt DESC);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_MomoTrans_Order' AND object_id = OBJECT_ID('dbo.MomoTransactions'))
+    CREATE INDEX IX_MomoTrans_Order ON dbo.MomoTransactions(OrderId);
+GO
+
+/* =====================================================
    11. INDEXES
    ===================================================== */
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Categories_ParentId' AND object_id = OBJECT_ID('dbo.Categories'))
@@ -985,6 +1086,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Vouchers_Window' AND o
 -- v13
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Reviews_Product_Visible' AND object_id = OBJECT_ID('dbo.Reviews'))
     CREATE INDEX IX_Reviews_Product_Visible ON dbo.Reviews(ProductId, IsVisible, CreatedAt DESC) INCLUDE (Rating);
+-- v15 (IX_MomoTrans_Wallet / IX_MomoTrans_Order được tạo ngay sau bảng ở mục 10h)
 GO
 
 /* =====================================================
@@ -1508,7 +1610,9 @@ UNION ALL SELECT 'Coupons',             COUNT(*) FROM dbo.Coupons
 UNION ALL SELECT 'CouponUsages',        COUNT(*) FROM dbo.CouponUsages
 UNION ALL SELECT 'Vouchers',            COUNT(*) FROM dbo.Vouchers
 UNION ALL SELECT 'VoucherUsages',       COUNT(*) FROM dbo.VoucherUsages
-UNION ALL SELECT 'Blogs',               COUNT(*) FROM dbo.Blogs;
+UNION ALL SELECT 'Blogs',               COUNT(*) FROM dbo.Blogs
+UNION ALL SELECT 'MomoWallets',         COUNT(*) FROM dbo.MomoWallets
+UNION ALL SELECT 'MomoTransactions',    COUNT(*) FROM dbo.MomoTransactions;
 
 SELECT * FROM dbo.vw_ProductCards;
 SELECT TOP 5 * FROM dbo.vw_BestSellingProducts ORDER BY TotalSold DESC;
@@ -1521,6 +1625,7 @@ SELECT * FROM dbo.vw_CouponSummary ORDER BY CreatedAt DESC;
 SELECT * FROM dbo.vw_VoucherDetail ORDER BY CreatedAt DESC;
 SELECT TOP 50 OrderId, Username, Status, PaymentMethod, PaymentStatus, PaidAt, TotalAmount, CreatedAt FROM dbo.vw_OrderSummary ORDER BY CreatedAt DESC;
 SELECT TOP 50 * FROM dbo.vw_ReviewAdmin ORDER BY CreatedAt DESC;
+SELECT TOP 50 * FROM dbo.MomoTransactions ORDER BY CreatedAt DESC;
 SELECT BlogId, Title, Slug, IsPublished, CreatedAt FROM dbo.Blogs ORDER BY CreatedAt DESC;
 SELECT AccountId, Username, Email, Role, BranchId, ManagerId, IsActive, CreatedAt FROM dbo.Accounts ORDER BY AccountId;
 SELECT PageId, Slug, Title, FooterGroup, SortOrder, IsActive FROM dbo.SitePages ORDER BY FooterGroup DESC, SortOrder;
@@ -1553,4 +1658,17 @@ GO
    - Entity Review: nếu có @UniqueConstraint(columnNames = {"productId","accountId"}) thì xóa đi.
    - Repository: bỏ / không dùng findByProductIdAndAccountId trả về 1 kết quả (sẽ lỗi khi có nhiều dòng).
    - Trang chi tiết sản phẩm: hiện danh sách ORDER BY CreatedAt DESC, mỗi đánh giá kèm ngày giờ (CreatedAt).
+
+   GHI CHÚ v15 - CODE PHẢI SỬA THEO (Java / JSP)
+   - Entity MomoWallet (WalletId, AccountId, Balance, CreatedAt, UpdatedAt) và
+     MomoTransaction (TransId, WalletId, OrderId, TransType, Amount, BalanceBefore, BalanceAfter,
+     TransCode, CreatedAt) + 2 repository tương ứng.
+   - Lần đầu khách vào trang MoMo: nếu chưa có ví thì INSERT ví mới (Balance mặc định 100000000 = 100 triệu).
+   - Thanh toán bằng MoMo (nên làm trong 1 @Transactional): kiểm tra Balance >= TotalAmount,
+     trừ Balance, ghi MomoTransactions (TransType = 'PAY', Amount là số ÂM), đặt Orders.PaymentMethod = 'MOMO'.
+   - Hủy đơn đã thanh toán MoMo: cộng Balance lại, ghi MomoTransactions (TransType = 'REFUND', Amount là số DƯƠNG).
+   - TransCode: mã giả, vd "MM" + thời gian + số ngẫu nhiên (ví dụ MM1733650000000123, tối đa 40 ký tự); cột UNIQUE nên nếu 2 giao dịch
+     cùng giây thì thêm hậu tố ngẫu nhiên để khỏi trùng.
+   - Form đặt hàng (checkout.jsp) thêm lựa chọn "Ví MoMo"; ProductService / OrderService chấp nhận PaymentMethod = MOMO.
+   - Luồng kho (v9) giữ nguyên: đơn MoMo vẫn chỉ trừ tồn kho khi PaymentStatus chuyển sang PAID.
    ===================================================== */

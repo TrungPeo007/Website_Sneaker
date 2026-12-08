@@ -1,0 +1,173 @@
+/* Trang thanh toán MoMo giả lập - static/assets/css/customer/momo.css
+   Palette: magenta #A50064 | hồng nhạt #FBE4F0 | mực tím #2D0A20 | viền #EAD3E0 | cảnh báo #B42318
+   Chữ: Nunito Sans (cùng font với trang thanh toán của shop) */
+
+:root {
+    --mm: #a50064;
+    --mm-soft: #fbe4f0;
+    --ink: #2d0a20;
+    --muted: #7a5a6c;
+    --line: #ead3e0;
+    --warn: #b42318;
+}
+
+* { box-sizing: border-box; }
+
+.mm-body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 16px;
+    font-family: "Nunito Sans", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--mm) repeating-linear-gradient(135deg, rgba(255, 255, 255, .06) 0 2px, transparent 2px 22px);
+}
+
+.mm-card {
+    width: 100%;
+    max-width: 480px;
+    padding: 28px 28px 24px;
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: 8px 8px 0 var(--ink);
+}
+
+/* Ghi chú môi trường thử nghiệm: câu thường, không phải nhãn */
+.mm-test {
+    margin: 0 0 22px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--mm);
+    background: var(--mm-soft);
+    border-left: 4px solid var(--mm);
+}
+
+.mm-head {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 20px;
+}
+.mm-logo {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    color: #fff;
+    background: var(--mm);
+    border-radius: 10px;
+}
+.mm-head h1 { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.25; }
+.mm-head p { margin: 3px 0 0; font-size: 13.5px; color: var(--muted); }
+
+/* Sản phẩm trong đơn: gọn, để phần tính tiền bên dưới là trọng tâm */
+.mm-lines {
+    list-style: none;
+    margin: 0 0 20px;
+    padding: 0;
+    border-top: 1px solid var(--line);
+}
+.mm-lines li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14.5px;
+}
+.mm-lines b { display: block; font-weight: 700; }
+.mm-lines small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+
+.mm-num {
+    flex: none;
+    text-align: right;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Phép tính số dư: một điểm nhấn duy nhất của trang */
+.mm-calc {
+    margin-bottom: 18px;
+    padding: 16px 16px 6px;
+    background: var(--mm-soft);
+    border-radius: 6px;
+}
+.mm-who { margin: 0 0 10px; font-size: 13.5px; color: var(--muted); }
+.mm-who b { color: var(--ink); }
+.mm-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+    font-size: 15px;
+}
+.mm-row.pay .mm-num { color: var(--mm); }
+.mm-row.after {
+    margin-top: 6px;
+    padding: 14px 0 12px;
+    border-top: 2px solid var(--ink);
+    font-size: 18px;
+    font-weight: 800;
+}
+.mm-row.after .mm-num { font-size: 22px; font-weight: 800; }
+.mm-row.after.short .mm-num { color: var(--warn); }
+
+.mm-alert {
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--warn);
+    background: #fdecea;
+    border-left: 4px solid var(--warn);
+}
+
+.mm-btn {
+    width: 100%;
+    padding: 15px 16px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 800;
+    color: #fff;
+    background: var(--mm);
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: transform .12s ease, background .12s ease;
+}
+.mm-btn:hover { background: #8c0054; }
+.mm-btn:active { transform: translateY(1px); }
+.mm-btn:disabled { background: #c9a9bb; cursor: not-allowed; }
+
+.mm-later {
+    display: block;
+    margin-top: 14px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.mm-later:hover { color: var(--ink); }
+
+.mm-btn:focus-visible,
+.mm-later:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+    .mm-body { padding: 16px 10px; }
+    .mm-card { padding: 22px 18px 20px; box-shadow: 5px 5px 0 var(--ink); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mm-btn { transition: none; }
+}

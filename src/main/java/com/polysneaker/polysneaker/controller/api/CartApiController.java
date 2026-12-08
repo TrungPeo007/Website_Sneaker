@@ -269,11 +269,6 @@ public class CartApiController {
 
             item.put("price", price);
 
-            item.put(
-                    "originalPrice",
-                    numberValue(it.get("OriginalPrice")).longValue()
-            );
-
             item.put("quantity", quantity);
 
             item.put("stock", it.get("StockQuantity"));
