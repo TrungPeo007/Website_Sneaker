@@ -1,4 +1,11 @@
-/* Trang Tổng Quan. Dùng biến màu và .card của admin.css. */
+/* Trang Tổng Quan (streetwear nhẹ). Dùng biến màu và .card của admin.css. */
+
+:root {
+    --db-ink: #1E1410;
+    --db-shadow: 3px 3px 0 rgba(30, 20, 16, .9);
+    --db-line: #F1E4CC;
+    --db-ease: cubic-bezier(.22, .8, .3, 1);
+}
 
 /* ===== Tiêu đề + công cụ ===== */
 .db-head {
@@ -7,7 +14,7 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 26px;
+    margin-bottom: 24px;
 }
 
 .db-tools {
@@ -17,17 +24,18 @@
     gap: 12px;
 }
 
+/* Chọn kỳ: nền trắng, viền mực, mục đang chọn màu cam */
 .db-seg {
     display: inline-flex;
-    padding: 4px;
+    padding: 3px;
     background: #fff;
-    border: 1px solid #F4E2BE;
-    border-radius: 14px;
+    border: 1.5px solid var(--db-ink);
+    border-radius: 10px;
 }
 
 .db-seg a {
-    padding: 8px 16px;
-    border-radius: 10px;
+    padding: 7px 14px;
+    border-radius: 7px;
     font-size: 13px;
     font-weight: 700;
     color: var(--muted);
@@ -35,32 +43,39 @@
 }
 
 .db-seg a:hover {
-    color: var(--head);
+    color: var(--db-ink);
+    background: #FFF4E3;
 }
 
 .db-seg a.on {
     background: var(--orange);
     color: #fff;
-    box-shadow: 0 4px 12px rgba(247, 148, 29, .35);
 }
 
 .db-btn {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 18px;
-    border-radius: 12px;
-    background: var(--side);
+    height: 38px;
+    padding: 0 16px;
+    border: 1.5px solid var(--db-ink);
+    border-radius: 10px;
+    background: var(--db-ink);
     color: #FFE9C7;
     font-size: 13px;
     font-weight: 700;
-    transition: transform .15s, box-shadow .15s, background .15s;
+    box-shadow: 3px 3px 0 var(--orange);
+    transition: transform .15s var(--db-ease), box-shadow .15s var(--db-ease);
 }
 
 .db-btn:hover {
-    background: #4D2F18;
-    transform: translateY(-1px);
-    box-shadow: 0 8px 18px rgba(59, 36, 18, .25);
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--orange);
+}
+
+.db-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--orange);
 }
 
 /* ===== Thẻ số liệu ===== */
@@ -72,16 +87,23 @@
 }
 
 .db-kpi {
-    padding: 20px 22px;
+    padding: 18px 20px;
+    transition: transform .2s var(--db-ease), box-shadow .2s var(--db-ease);
+}
+
+.db-kpi:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--db-ink);
 }
 
 .db-ico {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
-    margin-bottom: 14px;
-    border-radius: 14px;
+    width: 42px;
+    height: 42px;
+    margin-bottom: 12px;
+    border: 1.5px solid var(--db-ink);
+    border-radius: 10px;
 }
 
 .db-ico.c1 { background: #FFF1DC; color: #D97706; }
@@ -90,17 +112,19 @@
 .db-ico.c4 { background: #EFE7FF; color: #7C3AED; }
 
 .db-kpi-lbl {
-    font-size: 13px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .07em;
     color: var(--muted);
 }
 
 .db-kpi-num {
-    margin: 2px 0 6px;
+    margin: 4px 0 6px;
     font-size: 28px;
     font-weight: 800;
     line-height: 1.15;
-    letter-spacing: -.01em;
+    letter-spacing: -.02em;
     color: var(--head);
 }
 
@@ -124,8 +148,16 @@
 .db-g3 { grid-template-columns: repeat(3, 1fr); }
 .db-g2 { grid-template-columns: repeat(2, 1fr); }
 
+/* Làm card của dashboard mang kiểu viền mực + bóng cứng nhỏ */
+.db-card,
+.db-kpi {
+    border: 1.5px solid var(--db-ink);
+    border-radius: 12px;
+    box-shadow: var(--db-shadow);
+}
+
 .db-card {
-    padding: 22px;
+    padding: 20px;
     min-width: 0;
 }
 
@@ -133,16 +165,17 @@
     margin: 0;
     font-size: 16px;
     font-weight: 800;
+    letter-spacing: -.01em;
     color: var(--head);
 }
 
 .db-card h4 {
     margin: 0 0 12px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 800;
     color: var(--muted);
     text-transform: uppercase;
-    letter-spacing: .06em;
+    letter-spacing: .08em;
 }
 
 .db-card .hint {
@@ -155,17 +188,19 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 34px 0 16px;
+    margin: 32px 0 14px;
     font-size: 19px;
     font-weight: 800;
+    letter-spacing: -.01em;
     color: var(--head);
 }
 
 .db-sec::before {
     content: "";
-    width: 5px;
+    width: 6px;
     height: 20px;
-    border-radius: 3px;
+    border: 1.5px solid var(--db-ink);
+    border-radius: 2px;
     background: var(--orange);
 }
 
@@ -192,8 +227,8 @@
     position: absolute;
     inset: 0;
     place-items: center;
-    border: 2px dashed #F1DDB6;
-    border-radius: 16px;
+    border: 1.5px dashed #D9C4A0;
+    border-radius: 12px;
     font-size: 13px;
     font-weight: 600;
     color: var(--muted);
@@ -227,7 +262,8 @@
 .db-legend .dot {
     width: 10px;
     height: 10px;
-    border-radius: 50%;
+    border: 1.5px solid var(--db-ink);
+    border-radius: 3px;
 }
 
 .db-legend .lbl {
@@ -251,16 +287,16 @@
 
 .db-legend .bar {
     grid-column: 2 / -1;
-    height: 5px;
+    height: 6px;
+    border: 1px solid var(--db-ink);
     border-radius: 3px;
-    background: #F6EBD3;
+    background: #FBF3E2;
     overflow: hidden;
 }
 
 .db-legend .bar i {
     display: block;
     height: 100%;
-    border-radius: 3px;
 }
 
 /* ===== Bảng + xếp hạng ===== */
@@ -278,17 +314,26 @@
 .db-table th {
     padding: 10px 12px;
     text-align: left;
+    background: #FFF8EC;
     font-size: 11.5px;
     font-weight: 800;
-    letter-spacing: .06em;
+    letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--muted);
-    border-bottom: 1px solid #F4E2BE;
+    border-bottom: 1.5px solid var(--db-ink);
 }
 
 .db-table td {
     padding: 12px;
-    border-bottom: 1px solid #FBF0D6;
+    border-bottom: 1px solid var(--db-line);
+}
+
+.db-table tbody tr {
+    transition: background .15s;
+}
+
+.db-table tbody tr:hover {
+    background: #FFFAF3;
 }
 
 .db-table tr:last-child td {
@@ -313,16 +358,17 @@
     flex: none;
     width: 28px;
     height: 28px;
-    border-radius: 9px;
-    background: #F6EBD3;
+    border: 1.5px solid var(--db-ink);
+    border-radius: 8px;
+    background: #fff;
     font-size: 12.5px;
     font-weight: 800;
-    color: var(--brown);
+    color: var(--db-ink);
 }
 
 .db-rank.r1 { background: var(--orange); color: #fff; }
-.db-rank.r2 { background: #FFD9A0; color: var(--head); }
-.db-rank.r3 { background: #FBE6C2; color: var(--head); }
+.db-rank.r2 { background: #FFD9A0; }
+.db-rank.r3 { background: #FBE6C2; }
 
 /* ===== Khuyến mãi ===== */
 .db-banner {
@@ -332,15 +378,18 @@
     justify-content: space-between;
     gap: 12px 24px;
     margin-bottom: 18px;
-    padding: 22px 26px;
-    border-radius: 20px;
-    background: linear-gradient(120deg, #3B2412 0%, #6E3A12 100%);
-    box-shadow: 0 10px 28px rgba(59, 36, 18, .22);
+    padding: 20px 24px;
+    border: 1.5px solid var(--db-ink);
+    border-radius: 12px;
+    background: var(--db-ink);
+    box-shadow: 4px 4px 0 var(--orange);
 }
 
 .db-banner-lbl {
-    font-size: 13px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .08em;
     color: #E7C58F;
 }
 
@@ -348,6 +397,7 @@
     margin-top: 2px;
     font-size: 30px;
     font-weight: 800;
+    letter-spacing: -.02em;
     color: #FFB74D;
 }
 
@@ -371,10 +421,10 @@
 }
 
 .db-chip {
-    padding: 5px 12px;
-    border-radius: 99px;
-    background: var(--cream);
-    border: 1px solid var(--cream-border);
+    padding: 4px 11px;
+    border: 1.5px solid var(--db-ink);
+    border-radius: 6px;
+    background: #FFF8EC;
     font-size: 12px;
     color: var(--brown);
 }
@@ -412,9 +462,9 @@
 .db-top-info code {
     display: inline-block;
     padding: 1px 8px;
-    border-radius: 6px;
-    background: var(--cream);
-    border: 1px dashed #E8C98A;
+    border-radius: 4px;
+    background: #FFF8EC;
+    border: 1.5px dashed var(--db-ink);
     font-size: 12.5px;
     font-weight: 800;
     color: var(--amber);
@@ -453,5 +503,13 @@
 
     .db-kpi-num {
         font-size: 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
     }
 }
