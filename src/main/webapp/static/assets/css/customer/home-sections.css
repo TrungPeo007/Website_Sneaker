@@ -1,0 +1,177 @@
+/*
+    HAI MỤC TRANG CHỦ (Cách Bảo Quản Giày + Không Gian Sáng Tạo) - CSS
+    File: src/main/webapp/static/assets/css/customer/home-sections.css
+    Dùng cho: /WEB-INF/views/home/story-sections.jsp
+    Mọi class có tiền tố "hs-". Tiêu đề dùng lại .sec / .eyebrow / .sec-title của main.css.
+
+    Cách hoạt động:
+      - Khung ảnh dính (sticky) nên đứng yên trong màn hình khi danh sách bên cạnh cuộn qua.
+      - Ảnh bên trong trôi dần xuống theo vị trí cuộn (JS gán biến --p từ 0 đến 1).
+      - Bước nào đang ở giữa màn hình thì sáng lên (JS thêm class "on").
+*/
+.hs-sec {
+    --hs-ink: #1E1410;
+    --hs-muted: #6B6158;
+    --hs-line: #E6D8C6;
+    --hs-accent: #F7941D;
+    --hs-sticky-top: 132px;            /* = chiều cao header + khoảng thở */
+}
+
+.hs-sec + .hs-sec {
+    margin-top: clamp(72px, 9vw, 130px);      /* khoảng cách từ mục trên tới đường kẻ */
+    padding-top: clamp(72px, 9vw, 130px);     /* khoảng cách từ đường kẻ tới mục dưới */
+    border-top: 1px solid var(--hs-line);
+}
+
+.hs-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, .92fr);
+    gap: clamp(40px, 6vw, 96px);
+    align-items: start;
+}
+
+/* Mục thứ hai: ảnh sang bên trái cho đỡ đơn điệu */
+.hs-rev .hs-media { order: -1; }
+
+/* ---------- Cột chữ ---------- */
+.hs-body .sec-title { margin-top: 6px; }
+
+.hs-intro {
+    margin: 18px 0 44px;
+    max-width: 560px;
+    font-size: 16px;
+    line-height: 1.85;
+    color: var(--hs-muted);
+}
+
+.hs-steps {
+    display: grid;
+    gap: 34px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hs-step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    align-items: start;
+}
+
+/* Vạch cam chạy dọc bên trái bước đang đọc */
+.hs-step::before {
+    content: "";
+    position: absolute;
+    left: -18px;
+    top: 4px;
+    bottom: 4px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--hs-accent);
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform .45s cubic-bezier(.2, .8, .2, 1);
+}
+
+.hs-step.on::before { transform: scaleY(1); }
+
+.hs-num {
+    padding-top: 4px;
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #B8AEA3;
+    transition: color .3s;
+}
+
+.hs-step.on .hs-num { color: var(--hs-accent); }
+
+.hs-title {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--hs-ink);
+    transition: transform .4s cubic-bezier(.2, .8, .2, 1);
+}
+
+.hs-step.on .hs-title { transform: translateX(4px); }
+
+.hs-desc {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.75;
+    color: var(--hs-muted);
+}
+
+/* ---------- Khung ảnh: đứng yên khi cuộn ---------- */
+.hs-media {
+    --p: .5;                           /* tiến độ cuộn của mục này, JS cập nhật (0 đến 1) */
+    position: sticky;
+    top: var(--hs-sticky-top);
+    align-self: start;
+}
+
+.hs-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    max-height: calc(100vh - var(--hs-sticky-top) - 36px);
+    overflow: hidden;
+    border-radius: 18px;
+    background: linear-gradient(155deg, #F5E6D2, #E3B98C);
+}
+
+.hs-ph {
+    position: absolute;
+    inset: 0;
+    width: 26%;
+    height: 26%;
+    margin: auto;
+    color: rgba(122, 74, 42, .32);
+}
+
+/* Ảnh phóng nhẹ rồi trôi xuống dần theo lúc cuộn */
+.hs-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: translateY(calc((var(--p) - .5) * 56px)) scale(1.12);
+    will-change: transform;
+}
+
+/* Hiện ra lần đầu: màn che kéo lên (chỉ khi JS chạy được, tránh mất ảnh nếu JS lỗi) */
+.hs-sec.is-ready .hs-frame {
+    clip-path: inset(14% 0 0 0 round 18px);
+    opacity: 0;
+}
+
+.hs-sec.is-ready.seen .hs-frame {
+    clip-path: inset(0 0 0 0 round 18px);
+    opacity: 1;
+    transition: clip-path 1s cubic-bezier(.2, .8, .2, 1), opacity .6s ease;
+}
+
+/* ---------- Màn hình nhỏ: ảnh lên trên, hết dính ---------- */
+@media (max-width: 900px) {
+    .hs-wrap { grid-template-columns: 1fr; gap: 30px; }
+    .hs-media,
+    .hs-rev .hs-media { order: -1; position: static; }
+    .hs-frame { aspect-ratio: 4 / 3; max-height: none; border-radius: 14px; }
+    .hs-intro { margin-bottom: 30px; }
+    .hs-steps { gap: 26px; }
+    .hs-step::before { left: -12px; }
+    .hs-sec + .hs-sec { margin-top: 40px; padding-top: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hs-img { transform: scale(1.02); }
+    .hs-step::before,
+    .hs-title,
+    .hs-num { transition: none; }
+    .hs-sec.is-ready .hs-frame,
+    .hs-sec.is-ready.seen .hs-frame { clip-path: none; opacity: 1; transition: none; }
+}

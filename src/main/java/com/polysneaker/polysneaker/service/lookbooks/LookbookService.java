@@ -60,28 +60,26 @@ public class LookbookService {
     /** Các ảnh của bộ sưu tập kèm sản phẩm gắn vào (chỉ sản phẩm đang bán). */
     @Transactional(readOnly = true)
     public List<LookbookPhotoDto> photosOf(Integer lookbookId) {
-        return jdbc.query("""
-                SELECT i.LookbookItemId, i.ImageUrl, i.Caption,
-                       p.ProductId, p.ProductName, p.SalePrice, p.OriginalPrice, p.DiscountPercent
-                FROM LookbookItems i
-                LEFT JOIN Products p ON p.ProductId = i.ProductId AND p.IsActive = 1
-                WHERE i.LookbookId = ?
-                ORDER BY i.SortOrder, i.LookbookItemId
-                """, (rs, n) -> {
-            LookbookPhotoDto d = new LookbookPhotoDto();
-            d.setId(rs.getInt("LookbookItemId"));
-            d.setImageUrl(rs.getString("ImageUrl"));
-            d.setCaption(rs.getString("Caption"));
-            int pid = rs.getInt("ProductId");
-            if (!rs.wasNull()) {
-                d.setProductId(pid);
-                d.setProductName(rs.getString("ProductName"));
-                d.setSalePrice(rs.getBigDecimal("SalePrice"));
-                d.setOriginalPrice(rs.getBigDecimal("OriginalPrice"));
-                d.setDiscountPercent(rs.getInt("DiscountPercent"));
-            }
-            return d;
-        }, lookbookId);
+       return jdbc.query("""
+        SELECT i.LookbookItemId, i.ImageUrl, i.Caption,
+               p.ProductId, p.ProductName, p.SalePrice
+        FROM LookbookItems i
+        LEFT JOIN Products p ON p.ProductId = i.ProductId AND p.IsActive = 1
+        WHERE i.LookbookId = ?
+        ORDER BY i.SortOrder, i.LookbookItemId
+        """, (rs, n) -> {
+    LookbookPhotoDto d = new LookbookPhotoDto();
+    d.setId(rs.getInt("LookbookItemId"));
+    d.setImageUrl(rs.getString("ImageUrl"));
+    d.setCaption(rs.getString("Caption"));
+    int pid = rs.getInt("ProductId");
+    if (!rs.wasNull()) {
+        d.setProductId(pid);
+        d.setProductName(rs.getString("ProductName"));
+        d.setSalePrice(rs.getBigDecimal("SalePrice"));
+    }
+    return d;
+}, lookbookId);
     }
 
     /** Danh sách sản phẩm cho ô chọn "gắn sản phẩm" ở form admin. */

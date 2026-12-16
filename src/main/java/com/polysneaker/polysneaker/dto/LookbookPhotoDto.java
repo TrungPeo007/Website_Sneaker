@@ -14,7 +14,6 @@ public class LookbookPhotoDto {
     private Integer productId;
     private String productName;
     private BigDecimal salePrice;
-    private BigDecimal originalPrice;
     private Integer discountPercent;
 
     /** Ảnh có gắn sản phẩm đang bán hay không. */

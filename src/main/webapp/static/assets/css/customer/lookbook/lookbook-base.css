@@ -1,0 +1,92 @@
+/* =========================================================
+   LOOKBOOK - BASE (dùng chung cho trang danh sách + chi tiết)
+   Đặt tại: /static/assets/css/lookbook-base.css
+   ========================================================= */
+
+.lb {
+    --o: #F7941D;
+    --od: #E8830C;
+    --am: #D97706;
+    --ink: #2B1608;
+    --head: #5A2F0E;
+    --brown: #5C4430;
+    --muted: #9A8C7E;
+    --line: #EFE3CC;
+    --cream: #FFF8EC;
+    --cream-2: #FFF1DA;
+    --ease: cubic-bezier(.22, .8, .3, 1);
+    --cut: 56px;                       /* độ vát góc */
+    --lb-sticky: 80px;                 /* chiều cao header cố định của site, chỉnh nếu lệch */
+    color: var(--brown);
+}
+
+.lb *,
+.lb *::before,
+.lb *::after {
+    box-sizing: border-box;
+    border-radius: 0 !important;
+}
+
+.lb a { color: inherit; text-decoration: none; }
+
+.lb :focus-visible { outline: 3px solid var(--o); outline-offset: 4px; }
+
+/* Nhãn nhỏ phía trên tiêu đề */
+.lb-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2.2px;
+    text-transform: uppercase;
+    color: var(--am);
+}
+
+.lb-eyebrow::before {
+    content: "";
+    width: 32px;
+    height: 2px;
+    background: var(--o);
+}
+
+/* Tiêu đề lớn */
+.lb-title {
+    margin: 16px 0 0;
+    font-size: clamp(36px, 5.2vw, 68px);
+    line-height: 1.04;
+    font-weight: 800;
+    letter-spacing: -1.6px;
+    color: var(--ink);
+}
+
+/* Thẻ nhỏ (số lượng, điều hướng) */
+.lb-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    background: #fff;
+    border: 1px solid var(--line);
+    color: var(--head);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    transition: background .25s, color .25s, border-color .25s;
+}
+
+a.lb-tag:hover {
+    background: var(--o);
+    border-color: var(--o);
+    color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lb *,
+    .lb *::before,
+    .lb *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}

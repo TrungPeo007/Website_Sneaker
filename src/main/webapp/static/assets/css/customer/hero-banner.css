@@ -1,0 +1,617 @@
+/*
+    HERO SLIDESHOW POLYSNEAKER - CSS
+    File: src/main/webapp/static/assets/css/customer/hero-banner.css
+    Dùng cho: /WEB-INF/views/layouts/hero-banner.jsp
+    Mọi class đều có tiền tố "hbn" nên không đụng main.css.
+    Màu từng slide do JS gán từ data-* của thẻ <article> (--c1, --c2, --acc, --glow).
+
+    BỐ CỤC: nội dung hero canh thẳng hàng với header (cùng một khung rộng --wrap bên dưới).
+    Nếu logo / menu của header nằm lệch so với chữ hero thì chỉnh --wrap cho bằng bề rộng
+    khung của header (thường là max-width của .container trong main.css).
+*/
+
+/* Hero rộng 100vw (gồm cả thanh cuộn dọc) nên phải chặn tràn ngang, không thì hiện thanh trượt ở đáy */
+html { overflow-x: clip; }
+
+.hbn {
+    --ink: #0e0906;
+    --mute: rgba(255, 255, 255, .74);
+    --wrap: 1320px;                                            /* bề rộng khung nội dung */
+    --pad: max(28px, calc((100% - var(--wrap)) / 2));          /* lề trái / phải để canh khung */
+    --ticker-h: 38px;
+    --mx: 0;
+    --my: 0;
+    --wipe-a: #F7941D;
+
+    position: relative;
+    width: 100vw;
+    max-width: 100vw;
+    margin-left: calc(50% - 50vw);
+    height: clamp(600px, calc(100vh - 108px), 820px);
+    overflow: hidden;
+    background: var(--ink);
+    color: #fff;
+    touch-action: pan-y;
+    isolation: isolate;
+    outline: none;
+}
+
+.hbn *,
+.hbn *::before,
+.hbn *::after { box-sizing: border-box; }
+
+.hbn-title,
+.hbn-word,
+.hbn-num { font-family: "Bricolage Grotesque", "Nunito Sans", system-ui, sans-serif; }
+
+/* =========================================================
+   SLIDE
+   ========================================================= */
+.hbn-slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    padding: 48px var(--pad) calc(var(--ticker-h) + 112px);
+    visibility: hidden;
+    background:
+        radial-gradient(54% 74% at 74% 46%, var(--glow), transparent 70%),
+        linear-gradient(115deg, var(--c1) 0%, var(--c2) 100%);
+}
+
+.hbn-slide.on { visibility: visible; z-index: 1; }
+
+/* Phủ nhẹ phía bên trái để chữ luôn rõ, dù nền sáng hay có ảnh / video nền */
+.hbn-slide::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(0, 0, 0, .34) 0%, rgba(0, 0, 0, 0) 58%);
+}
+
+/* =========================================================
+   VÙNG GIÀY (dùng chung cho chữ khổng lồ, ánh sáng, giày)
+   ========================================================= */
+.hbn-zone {
+    position: absolute;
+    left: 46%;
+    right: var(--pad);
+    top: 36px;
+    bottom: calc(var(--ticker-h) + 96px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+/* ----- Chữ khổng lồ viền rỗng (mờ, chỉ để tạo chiều sâu) ----- */
+.l-word { z-index: 1; transform: translate3d(calc(var(--mx) * -22px), calc(var(--my) * -10px), 0); }
+
+.hbn-word {
+    display: block;
+    font-size: clamp(130px, 19vw, 320px);
+    font-weight: 800;
+    line-height: .8;
+    letter-spacing: -.04em;
+    color: rgba(255, 255, 255, .02);
+    -webkit-text-stroke: 1.5px rgba(255, 255, 255, .12);
+    white-space: nowrap;
+    user-select: none;
+    opacity: 0;
+    transform: translateX(8%) scale(1.04);
+}
+
+.hbn-slide.on .hbn-word {
+    opacity: 1;
+    transform: none;
+    transition: opacity 1.2s ease .55s, transform 1.6s cubic-bezier(.16, .84, .2, 1) .55s;
+}
+
+/* ----- Đốm sáng màu nhấn ----- */
+.l-blob { z-index: 1; transform: translate3d(calc(var(--mx) * 12px), calc(var(--my) * 6px), 0); }
+
+.hbn-blob {
+    width: min(460px, 36vw);
+    aspect-ratio: 1;
+    background: radial-gradient(circle at 32% 30%, var(--acc), transparent 68%);
+    border-radius: 42% 58% 55% 45% / 48% 42% 58% 52%;
+    filter: blur(16px);
+    opacity: 0;
+    transform: scale(.6);
+}
+
+.hbn-slide.on .hbn-blob {
+    opacity: .5;
+    transform: none;
+    transition: opacity 1.2s ease .5s, transform 1.4s cubic-bezier(.16, .84, .2, 1) .5s;
+    animation: hbn-morph 9s ease-in-out 2s infinite alternate;
+}
+
+@keyframes hbn-morph {
+    0%   { border-radius: 42% 58% 55% 45% / 48% 42% 58% 52%; rotate: 0deg; }
+    100% { border-radius: 58% 42% 40% 60% / 56% 60% 40% 44%; rotate: 40deg; }
+}
+
+/* ----- Giày ----- */
+.l-shoe { z-index: 2; transform: translate3d(calc(var(--mx) * 18px), calc(var(--my) * 10px), 0) rotate(calc(var(--mx) * 1.2deg)); }
+
+.hbn-shoe-in {
+    position: relative;
+    width: min(700px, 100%);
+    opacity: 0;
+    transform: translateX(20%) rotate(-12deg) scale(.84);
+}
+
+.hbn-slide.on .hbn-shoe-in {
+    opacity: 1;
+    transform: none;
+    transition: opacity .7s ease .75s, transform 1.5s cubic-bezier(.17, .9, .22, 1) .75s;
+}
+
+.hbn-shoe {
+    display: block;
+    width: 100%;
+    height: auto;
+    rotate: var(--rot, -6deg);
+    scale: var(--sx, 1) 1;
+    filter: drop-shadow(0 34px 34px rgba(0, 0, 0, .5));
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.hbn-slide.on .hbn-shoe { animation: hbn-float 5.2s ease-in-out 2.4s infinite; }
+
+@keyframes hbn-float {
+    0%, 100% { translate: 0 0; }
+    50%      { translate: 0 -12px; }
+}
+
+.hbn-ground {
+    position: absolute;
+    left: 14%;
+    right: 14%;
+    bottom: -7%;
+    height: 7%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, .6), transparent 70%);
+    filter: blur(6px);
+}
+
+.hbn-slide.on .hbn-ground { animation: hbn-ground 5.2s ease-in-out 2.4s infinite; }
+
+@keyframes hbn-ground {
+    0%, 100% { transform: scaleX(1);   opacity: 1; }
+    50%      { transform: scaleX(.86); opacity: .7; }
+}
+
+/* ----- Tem tròn xoay (nhỏ gọn, nằm trong khung, không tràn mép) ----- */
+.hbn-badge {
+    position: absolute;
+    z-index: 4;
+    right: var(--pad);
+    top: 44px;
+    width: 92px;
+    height: 92px;
+    opacity: 0;
+    scale: .3;
+    rotate: -90deg;
+}
+
+.hbn-slide.on .hbn-badge {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+    transition: opacity .5s ease 1.5s, scale .9s cubic-bezier(.3, 1.5, .5, 1) 1.5s, rotate 1s ease 1.5s;
+}
+
+.hbn-badge svg { width: 100%; height: 100%; overflow: visible; }
+.hbn-badge .ring { transform-origin: 60px 60px; animation: hbn-spin 18s linear infinite; }
+
+@keyframes hbn-spin { to { transform: rotate(360deg); } }
+
+.hbn-badge text {
+    font-family: "Bricolage Grotesque", "Nunito Sans", sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    fill: #fff;
+}
+
+.hbn-badge .disc { fill: var(--acc); }
+.hbn-badge .arr  { fill: none; stroke: #0e0906; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* =========================================================
+   CHỮ
+   ========================================================= */
+.hbn-text {
+    position: relative;
+    z-index: 5;
+    width: min(560px, 44%);
+}
+
+/* Nhãn nhỏ: một vạch ngắn + chữ, gọn hơn khung viền */
+.hbn-tag {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 22px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--acc);
+    opacity: 0;
+    transform: translateY(14px);
+}
+
+.hbn-tag::before {
+    content: "";
+    flex: none;
+    width: 32px;
+    height: 2px;
+    background: var(--acc);
+}
+
+.hbn-title {
+    margin: 0 0 22px;
+    font-size: clamp(36px, 4.2vw, 64px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -.03em;
+}
+
+/* Mỗi dòng nằm trong một "khe" che, chữ trượt từ dưới khe lên */
+.hbn-title .ln {
+    display: block;
+    overflow: hidden;
+    padding: .14em 0 .06em;
+    margin: -.14em 0 -.06em;
+}
+
+.hbn-title .ln > span {
+    display: block;
+    transform: translateY(112%) rotate(4deg);
+    transform-origin: left bottom;
+}
+
+.hbn-sub {
+    margin: 0 0 36px;
+    max-width: 440px;
+    font-size: 16px;
+    line-height: 1.75;
+    color: var(--mute);
+    opacity: 0;
+    transform: translateY(18px);
+}
+
+.hbn-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    opacity: 0;
+    transform: translateY(18px);
+}
+
+/* Chữ, đoạn mô tả, nút hiện lần lượt sau khi tấm màn đã đi qua */
+.hbn-slide.on .hbn-tag  { opacity: 1; transform: none; transition: opacity .6s ease .45s, transform .7s cubic-bezier(.2, .8, .2, 1) .45s; }
+.hbn-slide.on .hbn-title .ln > span { transform: none; transition: transform 1s cubic-bezier(.16, .84, .2, 1) var(--d, .55s); }
+.hbn-slide.on .hbn-sub  { opacity: 1; transform: none; transition: opacity .7s ease .95s, transform .8s cubic-bezier(.2, .8, .2, 1) .95s; }
+.hbn-slide.on .hbn-cta  { opacity: 1; transform: none; transition: opacity .7s ease 1.1s, transform .8s cubic-bezier(.2, .8, .2, 1) 1.1s; }
+
+/* Nút dạng viên thuốc */
+.hbn-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: auto;
+    height: 52px;
+    padding: 0 30px;
+    margin: 0;
+    border: 1px solid var(--acc);
+    border-radius: 999px;
+    background: var(--acc);
+    color: #0e0906;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 14.5px;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    overflow: hidden;
+    isolation: isolate;
+    transition: color .3s, border-color .3s;
+}
+
+/* Nền trắng quét từ trái sang khi rê chuột */
+.hbn-btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: #fff;
+    transform: translateX(-101%);
+    transition: transform .45s cubic-bezier(.7, 0, .2, 1);
+}
+
+.hbn-btn:hover::before { transform: none; }
+
+.hbn-btn.line {
+    background: transparent;
+    color: #fff;
+    border-color: rgba(255, 255, 255, .32);
+}
+
+.hbn-btn.line::before { background: var(--acc); }
+.hbn-btn.line:hover { color: #0e0906; border-color: var(--acc); }
+
+/* =========================================================
+   MÀN CHUYỂN SLIDE (2 tấm chéo quét ngang)
+   ========================================================= */
+.hbn-wipe {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%);
+}
+
+.hbn-wipe.a { background: var(--wipe-a); }
+.hbn-wipe.b { background: var(--ink); }
+.hbn.rev .hbn-wipe { transform: scaleX(-1); }
+
+.hbn-wipe.run { animation: hbn-wipe 1.05s cubic-bezier(.76, 0, .24, 1) both; }
+.hbn-wipe.b.run { animation-delay: .1s; }
+
+@keyframes hbn-wipe {
+    0%   { clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%); }
+    50%  { clip-path: polygon(-10% 0, 110% 0, 110% 100%, -50% 100%); }
+    100% { clip-path: polygon(-10% 0, -10% 0, -50% 100%, -50% 100%); }
+}
+
+/* =========================================================
+   ĐIỀU KHIỂN (một hàng gọn, canh theo khung nội dung)
+   ========================================================= */
+.hbn-ctrl {
+    position: absolute;
+    z-index: 9;
+    left: var(--pad);
+    right: var(--pad);
+    bottom: calc(var(--ticker-h) + 26px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    pointer-events: none;
+}
+
+.hbn-ctrl > * { pointer-events: auto; }
+
+/* Số slide cuộn như đồng hồ cơ */
+.hbn-count {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13px;
+    color: rgba(255, 255, 255, .55);
+}
+
+.hbn-num {
+    display: block;
+    height: 1em;
+    overflow: hidden;
+    font-size: 30px;
+    line-height: 1;
+    font-weight: 800;
+    color: #fff;
+}
+
+.hbn-num-col { display: block; transition: transform .9s cubic-bezier(.7, 0, .2, 1) .35s; }
+.hbn-num-col span { display: block; height: 1em; }
+
+.hbn-right { display: flex; align-items: center; gap: 32px; }
+
+.hbn-tabs { display: flex; gap: 18px; }
+
+.hbn-tab {
+    width: 128px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: rgba(255, 255, 255, .5);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: color .3s;
+}
+
+.hbn-tab span { display: block; margin-bottom: 10px; }
+.hbn-tab:hover,
+.hbn-tab.on { color: #fff; }
+
+.hbn-tab i {
+    display: block;
+    position: relative;
+    height: 2px;
+    background: rgba(255, 255, 255, .18);
+    overflow: hidden;
+}
+
+.hbn-tab i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--tabc, #fff);
+    transform: scaleX(0);
+    transform-origin: left;
+}
+
+.hbn-tab.on i::after { transform: scaleX(var(--p, 0)); }
+
+.hbn-arrows { display: flex; gap: 10px; }
+
+.hbn-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, .3);
+    border-radius: 50%;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    transition: background .25s, color .25s, border-color .25s;
+}
+
+.hbn-arrow svg { width: 18px; height: 18px; }
+.hbn-arrow:hover { background: #fff; color: #0e0906; border-color: #fff; }
+
+.hbn-arrow:focus-visible,
+.hbn-tab:focus-visible,
+.hbn-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* =========================================================
+   DẢI CHỮ CHẠY DƯỚI ĐÁY (mảnh, nhẹ, không tranh sự chú ý)
+   ========================================================= */
+.hbn-ticker {
+    position: absolute;
+    z-index: 9;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--ticker-h);
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    border-top: 1px solid rgba(255, 255, 255, .1);
+    background: rgba(8, 4, 2, .5);
+}
+
+.hbn-track {
+    display: flex;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    animation: hbn-marquee 38s linear infinite;
+}
+
+.hbn-track span {
+    padding: 0 20px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, .66);
+}
+
+.hbn-track span::after { content: "✦"; margin-left: 40px; font-size: 8px; vertical-align: 1px; color: var(--wipe-a); }
+
+@keyframes hbn-marquee { to { transform: translateX(-50%); } }
+
+/* =========================================================
+   HẠT NHIỄU PHIM (rất nhẹ, cho bề mặt bớt "phẳng")
+   ========================================================= */
+.hbn-grain {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    pointer-events: none;
+    opacity: .07;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* =========================================================
+   VIDEO / ẢNH ĐỘNG (admin chọn cho từng slide)
+   ========================================================= */
+/* Video làm nền: nằm dưới mọi thứ, mờ nhẹ để chữ vẫn đọc được */
+.hbn-bgvid {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: .5;
+    pointer-events: none;
+}
+
+/* Video đặt ở vị trí ảnh chính: có khung bo như mũi giày */
+.hbn-shoe.is-video {
+    width: 100%;
+    max-height: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: 22px 4px 22px 4px;
+    background: #000;
+    filter: none;
+    box-shadow: 0 30px 56px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .12);
+}
+
+/* =========================================================
+   TRƯỜNG HỢP ĐẶC BIỆT (do admin bật / tắt trong Admin > Banner)
+   ========================================================= */
+/* Không có chữ chạy: bỏ dải đáy, kéo mọi thứ xuống sát hơn */
+.hbn.no-tk { --ticker-h: 0px; }
+.hbn.no-tk .hbn-ticker { display: none; }
+
+/* Chỉ có 1 slide: không cần thanh điều khiển */
+.hbn.single .hbn-ctrl { display: none; }
+.hbn.single .hbn-slide { padding-bottom: calc(var(--ticker-h) + 56px); }
+.hbn.single .hbn-zone { bottom: calc(var(--ticker-h) + 40px); }
+
+/* =========================================================
+   MÀN HÌNH NHỎ
+   ========================================================= */
+@media (max-width: 900px) {
+    .hbn { --ticker-h: 36px; height: clamp(620px, calc(100vh - 84px), 780px); }
+
+    .hbn-slide {
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: flex-start;
+        padding: 0 22px calc(var(--ticker-h) + 88px);
+    }
+
+    .hbn-zone { left: 0; right: 0; top: 18px; bottom: auto; height: 36%; }
+    .hbn-shoe-in { width: min(420px, 82vw); }
+    .hbn-word { font-size: clamp(100px, 36vw, 200px); }
+
+    .hbn-badge { width: 74px; height: 74px; right: 16px; top: 14px; }
+    .hbn-badge text { font-size: 13px; }
+
+    .hbn-text { width: 100%; }
+    .hbn-tag { margin-bottom: 12px; font-size: 13px; }
+    .hbn-title { font-size: 34px; margin-bottom: 12px; }
+    .hbn-sub { font-size: 14px; margin-bottom: 20px; max-width: none; }
+    .hbn-btn { height: 46px; padding: 0 22px; font-size: 13.5px; }
+
+    .hbn-ctrl { left: 22px; right: 22px; bottom: calc(var(--ticker-h) + 22px); justify-content: center; }
+    .hbn-count, .hbn-arrows { display: none; }
+    .hbn-right { width: 100%; }
+    .hbn-tabs { width: 100%; gap: 8px; }
+    .hbn-tab { flex: 1; width: auto; }
+    .hbn-tab span { display: none; }
+
+    .hbn.single .hbn-slide { padding-bottom: calc(var(--ticker-h) + 40px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hbn-slide.on .hbn-shoe,
+    .hbn-slide.on .hbn-ground,
+    .hbn-slide.on .hbn-blob,
+    .hbn-badge .ring,
+    .hbn-track { animation: none; }
+
+    .hbn-slide.on .hbn-word,
+    .hbn-slide.on .hbn-blob,
+    .hbn-slide.on .hbn-shoe-in,
+    .hbn-slide.on .hbn-badge,
+    .hbn-slide.on .hbn-tag,
+    .hbn-slide.on .hbn-title .ln > span,
+    .hbn-slide.on .hbn-sub,
+    .hbn-slide.on .hbn-cta,
+    .hbn-num-col { transition-duration: .01s; transition-delay: 0s; }
+
+    .hbn-bgvid { opacity: .4; }
+}

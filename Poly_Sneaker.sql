@@ -1,5 +1,5 @@
 /* =====================================================================
-   POLY_SNEAKER - FULL DATABASE SCRIPT v15 (SQL Server 2016 SP1+)
+   POLY_SNEAKER - FULL DATABASE SCRIPT v16 (SQL Server 2016 SP1+)
    - Safe to re-run: tables are created only if missing, so existing
      accounts / products / orders / pages are NEVER dropped.
    - Seed data is idempotent (no duplicates when run again).
@@ -100,6 +100,13 @@
        - Xóa tài khoản thì ví bị xóa theo (ON DELETE CASCADE); đơn hàng thì KHÔNG cascade.
        - Code Java: xem ghi chú v15 cuối file.
 
+   v16: QUẢN LÝ BANNER TRANG CHỦ - chỉ THÊM, dữ liệu cũ giữ nguyên
+       - Thêm dbo.HeroSlides : các slide của slideshow đầu trang chủ (ảnh, chữ, nút, màu)
+       - Thêm dbo.HeroTickers: các dòng chữ chạy ở đáy banner
+       - Dữ liệu mẫu chỉ được thêm khi bảng còn trống (3 slide + 4 dòng chữ chạy),
+         nội dung giống y hệt slideshow đang chạy nên trang chủ không bị đổi giao diện.
+       - Xem mục 10i và 17.
+
    Default logins after running:
      admin       / admin123      (plain text on purpose, owner-only account)
      customer01  / customer123   (BCrypt hash)
@@ -133,6 +140,8 @@ IF OBJECT_ID('dbo.vw_BestSellingProducts', 'V') IS NOT NULL DROP VIEW dbo.vw_Bes
 IF OBJECT_ID('dbo.vw_ProductCards', 'V')        IS NOT NULL DROP VIEW dbo.vw_ProductCards;
 IF OBJECT_ID('dbo.sp_RefreshProductRating', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_RefreshProductRating;
 IF OBJECT_ID('dbo.sp_RegisterAccount', 'P')     IS NOT NULL DROP PROCEDURE dbo.sp_RegisterAccount;
+IF OBJECT_ID('dbo.HeroTickers', 'U')            IS NOT NULL DROP TABLE dbo.HeroTickers;
+IF OBJECT_ID('dbo.HeroSlides', 'U')             IS NOT NULL DROP TABLE dbo.HeroSlides;
 IF OBJECT_ID('dbo.MomoTransactions', 'U')       IS NOT NULL DROP TABLE dbo.MomoTransactions;
 IF OBJECT_ID('dbo.MomoWallets', 'U')            IS NOT NULL DROP TABLE dbo.MomoWallets;
 IF OBJECT_ID('dbo.Blogs', 'U')                  IS NOT NULL DROP TABLE dbo.Blogs;
@@ -1013,6 +1022,55 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_MomoTrans_Order' AND o
 GO
 
 /* =====================================================
+   10i. BANNER TRANG CHỦ (v16)
+   - HeroSlides  : các slide của slideshow đầu trang chủ (ảnh, chữ, nút, màu)
+   - HeroTickers : các dòng chữ chạy ở đáy banner
+   Dữ liệu mẫu chỉ được thêm khi bảng còn trống (xem mục 17).
+   ===================================================== */
+IF OBJECT_ID('dbo.HeroSlides', 'U') IS NULL
+CREATE TABLE dbo.HeroSlides (
+    SlideId     INT IDENTITY(1,1) PRIMARY KEY,
+    TabLabel    NVARCHAR(40)   NOT NULL,              -- tên hiện ở thanh chọn slide (vd: Chính hãng)
+    Tag         NVARCHAR(60)   NULL,                  -- nhãn nhỏ phía trên tiêu đề
+    Title1      NVARCHAR(80)   NOT NULL,              -- tiêu đề dòng 1
+    Title2      NVARCHAR(80)   NULL,                  -- tiêu đề dòng 2
+    Subtitle    NVARCHAR(300)  NULL,                  -- đoạn mô tả
+    Btn1Text    NVARCHAR(40)   NULL,
+    Btn1Url     NVARCHAR(300)  NULL,                  -- /shop, /lookbooks hoặc https://...
+    Btn2Text    NVARCHAR(40)   NULL,
+    Btn2Url     NVARCHAR(300)  NULL,
+    ImageUrl    NVARCHAR(500)  NOT NULL,              -- ảnh chính (giày đã tách nền)
+    BgImageUrl  NVARCHAR(500)  NULL,                  -- ảnh nền (không bắt buộc)
+    BigWord     NVARCHAR(12)   NULL,                  -- chữ khổng lồ viền rỗng phía sau giày
+    BadgeText   NVARCHAR(60)   NULL,                  -- chữ chạy quanh tem tròn (trống = không hiện tem)
+    ColorDark   VARCHAR(7)     NOT NULL CONSTRAINT DF_HeroSlides_C1  DEFAULT '#140A03',
+    ColorLight  VARCHAR(7)     NOT NULL CONSTRAINT DF_HeroSlides_C2  DEFAULT '#40200A',
+    ColorAccent VARCHAR(7)     NOT NULL CONSTRAINT DF_HeroSlides_Acc DEFAULT '#F7941D',
+    ImageRotate SMALLINT       NOT NULL CONSTRAINT DF_HeroSlides_Rot DEFAULT -7,
+    ImageFlip   BIT            NOT NULL CONSTRAINT DF_HeroSlides_Flip DEFAULT 0,
+    SortOrder   INT            NOT NULL DEFAULT 0,
+    IsActive    BIT            NOT NULL DEFAULT 1,
+    CreatedAt   DATETIME       NOT NULL DEFAULT GETDATE(),
+    UpdatedAt   DATETIME       NULL,
+
+    CONSTRAINT CK_HeroSlides_C1  CHECK (ColorDark   LIKE '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]'),
+    CONSTRAINT CK_HeroSlides_C2  CHECK (ColorLight  LIKE '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]'),
+    CONSTRAINT CK_HeroSlides_Acc CHECK (ColorAccent LIKE '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]'),
+    CONSTRAINT CK_HeroSlides_Rot CHECK (ImageRotate BETWEEN -45 AND 45)
+);
+GO
+
+IF OBJECT_ID('dbo.HeroTickers', 'U') IS NULL
+CREATE TABLE dbo.HeroTickers (
+    TickerId  INT IDENTITY(1,1) PRIMARY KEY,
+    Content   NVARCHAR(120) NOT NULL,
+    SortOrder INT           NOT NULL DEFAULT 0,
+    IsActive  BIT           NOT NULL DEFAULT 1,
+    CreatedAt DATETIME      NOT NULL DEFAULT GETDATE()
+);
+GO
+
+/* =====================================================
    11. INDEXES
    ===================================================== */
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Categories_ParentId' AND object_id = OBJECT_ID('dbo.Categories'))
@@ -1087,6 +1145,11 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Vouchers_Window' AND o
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Reviews_Product_Visible' AND object_id = OBJECT_ID('dbo.Reviews'))
     CREATE INDEX IX_Reviews_Product_Visible ON dbo.Reviews(ProductId, IsVisible, CreatedAt DESC) INCLUDE (Rating);
 -- v15 (IX_MomoTrans_Wallet / IX_MomoTrans_Order được tạo ngay sau bảng ở mục 10h)
+-- v16
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_HeroSlides_Order' AND object_id = OBJECT_ID('dbo.HeroSlides'))
+    CREATE INDEX IX_HeroSlides_Order ON dbo.HeroSlides(IsActive, SortOrder);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_HeroTickers_Order' AND object_id = OBJECT_ID('dbo.HeroTickers'))
+    CREATE INDEX IX_HeroTickers_Order ON dbo.HeroTickers(IsActive, SortOrder);
 GO
 
 /* =====================================================
@@ -1583,7 +1646,36 @@ WHERE Content LIKE N'Nội dung mẫu:%';
 GO
 
 /* =====================================================
-   17. VERIFICATION QUERIES
+   17. HERO BANNER SEED (v16, idempotent)
+   Chỉ thêm khi bảng còn trống. Nội dung giống y hệt slideshow đang chạy
+   nên trang chủ không bị đổi giao diện. Sau đó admin tự sửa trong trang quản trị.
+   ===================================================== */
+IF NOT EXISTS (SELECT 1 FROM dbo.HeroSlides)
+INSERT INTO dbo.HeroSlides
+    (TabLabel, Tag, Title1, Title2, Subtitle, Btn1Text, Btn1Url, Btn2Text, Btn2Url,
+     ImageUrl, BigWord, BadgeText, ColorDark, ColorLight, ColorAccent, ImageRotate, ImageFlip, SortOrder)
+VALUES
+(N'Bộ sưu tập mới', N'Bộ sưu tập mới về', N'Nâng niu', N'từng bước chân.',
+ N'Sneaker phong cách Nhật – Hàn: thoáng khí, êm ái và đủ gọn gàng để đi từ sáng đến tối.',
+ N'Khám phá bộ sưu tập', N'/shop', N'Xem LookBook', N'/lookbooks',
+ N'shoe-right.png', N'KICKS', N'Giảm 200.000đ cho thành viên mới', '#140A03', '#40200A', '#F7941D', -7, 0, 1),
+(N'Chính hãng', N'Chính hãng, có ủy quyền', N'Mua yên tâm,', N'đi vừa chân.',
+ N'100% ủy quyền, đổi trả trong 30 ngày và giao nhanh trong 2 giờ. Chưa vừa thì đổi size tận nhà.',
+ N'Chọn giày người lớn', N'/shop?audience=ADULT', NULL, NULL,
+ N'shoe-right.png', N'REAL', N'Đổi trả trong 30 ngày, đổi size tận nhà', '#04121C', '#0B3A5E', '#3FC1FF', 6, 1, 2),
+(N'Giày trẻ em', N'Dành cho bé', N'Bé chạy thoải mái,', N'chân không đau.',
+ N'Mũi giày rộng vừa đủ, đế mềm và nhẹ. Bé lớn nhanh quá thì cứ đổi size tận nhà trong 30 ngày.',
+ N'Xem giày trẻ em', N'/shop?audience=KIDS', NULL, NULL,
+ N'shoe-right.png', N'MINI', N'Mũi rộng, đế mềm cho bé chạy nhảy', '#1C0806', '#5A160C', '#FF6A3D', -14, 0, 3);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.HeroTickers)
+INSERT INTO dbo.HeroTickers (Content, SortOrder)
+VALUES (N'100% chính hãng', 1), (N'Đổi trả 30 ngày', 2), (N'Giao nhanh 2 giờ', 3), (N'Mã POLYKICKS200 giảm 200.000đ', 4);
+GO
+
+/* =====================================================
+   18. VERIFICATION QUERIES
    (the Password column is not selected on purpose)
    ===================================================== */
 SELECT 'Accounts' AS TableName, COUNT(*) AS TotalRows FROM dbo.Accounts
@@ -1612,7 +1704,9 @@ UNION ALL SELECT 'Vouchers',            COUNT(*) FROM dbo.Vouchers
 UNION ALL SELECT 'VoucherUsages',       COUNT(*) FROM dbo.VoucherUsages
 UNION ALL SELECT 'Blogs',               COUNT(*) FROM dbo.Blogs
 UNION ALL SELECT 'MomoWallets',         COUNT(*) FROM dbo.MomoWallets
-UNION ALL SELECT 'MomoTransactions',    COUNT(*) FROM dbo.MomoTransactions;
+UNION ALL SELECT 'MomoTransactions',    COUNT(*) FROM dbo.MomoTransactions
+UNION ALL SELECT 'HeroSlides',          COUNT(*) FROM dbo.HeroSlides
+UNION ALL SELECT 'HeroTickers',         COUNT(*) FROM dbo.HeroTickers;
 
 SELECT * FROM dbo.vw_ProductCards;
 SELECT TOP 5 * FROM dbo.vw_BestSellingProducts ORDER BY TotalSold DESC;
@@ -1629,6 +1723,8 @@ SELECT TOP 50 * FROM dbo.MomoTransactions ORDER BY CreatedAt DESC;
 SELECT BlogId, Title, Slug, IsPublished, CreatedAt FROM dbo.Blogs ORDER BY CreatedAt DESC;
 SELECT AccountId, Username, Email, Role, BranchId, ManagerId, IsActive, CreatedAt FROM dbo.Accounts ORDER BY AccountId;
 SELECT PageId, Slug, Title, FooterGroup, SortOrder, IsActive FROM dbo.SitePages ORDER BY FooterGroup DESC, SortOrder;
+SELECT * FROM dbo.HeroSlides ORDER BY SortOrder;
+SELECT * FROM dbo.HeroTickers ORDER BY SortOrder;
 GO
 
 /* =====================================================
@@ -1671,4 +1767,14 @@ GO
      cùng giây thì thêm hậu tố ngẫu nhiên để khỏi trùng.
    - Form đặt hàng (checkout.jsp) thêm lựa chọn "Ví MoMo"; ProductService / OrderService chấp nhận PaymentMethod = MOMO.
    - Luồng kho (v9) giữ nguyên: đơn MoMo vẫn chỉ trừ tồn kho khi PaymentStatus chuyển sang PAID.
+
+   GHI CHÚ v16 - CODE PHẢI SỬA THEO (Java / JSP)
+   - Entity HeroSlide (slideId, tabLabel, tag, title1, title2, subtitle, btn1Text, btn1Url, btn2Text, btn2Url,
+     imageUrl, bgImageUrl, bigWord, badgeText, colorDark, colorLight, colorAccent, imageRotate, imageFlip,
+     sortOrder, isActive, createdAt, updatedAt) và HeroTicker (tickerId, content, sortOrder, isActive, createdAt)
+     + 2 repository tương ứng.
+   - Trang chủ: đọc slide bằng WHERE IsActive = 1 ORDER BY SortOrder, dòng chữ chạy cũng vậy
+     (thay cho nội dung đang viết cứng trong home.jsp). Nếu 2 bảng rỗng thì nên có bản dự phòng để banner không trống.
+   - Trang admin "Banner": thêm / sửa / xóa / bật tắt / đổi thứ tự slide và dòng chữ chạy.
+     Màu nhập dạng #RRGGBB (DB có CHECK), góc xoay ImageRotate trong khoảng -45..45.
    ===================================================== */

@@ -42,7 +42,7 @@ public class AuthController {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     // Tên view = đường dẫn tính từ /WEB-INF/views/, bỏ đuôi .jsp
-    private static final String VIEW_LOGIN = "login/login";
+    private static final String VIEW_LOGIN = "login/login";    
     private static final String VIEW_REGISTER = "register/register";
     private static final String VIEW_REGISTER_VERIFY = "register/register-verify";
     private static final String VIEW_REGISTER_SUCCESS = "register/register-success";

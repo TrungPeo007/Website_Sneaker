@@ -1,95 +1,39 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
-<%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
 <c:set var="pageTitle" value="Trang chủ" scope="request"/>
 <c:set var="activeMenu" value="home" scope="request"/>
 <jsp:include page="/WEB-INF/views/layouts/header.jsp"/>
 <link rel="stylesheet" href="${ctx}/static/assets/css/customer/product-badge.css">
-    <!-- ===== 1. HERO XOAY GIÀY THEO CUỘN (file riêng: /WEB-INF/views/layouts/hero-banner.jsp) ===== -->
-    <jsp:include page="/WEB-INF/views/layouts/hero-banner.jsp"/>
+<link rel="stylesheet" href="${ctx}/static/assets/css/customer/home/lookbook.css">
 
-    <!-- ===== 2a. GIÀY NGƯỜI LỚN (slideshow, dùng chung /WEB-INF/views/layouts/product-slider.jsp) ===== -->
+    <!-- ===== 1. HERO (file: /WEB-INF/views/home/hero-banner.jsp) ===== -->
+    <jsp:include page="/WEB-INF/views/home/hero-banner.jsp"/>
+
+    <!-- ===== 2a. GIÀY NGƯỜI LỚN (slider dùng chung: /WEB-INF/views/home/product-slider.jsp) ===== -->
     <c:set var="sliderId" value="flash" scope="request"/>
     <c:set var="sliderEyebrow" value="Hàng mới về" scope="request"/>
     <c:set var="sliderTitle" value="Giày Người Lớn" scope="request"/>
     <c:set var="sliderLink" value="${ctx}/shop?audience=ADULT" scope="request"/>
     <c:set var="sliderItems" value="${adultProducts}" scope="request"/>
-    <jsp:include page="/WEB-INF/views/layouts/product-slider.jsp"/>
+    <jsp:include page="/WEB-INF/views/home/product-slider.jsp"/>
 
+    <!-- ===== 3. LOOKBOOK (file: /WEB-INF/views/home/lookbook-section.jsp) ===== -->
+    <jsp:include page="/WEB-INF/views/home/lookbook-section.jsp"/>
 
-    <!-- ===== 3. LOOKBOOK (lấy từ database, dạng giới thiệu nhẹ để kéo người xem bấm vào) ===== -->
-    <c:if test="${not empty lookbooks}">
-    <section class="sec" id="lookbook">
-        <div class="sec-head">
-            <div>
-                <div class="eyebrow">Phong cách thường nhật</div>
-                <h2 class="sec-title">LookBook: Sắc Màu Phố Á Đông</h2>
-            </div>
-            <a href="${ctx}/lookbooks" class="pill-link">Khám Phá Tất Cả LookBook <svg width="14" height="14"><use href="#ic-arrow"/></svg></a>
-        </div>
-
-        <div class="lb-grid">
-            <c:forEach var="l" items="${lookbooks}" varStatus="st">
-
-                <%-- Đường dẫn ảnh bìa: http... dùng nguyên; bắt đầu bằng / thì thêm ctx; còn lại coi là tên file --%>
-                <c:set var="lsrc" value=""/>
-                <c:if test="${not empty l.coverImageUrl}">
-                    <c:choose>
-                        <c:when test="${fn:startsWith(l.coverImageUrl, 'http')}">
-                            <c:set var="lsrc" value="${l.coverImageUrl}"/>
-                        </c:when>
-                        <c:when test="${fn:startsWith(l.coverImageUrl, '/')}">
-                            <c:set var="lsrc" value="${ctx}${l.coverImageUrl}"/>
-                        </c:when>
-                        <c:otherwise>
-                            <c:set var="lsrc" value="${ctx}/static/assets/images/${l.coverImageUrl}"/>
-                        </c:otherwise>
-                    </c:choose>
-                </c:if>
-
-                <%-- Nền dự phòng (hiện khi chưa có ảnh bìa) --%>
-                <c:choose>
-                    <c:when test="${st.index % 3 == 0}"><c:set var="lg" value="linear-gradient(160deg, #D9A173, #7A4A2A)"/></c:when>
-                    <c:when test="${st.index % 3 == 1}"><c:set var="lg" value="linear-gradient(160deg, #EBA77E, #4A3030)"/></c:when>
-                    <c:otherwise><c:set var="lg" value="linear-gradient(160deg, #DDA85E, #2E1B10)"/></c:otherwise>
-                </c:choose>
-
-                <a href="${ctx}/lookbooks/${l.id}#lbdProducts" class="lb-card" style="--g: ${lg};"
-                   aria-label="Xem bộ sưu tập <c:out value='${l.title}'/>">
-                    <c:if test="${not empty lsrc}">
-                        <img src="<c:out value='${lsrc}'/>" alt="<c:out value='${l.title}'/>"
-                             loading="lazy" onerror="this.style.display='none'">
-                    </c:if>
-                    <div class="lb-info">
-                        <span class="lb-tag">
-                            <c:choose>
-                                <c:when test="${l.photoCount gt 0}">${l.photoCount} ảnh phối đồ</c:when>
-                                <c:otherwise>Bộ sưu tập mới</c:otherwise>
-                            </c:choose>
-                        </span>
-                        <h3><c:out value="${l.title}"/></h3>
-                        <c:if test="${not empty l.description}">
-                            <p class="lb-teaser"><c:out value="${l.description}"/></p>
-                        </c:if>
-                        <span class="lb-go">Khám phá bộ sưu tập <svg width="14" height="14"><use href="#ic-arrow"/></svg></span>
-                    </div>
-                </a>
-            </c:forEach>
-        </div>
-    </section>
-    </c:if>
-
-     <!-- ===== 2b. GIÀY TRẺ EM (slideshow riêng) ===== -->
+    <!-- ===== 2b. GIÀY TRẺ EM ===== -->
     <c:set var="sliderId" value="kids" scope="request"/>
     <c:set var="sliderEyebrow" value="Dành cho bé" scope="request"/>
     <c:set var="sliderTitle" value="Giày Trẻ Em" scope="request"/>
     <c:set var="sliderLink" value="${ctx}/shop?audience=KIDS" scope="request"/>
     <c:set var="sliderItems" value="${kidsProducts}" scope="request"/>
-    <jsp:include page="/WEB-INF/views/layouts/product-slider.jsp"/>
-    
-    <!-- ===== 3b. NGÀY GIỜ (nằm dưới LookBook) ===== -->
+    <jsp:include page="/WEB-INF/views/home/product-slider.jsp"/>
+
+    <!-- ===== 2c. CÁCH BẢO QUẢN GIÀY + KHÔNG GIAN SÁNG TẠO (file: /WEB-INF/views/home/story-sections.jsp) ===== -->
+    <jsp:include page="/WEB-INF/views/home/story-sections.jsp"/>
+
+    <!-- ===== 3b. NGÀY GIỜ ===== -->
     <section class="sec" id="now">
         <div class="flash-bar">
             <%-- Trái: lịch nhỏ + thứ, ngày (JS điền vào; chữ trong HTML là dự phòng khi chưa có JS) --%>
@@ -119,7 +63,7 @@
         </div>
     </section>
 
-    <!-- ===== 4. BLOG (lấy từ database: model "latestBlogs") ===== -->
+    <!-- ===== 4. BLOG (model "latestBlogs") ===== -->
     <c:if test="${not empty latestBlogs}">
     <section class="sec" id="blog">
         <div class="sec-head">
@@ -317,6 +261,7 @@
 </script>
 
 <script src="${ctx}/static/assets/js/product-slider.js"></script>
+<script src="${ctx}/static/assets/js/home/lookbook.js"></script>
 <script src="${ctx}/static/assets/js/product-card.js"></script>
 
 <jsp:include page="/WEB-INF/views/layouts/footer.jsp"/>

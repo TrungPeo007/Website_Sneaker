@@ -1,0 +1,484 @@
+/* =====================================================================
+   LOOKBOOK trang chủ: lật trang ảnh + mô tả đi theo, có nút Prev / Next
+   File: src/main/webapp/static/assets/css/customer/lookbook.css
+   Dùng cho: /WEB-INF/views/home/lookbook-section.jsp
+   Tiêu đề dùng lại .sec / .eyebrow / .sec-title / .pill-link của main.css
+   ===================================================================== */
+.lbf {
+    --lbf-flip: 1.15s;
+    /* thời gian lật 1 trang */
+    --lbf-ease: cubic-bezier(.7, 0, .2, 1);
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    gap: clamp(36px, 6vw, 96px);
+    align-items: center;
+}
+
+/* ---------- Trái: chồng trang ảnh ---------- */
+.lbf-stage {
+    position: relative;
+    height: clamp(440px, 44vw, 560px);
+    perspective: 2200px;
+}
+
+.lbf-page {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    z-index: var(--z);
+    border-radius: 0;
+    background: var(--g);
+    box-shadow: 0 30px 60px rgba(110, 58, 18, .24);
+    transform-origin: left center;
+    /* bản lề ở mép trái */
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transition: transform var(--lbf-flip) var(--lbf-ease), filter var(--lbf-flip) var(--lbf-ease);
+}
+
+.lbf-page.is-active {
+    transform: none;
+    pointer-events: auto;
+}
+
+.lbf-page.is-next {
+    transform: scale(.95);
+    filter: brightness(.7);
+    pointer-events: none;
+}
+
+.lbf-page.is-flipped {
+    transform: rotateY(-180deg);
+    pointer-events: none;
+}
+
+/* Lớp tối phủ lên trang đang lật, đậm dần như bóng đổ của trang giấy */
+.lbf-page::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: linear-gradient(90deg, rgba(30, 14, 4, .75), rgba(30, 14, 4, .1));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--lbf-flip) var(--lbf-ease);
+}
+
+.lbf-page.is-flipped::before {
+    opacity: 1;
+}
+
+.lbf-page::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(to top, rgba(45, 22, 6, .7) 0%, rgba(45, 22, 6, 0) 50%);
+    pointer-events: none;
+}
+
+.lbf-page img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.14);
+    transition: transform 1.8s cubic-bezier(.2, .8, .2, 1);
+}
+
+.lbf-page.is-active img {
+    transform: scale(1);
+}
+
+.lbf-page:focus-visible {
+    outline: 3px solid var(--orange);
+    outline-offset: 3px;
+}
+
+/* Số thứ tự khổng lồ: điểm nhấn, và để trang vẫn đẹp khi chưa có ảnh bìa */
+.lbf-ghost {
+    position: absolute;
+    z-index: 2;
+    right: 24px;
+    bottom: -14px;
+    font-size: clamp(130px, 17vw, 230px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -8px;
+    color: rgba(255, 255, 255, .22);
+    text-shadow: 14px 14px 0 rgba(255, 255, 255, .08), 28px 28px 0 rgba(255, 255, 255, .04);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+.lbf-badge {
+    position: absolute;
+    z-index: 2;
+    top: 22px;
+    left: 22px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: #FFF1CC;
+    color: #8A4B08;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+}
+
+/* ---------- Phải: mô tả ---------- */
+.lbf-side {
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+    min-width: 0;
+}
+
+/* Mọi mô tả chồng trong cùng 1 ô lưới nên khung cao bằng bài dài nhất, không giật layout */
+.lbf-panels {
+    display: grid;
+}
+
+.lbf-panel {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    transition: visibility 0s .8s;
+}
+
+.lbf-panel.is-active {
+    visibility: visible;
+    transition-delay: 0s;
+}
+
+.lbf-panel>* {
+    display: block;
+    opacity: 0;
+    transform: translateY(26px);
+    transition: opacity .45s ease, transform .6s cubic-bezier(.2, .8, .2, 1);
+}
+
+/* chữ của trang đã lật đi thì bay lên, trang chưa tới thì chờ ở dưới */
+.lbf-panel.is-before>* {
+    transform: translateY(-26px);
+}
+
+.lbf-panel.is-active>* {
+    opacity: 1;
+    transform: none;
+    transition-delay: calc(.35s + var(--i, 0) * .09s);
+}
+
+.lbf-panel> :nth-child(1) {
+    --i: 0;
+}
+
+.lbf-panel> :nth-child(2) {
+    --i: 1;
+}
+
+.lbf-panel> :nth-child(3) {
+    --i: 2;
+}
+
+.lbf-panel> :nth-child(4) {
+    --i: 3;
+}
+
+.lbf-panel> :nth-child(5) {
+    --i: 4;
+}
+
+.lbf-no {
+    font-size: clamp(64px, 8vw, 110px);
+    font-weight: 800;
+    line-height: .9;
+    letter-spacing: -4px;
+    color: transparent;
+    -webkit-text-stroke: 1.5px #E7CFA6;
+    font-variant-numeric: tabular-nums;
+}
+
+.lbf-meta {
+    margin-top: 18px;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: .9px;
+    text-transform: uppercase;
+    color: var(--amber);
+}
+
+.lbf-title {
+    margin: 8px 0 0;
+    font-size: clamp(30px, 3.6vw, 52px);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -.8px;
+    color: var(--head);
+}
+
+.lbf-teaser {
+    margin: 16px 0 0;
+    max-width: 460px;
+    font-size: 15.5px;
+    line-height: 1.75;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.lbf-go {
+    justify-self: start;
+    width: fit-content;
+    margin-top: 24px;
+    padding-bottom: 3px;
+    border-bottom: 2px solid var(--orange);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--head);
+}
+
+.lbf-go svg {
+    display: inline-block;
+    vertical-align: -2px;
+    margin-left: 8px;
+    transition: transform .3s;
+}
+
+.lbf-go:hover {
+    color: var(--orange);
+}
+
+.lbf-go:hover svg {
+    transform: translateX(5px);
+}
+
+/* ---------- Nút điều khiển ---------- */
+.lbf-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+
+.lbf-btns {
+    display: flex;
+    gap: 12px;
+}
+
+.lbf-btn {
+    width: 58px;
+    height: 58px;
+    border: 1.5px solid #E7CFA6;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--head);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background .25s, color .25s, border-color .25s, transform .3s cubic-bezier(.2, .8, .2, 1);
+}
+
+.lbf-btn:hover {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: #fff;
+}
+
+.lbf-prev:hover {
+    transform: translateX(-3px);
+}
+
+.lbf-next:hover {
+    transform: translateX(3px);
+}
+
+.lbf-btn:active {
+    transform: scale(.92);
+}
+
+.lbf-btn:focus-visible {
+    outline: 3px solid var(--orange);
+    outline-offset: 3px;
+}
+
+.lbf-next {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: #fff;
+}
+
+.lbf-next:hover {
+    background: var(--orange-dark);
+    border-color: var(--orange-dark);
+}
+
+/* Dải gạch: mỗi gạch là 1 bộ sưu tập, bấm để nhảy tới */
+.lbf-prog {
+    display: flex;
+    flex: 1;
+    gap: 6px;
+    min-width: 0;
+    max-width: 240px;
+}
+
+.lbf-seg {
+    position: relative;
+    flex: 1;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.lbf-seg::before,
+.lbf-seg::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 8px;
+    height: 3px;
+    border-radius: 3px;
+}
+
+.lbf-seg::before {
+    background: #EBD9BC;
+}
+
+.lbf-seg::after {
+    background: var(--orange);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .6s cubic-bezier(.2, .8, .2, 1);
+}
+
+.lbf-seg.is-done::after,
+.lbf-seg.is-on::after {
+    transform: scaleX(1);
+}
+
+.lbf-count {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.lbf-count b {
+    color: var(--head);
+    font-weight: 800;
+}
+
+/* ---------- Màn hình nhỏ: ảnh lên trên, mô tả bên dưới ---------- */
+@media (max-width: 900px) {
+    .lbf {
+        grid-template-columns: 1fr;
+        gap: 30px;
+    }
+
+    .lbf-stage {
+        height: 360px;
+    }
+
+    .lbf-side {
+        gap: 28px;
+    }
+
+    .lbf-no {
+        font-size: 64px;
+    }
+
+    .lbf-btn {
+        width: 52px;
+        height: 52px;
+    }
+}
+
+/* ---------- Hiệu ứng ghost ---------- */
+/* số khổng lồ hiện ra như bóng ma rồi lơ lửng */
+.lbf-page.is-active .lbf-ghost {
+    animation: lbf-ghost-in 1.2s .5s cubic-bezier(.2, .8, .2, 1) both,
+        lbf-ghost-float 6s 1.7s ease-in-out infinite;
+}
+
+@keyframes lbf-ghost-in {
+    from {
+        opacity: 0;
+        transform: translateX(40px);
+        filter: blur(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+        filter: blur(0);
+    }
+}
+
+@keyframes lbf-ghost-float {
+
+    0%,
+    100% {
+        transform: translateY(0);
+        opacity: 1;
+    }
+
+    50% {
+        transform: translateY(-14px);
+        opacity: .6;
+    }
+}
+
+/* bóng ma của trang đang lật (JS tạo ra rồi tự xóa) */
+.lbf-echo {
+    box-shadow: none;
+    opacity: .45;
+    filter: brightness(1.5) saturate(.4);
+    transition: transform var(--lbf-flip) var(--lbf-ease) var(--ed, 0s),
+        opacity var(--lbf-flip) ease var(--ed, 0s);
+}
+
+.lbf-echo.is-go {
+    opacity: 0;
+}
+
+.lbf-echo img {
+    transition: none;
+    transform: none;
+}
+
+.lbf-echo .lbf-ghost {
+    animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .lbf-page,
+    .lbf-page::before,
+    .lbf-page img,
+    .lbf-panel,
+    .lbf-panel>*,
+    .lbf-seg::after {
+        transition: none;
+    }
+
+    .lbf-panel.is-active>* {
+        transition-delay: 0s;
+    }
+
+    .lbf-page.is-active .lbf-ghost {
+        animation: none;
+    }
+
+    .lbf-echo {
+        display: none;
+    }
+}
