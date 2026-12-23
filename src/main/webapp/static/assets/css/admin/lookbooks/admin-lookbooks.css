@@ -1,6 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap");
 
-/* ===== CSS riêng của trang quản lý bộ sưu tập (lookbooks.jsp + lookbook-form.jsp) ===== */
+/* ===== CSS riêng của trang quản lý bộ sưu tập (lookbooks.jsp + lookbook-form.jsp) =====
+   Dropdown tự thiết kế đi kèm file custom-select.js (phần ".cs-..." ở cuối mục Form). */
 
 :root {
     --ease: cubic-bezier(.22, .8, .3, 1);
@@ -18,6 +19,12 @@
     --red: #C0392B;
     --tag-on: #17803D;
     --tag-off: #8C7F70;
+    --tag-warn: #D97706;
+
+    /* Ô nhập liệu */
+    --field-bg: #FFFAF0;
+    --field-line: #E8D8BC;
+    --field-line-hover: #CDB38A;
 }
 
 body,
@@ -175,19 +182,24 @@ tbody tr:hover {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 7px 16px 7px 22px;
+    height: 30px;
+    box-sizing: border-box;
+    padding: 0 16px 0 22px;
     font-size: 12.5px;
     font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
     color: #fff;
     clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
 }
 
 .status::before {
     content: "";
+    flex: none;
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #fff;
+    background: currentColor; /* chấm theo màu chữ, nền nào cũng thấy */
 }
 
 .status.on {
@@ -200,29 +212,68 @@ tbody tr:hover {
     color: #fff;
 }
 
+.status.warn {
+    background: var(--tag-warn);
+    color: #fff;
+}
+
+/* Cột trạng thái: thẻ + dòng giờ xếp thẳng hàng, không xuống dòng lung tung */
+tbody td:nth-child(6) {
+    white-space: nowrap;
+}
+
+/* Dòng giờ ("Hiện từ...", "Ẩn lúc...") và dòng ngày phát hành dưới tên */
+.lbk-when {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--muted);
+}
+
+/* Dòng giờ trong cột trạng thái thẳng hàng với chấm tròn của thẻ */
+tbody td:nth-child(6) .lbk-when {
+    margin-top: 6px;
+    padding-left: 22px;
+}
+
+/* ----- Nút Sửa / Xóa ----- */
 .actions {
     display: flex;
+    flex-wrap: nowrap;
     gap: 8px;
     align-items: center;
 }
 
+.actions form {
+    margin: 0;
+}
+
 .btn-edit,
 .btn-del {
+    box-sizing: border-box;
     height: 36px;
+    min-width: 64px;
+    margin: 0;
     padding: 0 16px;
+    border-width: 2px;
+    border-style: solid;
     border-radius: 6px;
+    font-family: var(--font-body);
     font-size: 13.5px;
     font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    white-space: nowrap;
+    justify-content: center;
     transition: background .15s, color .15s, transform .15s var(--ease), box-shadow .15s var(--ease);
 }
 
 /* Sửa: nền trắng, viền đen */
 .btn-edit {
-    border: 2px solid var(--ink);
+    border-color: var(--ink);
     background: #fff;
     color: var(--ink);
 }
@@ -235,7 +286,7 @@ tbody tr:hover {
 
 /* Xóa: nền trắng, viền đỏ, chữ đỏ */
 .btn-del {
-    border: 1.5px solid var(--red);
+    border-color: var(--red);
     background: #fff;
     color: var(--red);
 }
@@ -253,8 +304,9 @@ tbody tr:hover {
     box-shadow: none;
 }
 
-.actions form {
-    margin: 0;
+/* Cột thao tác không bị bẻ dòng */
+tbody td:last-child {
+    white-space: nowrap;
 }
 
 .empty {
@@ -271,14 +323,19 @@ tbody tr:hover {
     line-height: 1.6;
 }
 
-/* ----- Form ----- */
+/* =====================================================================
+   FORM
+   Ô nhập nằm yên, nhạt; chạm vào mới "nổi" lên: viền đen + bóng cam cứng
+   (cùng ngôn ngữ với các nút). Dropdown là điểm nhấn duy nhất của trang.
+   ===================================================================== */
 .lb-form {
     max-width: 900px;
-    padding: 28px;
+    padding: 32px;
+    overflow: visible; /* để bảng chọn của dropdown không bị cắt ở mép thẻ */
 }
 
 .field {
-    margin-bottom: 20px;
+    margin-bottom: 22px;
 }
 
 .field-row {
@@ -289,10 +346,17 @@ tbody tr:hover {
 
 label.f {
     display: block;
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 700;
     color: var(--brown);
-    margin-bottom: 6px;
+    margin-bottom: 8px;
+    transition: color .15s;
+}
+
+/* Nhãn đổi màu theo ô đang nhập, giúp biết mình đang ở đâu */
+.field:focus-within > label.f,
+.field:focus-within label.f {
+    color: var(--btn-main-dark);
 }
 
 .req {
@@ -304,40 +368,107 @@ label.f {
     color: var(--muted);
 }
 
+/* ----- Ô nhập liệu dùng chung ----- */
 .lb-form input[type=text],
 .lb-form input[type=number],
-.lb-form select,
-.lb-form textarea {
+.lb-form input[type=datetime-local],
+.lb-form input[type=date],
+.lb-form input[type=time],
+.lb-form textarea,
+.lb-form select:not(.cs-native),
+.cs-trigger {
+    box-sizing: border-box;
     width: 100%;
-    padding: 11px 14px;
+    min-width: 0;
+    min-height: 46px;
+    padding: 11px 15px;
+    border: 2px solid var(--field-line);
     border-radius: 12px;
-    border: 1.5px solid var(--cream-border);
-    background: var(--cream);
+    background: var(--field-bg);
     font-family: var(--font-body);
     font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
     color: var(--text);
+    color-scheme: light;
     outline: none;
-    transition: border-color .15s, background .15s, box-shadow .2s;
+    transition: border-color .18s, background .18s, box-shadow .22s var(--ease), transform .22s var(--ease);
+}
+
+.lb-form input[type=text]:hover,
+.lb-form input[type=number]:hover,
+.lb-form input[type=datetime-local]:hover,
+.lb-form input[type=date]:hover,
+.lb-form input[type=time]:hover,
+.lb-form textarea:hover,
+.lb-form select:not(.cs-native):hover,
+.cs-trigger:hover:not(:disabled) {
+    border-color: var(--field-line-hover);
+}
+
+.lb-form input[type=text]:focus,
+.lb-form input[type=number]:focus,
+.lb-form input[type=datetime-local]:focus,
+.lb-form input[type=date]:focus,
+.lb-form input[type=time]:focus,
+.lb-form textarea:focus,
+.lb-form select:not(.cs-native):focus,
+.cs-trigger:focus-visible,
+.cs.is-open .cs-trigger {
+    border-color: var(--ink);
+    background: #fff;
+    box-shadow: 3px 3px 0 var(--btn-main);
+    transform: translate(-1px, -1px);
+}
+
+.lb-form ::placeholder {
+    color: #B5A692;
+    font-weight: 500;
 }
 
 .lb-form textarea {
-    min-height: 96px;
-    line-height: 1.6;
+    min-height: 110px;
+    line-height: 1.65;
     resize: vertical;
 }
 
-.lb-form input:focus,
-.lb-form select:focus,
-.lb-form textarea:focus {
-    border-color: var(--btn-main);
-    background: #fff;
-    box-shadow: 0 0 0 4px rgba(255, 87, 34, .15);
+/* Ô chọn ngày giờ: biểu tượng lịch đồng bộ với giao diện */
+.lb-form input[type=datetime-local]::-webkit-calendar-picker-indicator,
+.lb-form input[type=date]::-webkit-calendar-picker-indicator,
+.lb-form input[type=time]::-webkit-calendar-picker-indicator {
+    padding: 5px;
+    border-radius: 7px;
+    cursor: pointer;
+    opacity: .7;
+    transition: opacity .15s, background .15s;
+}
+
+.lb-form input[type=datetime-local]::-webkit-calendar-picker-indicator:hover,
+.lb-form input[type=date]::-webkit-calendar-picker-indicator:hover,
+.lb-form input[type=time]::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+    background: var(--btn-tan);
+}
+
+/* Hai ô giờ nằm cạnh nhau, chia đều, thẳng hàng */
+.field-row:has(input[type=datetime-local]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+}
+
+.field-row:has(input[type=datetime-local]) label.f {
+    white-space: nowrap;
+}
+
+/* Hàng có ô chọn: cột đầu đủ rộng, không bị bóp ở 160px */
+.field-row:has(select) {
+    grid-template-columns: minmax(260px, 420px) 1fr;
 }
 
 .hint {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--muted);
-    margin-top: 5px;
+    margin-top: 6px;
     line-height: 1.55;
 }
 
@@ -349,20 +480,446 @@ label.f {
     color: var(--ok);
 }
 
+/* ----- Ô tick: tự vẽ, dấu tick bật lên khi chọn ----- */
 .check {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     font-size: 14px;
+    font-weight: 700;
+    color: var(--head);
+    cursor: pointer;
+    user-select: none;
+}
+
+.check input[type=checkbox] {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: none;
+    display: grid;
+    place-content: center;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    border: 2px solid var(--ink);
+    border-radius: 7px;
+    background: #fff;
+    cursor: pointer;
+    transition: background .18s, box-shadow .2s var(--ease), transform .2s var(--ease);
+}
+
+.check input[type=checkbox]::after {
+    content: "";
+    width: 5px;
+    height: 10px;
+    margin-top: -2px;
+    border: solid #fff;
+    border-width: 0 2.5px 2.5px 0;
+    transform: rotate(45deg) scale(0);
+    transition: transform .22s var(--ease);
+}
+
+.check input[type=checkbox]:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 2px 2px 0 var(--ink);
+}
+
+.check input[type=checkbox]:checked {
+    background: var(--btn-main);
+}
+
+.check input[type=checkbox]:checked::after {
+    transform: rotate(45deg) scale(1);
+}
+
+.check input[type=checkbox]:focus-visible {
+    outline: 3px solid rgba(255, 87, 34, .45);
+    outline-offset: 2px;
+}
+
+.check input[type=radio] {
+    accent-color: var(--btn-main);
+}
+
+/* =====================================================================
+   DROPDOWN TỰ THIẾT KẾ (custom-select.js)
+   ===================================================================== */
+.cs {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+}
+
+/* <select> gốc vẫn nằm trong form để gửi dữ liệu, chỉ ẩn khỏi mắt */
+.lb-form select.cs-native {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Khi chưa có JS: <select> thường vẫn đẹp */
+.lb-form select:not(.cs-native) {
+    max-width: 420px;
+    padding-right: 44px;
+    cursor: pointer;
+}
+
+/* Trình duyệt cũ: mũi tên vẽ bằng ảnh nền */
+@supports not (appearance: base-select) {
+    .lb-form select:not(.cs-native) {
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231E1410' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 15px center;
+        background-size: 18px;
+    }
+}
+
+/* Chrome mới: bảng chọn cũng tự thiết kế được bằng CSS thuần, KHÔNG cần JS.
+   (Khi custom-select.js chạy thì select gốc bị ẩn, phần này không còn tác dụng.) */
+@supports (appearance: base-select) {
+    .lb-form select:not(.cs-native),
+    .lb-form select:not(.cs-native)::picker(select) {
+        appearance: base-select;
+    }
+
+    .lb-form select:not(.cs-native) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-right: 14px;
+        font-weight: 700;
+        color: var(--head);
+    }
+
+    .lb-form select:not(.cs-native)::picker-icon {
+        content: "";
+        width: 18px;
+        height: 18px;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231E1410' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+        transition: transform .32s var(--ease);
+    }
+
+    .lb-form select:not(.cs-native):open::picker-icon {
+        transform: rotate(180deg);
+    }
+
+    /* Bảng chọn: viền đen, bóng cứng, bung xuống nhẹ */
+    .lb-form select:not(.cs-native)::picker(select) {
+        margin-top: 10px;
+        padding: 6px;
+        border: 2px solid var(--ink);
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 5px 5px 0 var(--ink);
+        opacity: 0;
+        transform: translateY(-8px) scale(.97);
+        transform-origin: top center;
+        transition: opacity .16s ease, transform .26s var(--ease),
+                    overlay .26s allow-discrete, display .26s allow-discrete;
+    }
+
+    .lb-form select:not(.cs-native):open::picker(select) {
+        opacity: 1;
+        transform: none;
+    }
+
+    @starting-style {
+        .lb-form select:not(.cs-native):open::picker(select) {
+            opacity: 0;
+            transform: translateY(-8px) scale(.97);
+        }
+    }
+
+    .lb-form select:not(.cs-native) option {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 14px;
+        border-radius: 9px;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--head);
+        cursor: pointer;
+        transition: background .14s, box-shadow .2s var(--ease);
+    }
+
+    .lb-form select:not(.cs-native) option + option {
+        margin-top: 2px;
+    }
+
+    .lb-form select:not(.cs-native) option:hover,
+    .lb-form select:not(.cs-native) option:focus-visible {
+        background: #FFF1DC;
+        box-shadow: inset 3px 0 0 var(--btn-main);
+        outline: none;
+    }
+
+    .lb-form select:not(.cs-native) option:checked {
+        background: #F7EAD3;
+        font-weight: 800;
+    }
+
+    .lb-form select:not(.cs-native) option::checkmark {
+        order: 1;
+        margin-left: auto;
+        color: var(--btn-main);
+    }
+}
+
+/* ----- Nút mở dropdown ----- */
+.cs-trigger {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-right: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cs-trigger:active:not(:disabled) {
+    transform: translate(1px, 1px);
+    box-shadow: 0 0 0 var(--btn-main);
+}
+
+.cs-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.cs-main {
     font-weight: 700;
     color: var(--head);
 }
 
-.check input {
+.cs-hint {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+/* Chữ mới trượt nhẹ lên khi giá trị vừa đổi */
+.cs-text.is-swap {
+    animation: csSwap .28s var(--ease);
+}
+
+@keyframes csSwap {
+    from { opacity: 0; transform: translateY(7px); }
+    to   { opacity: 1; transform: none; }
+}
+
+.cs-chev {
+    flex: none;
     width: 18px;
     height: 18px;
-    accent-color: var(--btn-main);
+    color: var(--ink);
+    transition: transform .32s var(--ease);
 }
+
+.cs.is-open .cs-chev {
+    transform: rotate(180deg);
+}
+
+/* Chấm màu trạng thái (chỉ hiện khi <option> có data-tone) */
+.cs-dot {
+    display: none;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--tag-off);
+    box-shadow: 0 0 0 3px rgba(30, 20, 16, .07);
+    transition: background .2s;
+}
+
+.cs.has-tone .cs-dot {
+    display: block;
+}
+
+.cs-dot[data-tone="on"]   { background: var(--tag-on); }
+.cs-dot[data-tone="warn"] { background: var(--tag-warn); }
+.cs-dot[data-tone="off"]  { background: var(--tag-off); }
+
+.cs.is-disabled .cs-trigger {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+/* ----- Bảng chọn: bung xuống (hoặc lên nếu hết chỗ) ----- */
+.cs-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 10px);
+    z-index: 60;
+    padding: 6px;
+    background: #fff;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: 5px 5px 0 var(--ink);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform-origin: top center;
+    transform: translateY(-8px) scale(.97);
+    transition: opacity .16s ease, transform .26s var(--ease), visibility 0s linear .26s;
+}
+
+.cs.is-open .cs-panel {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    transition-delay: 0s;
+}
+
+.cs.is-up .cs-panel {
+    top: auto;
+    bottom: calc(100% + 10px);
+    transform-origin: bottom center;
+    transform: translateY(8px) scale(.97);
+}
+
+.cs.is-up.is-open .cs-panel {
+    transform: none;
+}
+
+.cs-list {
+    position: relative;
+    max-height: 280px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--btn-tan-dark) transparent;
+}
+
+.cs-group {
+    padding: 10px 12px 4px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+}
+
+/* ----- Từng lựa chọn ----- */
+.cs-opt {
+    --i: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px 11px 14px;
+    border-radius: 9px;
+    font-size: 14px;
+    color: var(--text);
+    cursor: pointer;
+    transition: background .14s;
+}
+
+.cs-opt + .cs-opt {
+    margin-top: 2px;
+}
+
+/* Thanh cam bên trái trượt ra khi rê chuột / dùng phím mũi tên */
+.cs-opt::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 3px;
+    height: 0;
+    border-radius: 3px;
+    background: var(--btn-main);
+    transform: translateY(-50%);
+    transition: height .2s var(--ease);
+}
+
+.cs-opt.is-active {
+    background: #FFF1DC;
+}
+
+.cs-opt.is-active::before {
+    height: 56%;
+}
+
+.cs-opt[aria-selected="true"] {
+    background: #F7EAD3;
+}
+
+.cs-opt[aria-selected="true"].is-active {
+    background: #F3E0C0;
+}
+
+.cs-opt[aria-disabled="true"] {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.cs-opt-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.cs-name {
+    font-weight: 700;
+    color: var(--head);
+}
+
+.cs-opt[aria-selected="true"] .cs-name {
+    font-weight: 800;
+}
+
+.cs-sub {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.cs-check {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: var(--btn-main);
+    opacity: 0;
+    transform: scale(.4) rotate(-24deg);
+    transition: opacity .18s, transform .32s var(--ease);
+}
+
+.cs-opt[aria-selected="true"] .cs-check {
+    opacity: 1;
+    transform: none;
+}
+
+/* Các lựa chọn hiện lần lượt khi bảng vừa mở (đáp lại thao tác bấm) */
+.cs.is-open .cs-opt {
+    animation: csOptIn .3s var(--ease) both;
+    animation-delay: calc(var(--i) * 30ms + 40ms);
+}
+
+@keyframes csOptIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* ----- Upload / ảnh bìa ----- */
 
 /* Nút phụ màu be, viền đen (như "+ Danh mục con") */
 .btn-sm {
@@ -417,9 +974,9 @@ label.f {
     width: 260px;
     height: 160px;
     margin-top: 10px;
-    border: 1.5px dashed var(--cream-border);
+    border: 2px dashed var(--field-line-hover);
     border-radius: 14px;
-    background: #FFFBEA;
+    background: var(--field-bg);
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -478,6 +1035,15 @@ label.f {
 .lbp-row.broken {
     border-color: #F2B79B;
     background: #FFF5EF;
+}
+
+/* Dropdown nằm trong dòng ảnh: chiếm trọn chiều ngang, không bị giới hạn 420px */
+.lbp-row .cs {
+    max-width: none;
+}
+
+.lbp-row .field-row:has(select) {
+    grid-template-columns: 1fr;
 }
 
 .lbp-thumb {
@@ -651,9 +1217,27 @@ label.f {
 }
 
 @media (max-width: 700px) {
+    .lb-form {
+        padding: 22px 18px;
+    }
+
     .field-row {
         grid-template-columns: 1fr;
         gap: 0;
+    }
+
+    /* các hàng có :has() ở trên mạnh hơn .field-row, nên phải ghi lại ở đây */
+    .field-row:has(select),
+    .field-row:has(input[type=datetime-local]) {
+        grid-template-columns: 1fr;
+    }
+
+    .field-row:has(input[type=datetime-local]) .field + .field {
+        margin-top: 0;
+    }
+
+    .cs {
+        max-width: 100%;
     }
 
     .lbp-row {
@@ -680,5 +1264,6 @@ label.f {
     *::before,
     *::after {
         transition: none !important;
+        animation: none !important;
     }
 }

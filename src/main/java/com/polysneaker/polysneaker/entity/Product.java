@@ -38,11 +38,18 @@ public class Product {
     @Column(name = "Audience", nullable = false, length = 10)
     private String audience = "ADULT";
 
-    // ----- Nhãn tự động (không còn cột Badge). Đổi 3 con số này để chỉnh độ khó của nhãn -----
-    // public để AdminReviewService dùng chung, thống kê "sản phẩm yêu thích" luôn khớp với nhãn ngoài trang khách
-    public static final int BEST_SELLER_MIN_SOLD = 20;                                   // đã bán từ 20 đôi
-    public static final BigDecimal FAVORITE_MIN_RATING = new BigDecimal("4.5");          // điểm từ 4.5 sao
-    public static final int FAVORITE_MIN_REVIEWS = 1;                                    // và có ít nhất 5 lượt đánh giá
+    // v18: mã sản phẩm do DB tự sinh bằng trigger (vd NK-0012) nên chỉ đọc, không
+    // ghi
+    @Column(name = "ProductCode", insertable = false, updatable = false, length = 30)
+    private String productCode;
+
+    // ----- Nhãn tự động (không còn cột Badge). Đổi 3 con số này để chỉnh độ khó
+    // của nhãn -----
+    // public để AdminReviewService dùng chung, thống kê "sản phẩm yêu thích" luôn
+    // khớp với nhãn ngoài trang khách
+    public static final int BEST_SELLER_MIN_SOLD = 20; // đã bán từ 20 đôi
+    public static final BigDecimal FAVORITE_MIN_RATING = new BigDecimal("4.5"); // điểm từ 4.5 sao
+    public static final int FAVORITE_MIN_REVIEWS = 1; // và có ít nhất 5 lượt đánh giá
 
     @Column(name = "AvgRating", nullable = false)
     private BigDecimal avgRating = BigDecimal.ZERO;
@@ -69,10 +76,13 @@ public class Product {
                 .sum();
     }
 
-    /** Tổng số đôi đã bán của mọi size (SoldQuantity chỉ tăng khi admin bấm "Thanh toán thành công") */
+    /**
+     * Tổng số đôi đã bán của mọi size (SoldQuantity chỉ tăng khi admin bấm "Thanh
+     * toán thành công")
+     */
     public int getTotalSold() {
         return details.stream()
-                .mapToInt(ProductDetail::getSoldQuantity)   // nếu IDE báo đỏ dòng này: gửi em ProductDetail.java
+                .mapToInt(ProductDetail::getSoldQuantity) // nếu IDE báo đỏ dòng này: gửi em ProductDetail.java
                 .sum();
     }
 
@@ -85,7 +95,8 @@ public class Product {
     }
 
     /**
-     * Nhãn "Yêu thích" (đỏ cam, góc PHẢI ảnh): điểm trung bình từ FAVORITE_MIN_RATING
+     * Nhãn "Yêu thích" (đỏ cam, góc PHẢI ảnh): điểm trung bình từ
+     * FAVORITE_MIN_RATING
      * và có ít nhất FAVORITE_MIN_REVIEWS lượt đánh giá. JSP dùng: ${p.favorite}
      * (AvgRating chỉ tính các đánh giá đang hiện, xem dbo.sp_RefreshProductRating)
      */
@@ -115,8 +126,16 @@ public class Product {
         return "KIDS".equals(audience);
     }
 
-    /** DB chưa có cột SKU nên tạo mã hiển thị từ ProductId, ví dụ PS-007 */
+    /**
+     * Mã sản phẩm hiển thị. Lấy ProductCode do DB sinh (vd NK-0012).
+     * Giữ tên getSku() để các JSP đang dùng ${p.sku} vẫn chạy.
+     * Ngay sau khi save() mới, entity chưa có mã (trigger chạy ở DB) nên tạm dùng
+     * mã dự phòng từ ProductId.
+     */
     public String getSku() {
-        return id == null ? "" : String.format("PS-%03d", id);
+        if (productCode != null && !productCode.isBlank()) {
+            return productCode;
+        }
+        return id == null ? "" : String.format("SP-%04d", id);
     }
 }

@@ -1,117 +1,10 @@
 /* =====================================================================
-   POLY_SNEAKER - FULL DATABASE SCRIPT v16 (SQL Server 2016 SP1+)
-   - Safe to re-run: tables are created only if missing, so existing
-     accounts / products / orders / pages are NEVER dropped.
-   - Seed data is idempotent (no duplicates when run again).
-   - Wipe everything: uncomment the RESET block right below first.
-   - Run in SSMS, or sqlcmd with -I (needed for the filtered index).
-
-   v3: added dbo.SitePages (footer pages edited by admin: Dịch Vụ / Chính Sách)
-   v4: ProductDetails has new columns Material + Specifications (under Description);
-       Categories and Products are no longer seeded (start EMPTY).
-   v5: added dbo.LookbookProducts (Bộ sưu tập <-> Sản phẩm, nhiều-nhiều) and
-       dbo.vw_LookbookProducts.
-   v6: PHÂN QUYỀN NỘI BỘ (chỉ THÊM, không đổi chức năng cũ)
-       - Role mở rộng: BOD, ADMIN, WAREHOUSE, CENTER_MANAGER, SALES, CUSTOMER
-       - Thêm dbo.Branches, Accounts.BranchId / ManagerId
-       - Thêm dbo.Tickets (gửi BOD duyệt) và dbo.AuditLogs (nhật ký thao tác)
-       - Seed BOD + Kho dùng chung theo ca
-   v7: KHO (WAREHOUSE) - chỉ THÊM, không đổi chức năng cũ
-       - Thêm dbo.Suppliers (nhà cung cấp)
-       - Thêm dbo.StockReceipts + dbo.StockReceiptDetails (phiếu nhập kho)
-       - Thêm dbo.StockMovements (sổ cái biến động tồn kho)
-       - Thêm view: vw_StockOverview, vw_StockMovementDetail, vw_StockReceiptSummary
-       - Tồn kho vẫn là ProductDetails.StockQuantity (không đổi)
-
-   v8: VOUCHER + COUPON - chỉ THÊM, không đổi chức năng cũ
-       - dbo.Coupons       : mã giảm giá công khai, ai cũng dùng được (có giới hạn TỔNG lượt)
-       - dbo.CouponUsages  : lịch sử mỗi lần dùng coupon (theo tài khoản + đơn hàng)
-       - dbo.Vouchers      : voucher (xem v11: dùng chung cho tất cả tài khoản hoặc riêng 1 tài khoản)
-       - Orders thêm 3 cột: DiscountAmount, CouponCode, VoucherCode (snapshot, mặc định 0/NULL)
-       - View: vw_CouponSummary, vw_VoucherDetail
-
-   v9: THANH TOÁN ĐƠN HÀNG - chỉ THÊM, không đổi chức năng cũ
-       - Orders thêm 3 cột: PaymentStatus (UNPAID / PAID), PaidAt, PaidBy
-       - Quy tắc: khách đặt hàng -> PaymentStatus = UNPAID, CHƯA trừ tồn kho.
-         Khi khách đã trả tiền, admin bấm "Thanh toán thành công" -> PaymentStatus = PAID,
-         lúc đó mới trừ ProductDetails.StockQuantity theo số lượng khách đặt
-         (và ghi 1 dòng StockMovements loại OUT_SALE cho mỗi size).
-       - Hủy đơn đã PAID thì cộng tồn kho lại (StockMovements loại CANCEL_RETURN).
-       - Đơn cũ đã COMPLETED được đánh dấu PAID để không bị trừ kho lần nữa.
-       - vw_OrderSummary thêm PaymentStatus, PaidAt, Note, DiscountAmount, CouponCode, VoucherCode.
-
-   v10: BLOG (Bài viết) - chỉ THÊM, không đổi chức năng cũ
-       - dbo.Blogs : bài viết do admin đăng, khách xem ở /blog/<slug>
-       - IsPublished = 0 là bản nháp (chỉ admin thấy)
-
-   v11: VOUCHER DÙNG CHUNG CHO TẤT CẢ TÀI KHOẢN - chỉ THÊM, dữ liệu cũ giữ nguyên
-       - Vouchers.AccountId cho phép NULL:
-           NULL     = voucher cho TẤT CẢ tài khoản (mỗi tài khoản dùng 1 lần)
-           có giá trị = voucher riêng của tài khoản đó (như cũ, dùng 1 lần)
-       - Thêm dbo.VoucherUsages: ghi tài khoản nào đã dùng voucher dùng chung, ở đơn nào
-         (UNIQUE VoucherId + AccountId => mỗi tài khoản 1 lần; hủy đơn thì xóa dòng để trả lượt).
-       - vw_VoucherDetail đổi JOIN thành LEFT JOIN (voucher dùng chung không có chủ) + thêm cột Scope.
-       - Coupon = khuyến mãi theo chiến dịch (giới hạn TỔNG lượt toàn shop).
-         Voucher = ưu đãi mỗi tài khoản 1 lần, không giới hạn tổng.
-         Cả hai: tới StartsAt tự hiện cho khách, quá ExpiresAt tự hiện "Hết hạn".
-
-   v12: GOM VỀ 1 GIÁ DUY NHẤT (theo yêu cầu khách hàng)
-       - Products: BỎ cột OriginalPrice (giá gốc) và DiscountPercent (% giảm tự tính).
-         SalePrice giữ nguyên tên, nay là GIÁ DUY NHẤT của sản phẩm.
-       - CK_Products_Price chỉ còn: SalePrice >= 0.
-       - Viết lại 3 view đang dùng 2 cột trên: vw_ProductCards, vw_LookbookDetail, vw_LookbookProducts.
-       - DB cũ: tự migrate khi chạy script (giữ nguyên SalePrice). Giá gốc cũ được sao lưu
-         vào bảng dbo.Products_BackupPrice (ProductId, OriginalPrice, SalePrice) trước khi xóa cột.
-       - Code Java/JSP phải bỏ originalPrice / discountPercent (xem ghi chú cuối file).
-       - Products thêm cột Audience: ADULT = giày người lớn (mặc định, sản phẩm cũ đều là ADULT)
-                                     KIDS  = giày trẻ em. Danh mục vẫn theo hãng (Nike Jordan...),
-         Audience chỉ phân biệt bản người lớn / bản Kids của cùng một hãng.
-         (Tên sản phẩm vẫn không được trùng: bản Kids nên có chữ "Kids" trong tên.)
-       - Products BỎ cột Badge (nhãn tự gõ). Nhãn "Bán chạy" / "Được yêu thích" nay do code tự tính
-         từ ProductDetails.SoldQuantity (đơn đã thanh toán) và Products.AvgRating / ReviewCount.
-         Nhãn cũ được sao lưu vào dbo.Products_BackupBadge trước khi xóa cột.
-
-   v13: QUẢN LÝ ĐÁNH GIÁ SẢN PHẨM - chỉ THÊM, dữ liệu cũ giữ nguyên
-       - Reviews thêm 4 cột:
-           IsVisible  : 1 = hiện, 0 = admin đã ẩn (đánh giá bị ẩn KHÔNG tính vào điểm trung bình)
-           AdminReply : shop trả lời đánh giá
-           RepliedAt  : thời điểm shop trả lời
-           UpdatedAt  : lần khách sửa đánh giá gần nhất
-       - Thêm dbo.sp_RefreshProductRating(@ProductId): tính lại Products.AvgRating + ReviewCount
-         (chỉ đếm đánh giá đang hiện). App gọi sau mỗi lần thêm / sửa / xóa / ẩn / hiện đánh giá.
-       - Thêm view dbo.vw_ReviewAdmin (trang admin: đánh giá kèm tên sản phẩm + tài khoản).
-       - Thêm index IX_Reviews_Product_Visible.
-       - Script tự đồng bộ lại AvgRating / ReviewCount cho dữ liệu hiện có (chạy lại nhiều lần vẫn an toàn).
-
-   v14: CHO PHÉP 1 TÀI KHOẢN ĐÁNH GIÁ NHIỀU LẦN CHO CÙNG 1 SẢN PHẨM - chỉ BỎ ràng buộc, dữ liệu cũ giữ nguyên
-       - Bỏ UNIQUE (ProductId, AccountId) trên dbo.Reviews (UQ_Reviews_Product_Account).
-         Khách muốn đánh giá bao nhiêu lần cũng được, mỗi lần là 1 dòng riêng với CreatedAt riêng.
-       - sp_RefreshProductRating không đổi: mỗi đánh giá đang hiện (IsVisible = 1) đều được tính vào điểm trung bình.
-       - Admin vẫn có thể ẩn đánh giá bất kỳ (IsVisible = 0) nếu bị spam.
-       - Code Java: bỏ kiểm tra "đã đánh giá rồi" (xem ghi chú cuối file).
-
-   v15: VÍ MOMO GIẢ LẬP - chỉ THÊM, dữ liệu cũ giữ nguyên
-       - Orders.PaymentMethod cho phép thêm 'MOMO' (COD / BANK / MOMO).
-       - Thêm dbo.MomoWallets: mỗi tài khoản 1 ví, tạo lần đầu vào trang MoMo với 100.000.000đ (100 triệu).
-       - Thêm dbo.MomoTransactions: sổ giao dịch ví (PAY / REFUND / TOPUP), Amount có dấu
-         (PAY là số âm, REFUND / TOPUP là số dương), mỗi giao dịch có mã giả TransCode.
-       - TransCode dài tối đa 40 ký tự (DB cũ tự nới từ 30 lên 40); số dư mặc định của ví mới là 100.000.000đ
-         (DB cũ tự đổi mặc định; ví đã tạo trước đó giữ nguyên số dư, xem lệnh UPDATE tùy chọn ở mục 10h).
-       - Xóa tài khoản thì ví bị xóa theo (ON DELETE CASCADE); đơn hàng thì KHÔNG cascade.
-       - Code Java: xem ghi chú v15 cuối file.
-
-   v16: QUẢN LÝ BANNER TRANG CHỦ - chỉ THÊM, dữ liệu cũ giữ nguyên
-       - Thêm dbo.HeroSlides : các slide của slideshow đầu trang chủ (ảnh, chữ, nút, màu)
-       - Thêm dbo.HeroTickers: các dòng chữ chạy ở đáy banner
-       - Dữ liệu mẫu chỉ được thêm khi bảng còn trống (3 slide + 4 dòng chữ chạy),
-         nội dung giống y hệt slideshow đang chạy nên trang chủ không bị đổi giao diện.
-       - Xem mục 10i và 17.
-
-   Default logins after running:
-     admin       / admin123      (plain text on purpose, owner-only account)
-     customer01  / customer123   (BCrypt hash)
-     bod         / Bod@PolySneaker2026   (BCrypt hash)  <- ĐỔI MẬT KHẨU khi dùng thật
-     kho.tong    / Kho@PolySneaker2026   (BCrypt hash)  <- ĐỔI MẬT KHẨU khi dùng thật
+   POLY_SNEAKER - FULL DATABASE SCRIPT (SQL Server 2016 SP1+)
+   v18: MÃ SKU TỰ SINH THEO HÃNG - chỉ THÊM, dữ liệu cũ giữ nguyên (xem mục 5b)
+        Categories.SkuPrefix / Products.ProductCode / ProductDetails.Sku
+        + dbo.fn_SkuPrefix + 3 trigger tự điền khi thêm mới.
+        Tiền tố trùng thì tự lấy 3 ký tự (NK -> NKM), admin được sửa tay; mã đã cấp không đổi.
+   Chạy lại nhiều lần vẫn an toàn. Dùng SSMS, hoặc sqlcmd với -I (cần cho filtered index).
    ===================================================================== */
 SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
@@ -126,6 +19,7 @@ GO
 /* ---------------------------------------------------------------------
    OPTIONAL RESET (uncomment ONLY when you want to wipe everything)
    ---------------------------------------------------------------------
+IF OBJECT_ID('dbo.vw_LookbookPublic', 'V')      IS NOT NULL DROP VIEW dbo.vw_LookbookPublic;
 IF OBJECT_ID('dbo.vw_ReviewAdmin', 'V')         IS NOT NULL DROP VIEW dbo.vw_ReviewAdmin;
 IF OBJECT_ID('dbo.vw_VoucherDetail', 'V')       IS NOT NULL DROP VIEW dbo.vw_VoucherDetail;
 IF OBJECT_ID('dbo.vw_CouponSummary', 'V')       IS NOT NULL DROP VIEW dbo.vw_CouponSummary;
@@ -160,17 +54,19 @@ IF OBJECT_ID('dbo.Reviews', 'U')                IS NOT NULL DROP TABLE dbo.Revie
 IF OBJECT_ID('dbo.OrderDetails', 'U')           IS NOT NULL DROP TABLE dbo.OrderDetails;
 IF OBJECT_ID('dbo.Orders', 'U')                 IS NOT NULL DROP TABLE dbo.Orders;
 IF OBJECT_ID('dbo.CartItems', 'U')              IS NOT NULL DROP TABLE dbo.CartItems;
+IF OBJECT_ID('dbo.LookbookHighlights', 'U')     IS NOT NULL DROP TABLE dbo.LookbookHighlights;
 IF OBJECT_ID('dbo.LookbookProducts', 'U')       IS NOT NULL DROP TABLE dbo.LookbookProducts;
 IF OBJECT_ID('dbo.LookbookItems', 'U')          IS NOT NULL DROP TABLE dbo.LookbookItems;
 IF OBJECT_ID('dbo.Lookbooks', 'U')              IS NOT NULL DROP TABLE dbo.Lookbooks;
 IF OBJECT_ID('dbo.ProductImages', 'U')          IS NOT NULL DROP TABLE dbo.ProductImages;
-IF OBJECT_ID('dbo.ProductDetails', 'U')         IS NOT NULL DROP TABLE dbo.ProductDetails;
+IF OBJECT_ID('dbo.ProductDetails', 'U')         IS NOT NULL DROP TABLE dbo.ProductDetails;   -- kéo theo trigger trg_ProductDetails_Sku
 IF OBJECT_ID('dbo.Products_BackupBadge', 'U')   IS NOT NULL DROP TABLE dbo.Products_BackupBadge;
 IF OBJECT_ID('dbo.Products_BackupPrice', 'U')   IS NOT NULL DROP TABLE dbo.Products_BackupPrice;
-IF OBJECT_ID('dbo.Products', 'U')               IS NOT NULL DROP TABLE dbo.Products;
-IF OBJECT_ID('dbo.Categories', 'U')             IS NOT NULL DROP TABLE dbo.Categories;
+IF OBJECT_ID('dbo.Products', 'U')               IS NOT NULL DROP TABLE dbo.Products;         -- kéo theo trigger trg_Products_Code
+IF OBJECT_ID('dbo.Categories', 'U')             IS NOT NULL DROP TABLE dbo.Categories;       -- kéo theo trigger trg_Categories_SkuPrefix
 IF OBJECT_ID('dbo.Accounts', 'U')               IS NOT NULL DROP TABLE dbo.Accounts;
 IF OBJECT_ID('dbo.Branches', 'U')               IS NOT NULL DROP TABLE dbo.Branches;
+IF OBJECT_ID('dbo.fn_SkuPrefix', 'FN')          IS NOT NULL DROP FUNCTION dbo.fn_SkuPrefix;
 GO
 */
 
@@ -268,6 +164,7 @@ GO
    2. CATEGORIES
    - ParentId = NULL -> root ("Shoes")
    - ParentId = x    -> child ("Nike Jordan", "Rigorer"...)
+   - v18: SkuPrefix (tiền tố mã SKU của hãng) được thêm ở mục 5b
    ===================================================== */
 IF OBJECT_ID('dbo.Categories', 'U') IS NULL
 CREATE TABLE dbo.Categories (
@@ -292,6 +189,7 @@ GO
 /* =====================================================
    3. PRODUCTS
    v12: chỉ còn MỘT giá: SalePrice (giá khách trả, admin chỉ nhập 1 giá).
+   v18: ProductCode (mã sản phẩm) được thêm ở mục 5b
    ===================================================== */
 IF OBJECT_ID('dbo.Products', 'U') IS NULL
 CREATE TABLE dbo.Products (
@@ -367,6 +265,7 @@ GO
 /* =====================================================
    4. PRODUCT DETAILS = size variants (one row per size)
    Material + Specifications sit right under Description.
+   v18: Sku (mã từng size) được thêm ở mục 5b
    ===================================================== */
 IF OBJECT_ID('dbo.ProductDetails', 'U') IS NULL
 CREATE TABLE dbo.ProductDetails (
@@ -411,12 +310,177 @@ CREATE TABLE dbo.ProductImages (
 GO
 
 /* =====================================================
+   5b. MÃ SKU TỰ SINH THEO HÃNG (v18)
+   - Categories.SkuPrefix  : tiền tố hãng, DB tự sinh khi thêm hãng (danh mục con):
+                               Nike -> NK. Nếu đã có hãng khác dùng thì lấy 3 ký tự (Nakamura -> NKM);
+                               vẫn trùng thì thêm số (NK2, NK3...). Không bao giờ trùng nhau (UNIQUE).
+                             ADMIN được sửa tay tiền tố (2-6 ký tự A-Z, 0-9). Sửa tiền tố chỉ áp dụng cho
+                             sản phẩm tạo SAU đó, mã đã cấp giữ nguyên (mã bất biến).
+   - Products.ProductCode  : <tiền tố>-<ProductId 4 số>, vd NK-0012 (hãng chưa có tiền tố -> SP-0012)
+   - ProductDetails.Sku    : <ProductCode>-<size>, vd NK-0012-42 hoặc NK-0012-42.5
+   Dữ liệu cũ được điền bù 1 lần (chỉ dòng còn NULL; tiền tố đang trùng thì hãng tạo sau được đổi).
+   Thêm mới thì trigger tự điền. Chạy lại nhiều lần vẫn an toàn.
+   ===================================================== */
+IF COL_LENGTH('dbo.Categories', 'SkuPrefix')    IS NULL ALTER TABLE dbo.Categories     ADD SkuPrefix   VARCHAR(6)  NULL;
+IF COL_LENGTH('dbo.Products', 'ProductCode')    IS NULL ALTER TABLE dbo.Products       ADD ProductCode VARCHAR(30) NULL;
+IF COL_LENGTH('dbo.ProductDetails', 'Sku')      IS NULL ALTER TABLE dbo.ProductDetails ADD Sku         VARCHAR(40) NULL;
+GO
+
+-- Hàm tạo tiền tố từ TỪ ĐẦU TIÊN của tên hãng: chữ cái đầu + các phụ âm kế tiếp.
+-- Thứ tự thử: 2 ký tự (NK) -> 3 ký tự (NKM) -> 2 ký tự + số (NK2, NK3...).
+-- @ExcludeCategoryId: bỏ qua chính hãng đang xét khi kiểm tra trùng.
+CREATE OR ALTER FUNCTION dbo.fn_SkuPrefix (@Name NVARCHAR(100), @ExcludeCategoryId INT)
+RETURNS VARCHAR(6)
+AS
+BEGIN
+    DECLARE @w NVARCHAR(100) = LTRIM(RTRIM(@Name));
+    DECLARE @sp INT = CHARINDEX(N' ', @w);
+    IF @sp > 0 SET @w = LEFT(@w, @sp - 1);
+    SET @w = UPPER(@w);
+
+    DECLARE @r VARCHAR(3) = '', @i INT = 1, @c NCHAR(1);
+    WHILE @i <= LEN(@w) AND LEN(@r) < 3
+    BEGIN
+        SET @c = SUBSTRING(@w, @i, 1);
+        IF @c COLLATE Latin1_General_BIN LIKE '[A-Z]'
+           AND (@r = '' OR @c COLLATE Latin1_General_BIN NOT LIKE '[AEIOU]')
+            SET @r = @r + CAST(@c AS VARCHAR(1));
+        SET @i = @i + 1;
+    END;
+    IF LEN(@r) < 2 RETURN NULL;
+
+    DECLARE @ex INT = ISNULL(@ExcludeCategoryId, 0);
+    DECLARE @base VARCHAR(6) = LEFT(@r, 2);
+    DECLARE @cand VARCHAR(6);
+    DECLARE @n INT = 2;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Categories WHERE SkuPrefix = @base AND CategoryId <> @ex)
+        RETURN @base;
+
+    IF LEN(@r) = 3
+       AND NOT EXISTS (SELECT 1 FROM dbo.Categories WHERE SkuPrefix = @r AND CategoryId <> @ex)
+        RETURN @r;
+
+    WHILE @n < 100
+    BEGIN
+        SET @cand = @base + CAST(@n AS VARCHAR(2));
+        IF NOT EXISTS (SELECT 1 FROM dbo.Categories WHERE SkuPrefix = @cand AND CategoryId <> @ex)
+            RETURN @cand;
+        SET @n = @n + 1;
+    END;
+    RETURN NULL;
+END
+GO
+
+-- 1) Danh mục cũ: điền tiền tố còn thiếu cho hãng (danh mục con) và đổi tiền tố đang TRÙNG
+--    (hãng có CategoryId nhỏ hơn giữ nguyên, hãng tạo sau được đổi). Xử lý lần lượt từng hãng.
+DECLARE @catId INT;
+DECLARE curCat CURSOR LOCAL FAST_FORWARD FOR
+    SELECT c.CategoryId
+    FROM dbo.Categories c
+    WHERE (c.SkuPrefix IS NULL AND c.ParentId IS NOT NULL)
+       OR (c.SkuPrefix IS NOT NULL
+           AND EXISTS (SELECT 1 FROM dbo.Categories d
+                       WHERE d.SkuPrefix = c.SkuPrefix AND d.CategoryId < c.CategoryId))
+    ORDER BY c.CategoryId;
+OPEN curCat;
+FETCH NEXT FROM curCat INTO @catId;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    UPDATE dbo.Categories
+    SET SkuPrefix = dbo.fn_SkuPrefix(CategoryName, CategoryId)
+    WHERE CategoryId = @catId;
+    FETCH NEXT FROM curCat INTO @catId;
+END
+CLOSE curCat;
+DEALLOCATE curCat;
+GO
+
+-- Tiền tố: 2-6 ký tự chữ HOA hoặc số, không trùng giữa các hãng
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+               WHERE name = 'CK_Categories_SkuPrefix' AND parent_object_id = OBJECT_ID('dbo.Categories'))
+    ALTER TABLE dbo.Categories ADD CONSTRAINT CK_Categories_SkuPrefix
+        CHECK (SkuPrefix IS NULL
+               OR (LEN(SkuPrefix) >= 2 AND SkuPrefix COLLATE Latin1_General_BIN NOT LIKE '%[^A-Z0-9]%'));
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Categories_SkuPrefix' AND object_id = OBJECT_ID('dbo.Categories'))
+    CREATE UNIQUE INDEX UX_Categories_SkuPrefix ON dbo.Categories(SkuPrefix) WHERE SkuPrefix IS NOT NULL;
+GO
+
+-- 2) Sản phẩm cũ: mã sản phẩm
+UPDATE p SET ProductCode = ISNULL(c.SkuPrefix, 'SP') + '-' + RIGHT('0000' + CAST(p.ProductId AS VARCHAR(10)), 4)
+FROM dbo.Products p JOIN dbo.Categories c ON c.CategoryId = p.CategoryId
+WHERE p.ProductCode IS NULL;
+
+-- 3) Size cũ: SKU (42.0 -> 42, 42.5 giữ nguyên)
+UPDATE pd SET Sku = p.ProductCode + '-' +
+       CASE WHEN pd.Size = FLOOR(pd.Size) THEN CAST(CAST(pd.Size AS INT) AS VARCHAR(3))
+            ELSE CAST(pd.Size AS VARCHAR(5)) END
+FROM dbo.ProductDetails pd JOIN dbo.Products p ON p.ProductId = pd.ProductId
+WHERE pd.Sku IS NULL;
+GO
+
+-- Không trùng mã
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Products_ProductCode' AND object_id = OBJECT_ID('dbo.Products'))
+    CREATE UNIQUE INDEX UX_Products_ProductCode ON dbo.Products(ProductCode) WHERE ProductCode IS NOT NULL;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_ProductDetails_Sku' AND object_id = OBJECT_ID('dbo.ProductDetails'))
+    CREATE UNIQUE INDEX UX_ProductDetails_Sku ON dbo.ProductDetails(Sku) WHERE Sku IS NOT NULL;
+GO
+
+-- Từ giờ thêm mới thì DB tự điền (trigger)
+-- Hãng mới: tự sinh tiền tố (xử lý từng dòng để nhiều hãng thêm cùng lúc cũng không trùng nhau)
+CREATE OR ALTER TRIGGER dbo.trg_Categories_SkuPrefix ON dbo.Categories AFTER INSERT AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @id INT;
+    DECLARE curNew CURSOR LOCAL FAST_FORWARD FOR
+        SELECT CategoryId FROM inserted WHERE SkuPrefix IS NULL AND ParentId IS NOT NULL ORDER BY CategoryId;
+    OPEN curNew;
+    FETCH NEXT FROM curNew INTO @id;
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        UPDATE dbo.Categories
+        SET SkuPrefix = dbo.fn_SkuPrefix(CategoryName, CategoryId)
+        WHERE CategoryId = @id AND SkuPrefix IS NULL;
+        FETCH NEXT FROM curNew INTO @id;
+    END
+    CLOSE curNew;
+    DEALLOCATE curNew;
+END
+GO
+-- Sản phẩm mới: mã = tiền tố hiện tại của hãng (admin đã sửa thì dùng tiền tố mới) + ProductId
+CREATE OR ALTER TRIGGER dbo.trg_Products_Code ON dbo.Products AFTER INSERT AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE p SET ProductCode = ISNULL(c.SkuPrefix, 'SP') + '-' + RIGHT('0000' + CAST(p.ProductId AS VARCHAR(10)), 4)
+    FROM dbo.Products p
+    JOIN inserted i   ON i.ProductId   = p.ProductId
+    JOIN dbo.Categories c ON c.CategoryId = p.CategoryId
+    WHERE p.ProductCode IS NULL;
+END
+GO
+-- Size mới: SKU = mã sản phẩm + size
+CREATE OR ALTER TRIGGER dbo.trg_ProductDetails_Sku ON dbo.ProductDetails AFTER INSERT AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE pd SET Sku = p.ProductCode + '-' +
+           CASE WHEN pd.Size = FLOOR(pd.Size) THEN CAST(CAST(pd.Size AS INT) AS VARCHAR(3))
+                ELSE CAST(pd.Size AS VARCHAR(5)) END
+    FROM dbo.ProductDetails pd
+    JOIN inserted i ON i.ProductDetailId = pd.ProductDetailId
+    JOIN dbo.Products p ON p.ProductId = pd.ProductId
+    WHERE pd.Sku IS NULL AND p.ProductCode IS NOT NULL;
+END
+GO
+
+/* =====================================================
    6. LOOKBOOK
    - Lookbooks        : one collection / outfit story (vd: Thu Đông, Mới ra mắt)
    - LookbookItems    : photos, each can be tagged with a product
    - LookbookProducts : products that belong to a collection (many-to-many)
                         One product can be in many collections, one collection
                         can have many products. Admin picks them in the form.
+   (v17: nội dung mở rộng, xem mục 6b ngay bên dưới)
    ===================================================== */
 IF OBJECT_ID('dbo.Lookbooks', 'U') IS NULL
 CREATE TABLE dbo.Lookbooks (
@@ -456,6 +520,86 @@ CREATE TABLE dbo.LookbookProducts (
     CONSTRAINT PK_LookbookProducts           PRIMARY KEY (LookbookId, ProductId),
     CONSTRAINT FK_LookbookProducts_Lookbooks FOREIGN KEY (LookbookId) REFERENCES dbo.Lookbooks(LookbookId) ON DELETE CASCADE,
     CONSTRAINT FK_LookbookProducts_Products  FOREIGN KEY (ProductId)  REFERENCES dbo.Products(ProductId)   ON DELETE CASCADE
+);
+GO
+
+/* =====================================================
+   6b. LOOKBOOK - NỘI DUNG BỘ SƯU TẬP (v17)
+   Lookbooks thêm:
+     Slug             : đường dẫn thân thiện (chữ thường không dấu, số, gạch ngang, bắt đầu bằng chữ cái)
+     ShortDescription : mô tả ngắn cho danh sách + banner
+     Introduction     : giới thiệu tổng quan
+     Story            : câu chuyện bộ sưu tập
+     BannerImageUrl   : ảnh banner trang chi tiết (trống thì dùng CoverImageUrl)
+     VideoUrl         : video giới thiệu (YouTube / Vimeo / mp4), không bắt buộc
+     ReleaseLabel     : mùa / thời gian phát hành, vd "Thu Đông 2026"
+     IsFeatured       : nhãn "Nổi bật" ở trang danh sách
+     Status           : DRAFT / PUBLISHED / ARCHIVED
+     PublishAt / UnpublishAt : lịch hiển thị (NULL = không giới hạn)
+     SeoTitle / SeoDescription / OgImageUrl
+   LookbookItems thêm AltText (mô tả ảnh cho SEO / người khiếm thị).
+   LookbookHighlights : điểm nổi bật (mỗi dòng 1 ý do admin nhập).
+   ===================================================== */
+IF COL_LENGTH('dbo.Lookbooks', 'Slug')             IS NULL ALTER TABLE dbo.Lookbooks ADD Slug             VARCHAR(160)   NULL;
+IF COL_LENGTH('dbo.Lookbooks', 'ShortDescription') IS NULL ALTER TABLE dbo.Lookbooks ADD ShortDescription NVARCHAR(300)  NULL;
+IF COL_LENGTH('dbo.Lookbooks', 'Introduction')     IS NULL ALTER TABLE dbo.Lookbooks ADD Introduction     NVARCHAR(MAX)  NULL;
+IF COL_LENGTH('dbo.Lookbooks', 'Story')            IS NULL ALTER TABLE dbo.Lookbooks ADD Story            NVARCHAR(MAX)  NULL;
+IF COL_LENGTH('dbo.Lookbooks', 'BannerImageUrl')   IS NULL ALTER TABLE dbo.Lookbooks ADD BannerImageUrl   NVARCHAR(500)  NULL;
+IF COL_LENGTH('dbo.Lookbooks', 'VideoUrl')         IS NULL ALTER TABLE dbo.Lookbooks ADD VideoUrl         NVARCHAR(500)  NULL;
+IF COL_LENGTH('dbo.Lookbooks', 'ReleaseLabel')     IS NULL ALTER TABLE dbo.Lookbooks ADD ReleaseLabel     NVARCHAR(60)   NULL;
+IF COL_LENGTH('dbo.Lookbooks', 'PublishAt')        IS NULL ALTER TABLE dbo.Lookbooks ADD PublishAt        DATETIME       NULL;
+IF COL_LENGTH('dbo.Lookbooks', 'UnpublishAt')      IS NULL ALTER TABLE dbo.Lookbooks ADD UnpublishAt      DATETIME       NULL;
+IF COL_LENGTH('dbo.Lookbooks', 'SeoTitle')         IS NULL ALTER TABLE dbo.Lookbooks ADD SeoTitle         NVARCHAR(160)  NULL;
+IF COL_LENGTH('dbo.Lookbooks', 'SeoDescription')   IS NULL ALTER TABLE dbo.Lookbooks ADD SeoDescription   NVARCHAR(320)  NULL;
+IF COL_LENGTH('dbo.Lookbooks', 'OgImageUrl')       IS NULL ALTER TABLE dbo.Lookbooks ADD OgImageUrl       NVARCHAR(500)  NULL;
+IF COL_LENGTH('dbo.Lookbooks', 'UpdatedAt')        IS NULL ALTER TABLE dbo.Lookbooks ADD UpdatedAt        DATETIME       NULL;
+IF COL_LENGTH('dbo.Lookbooks', 'IsFeatured')       IS NULL
+    ALTER TABLE dbo.Lookbooks ADD IsFeatured BIT NOT NULL CONSTRAINT DF_Lookbooks_IsFeatured DEFAULT 0;
+GO
+
+-- Status: bộ sưu tập cũ đang bật (IsActive = 1) -> PUBLISHED, đang tắt -> DRAFT. Chỉ chạy đúng 1 lần
+-- (lúc cột mới được tạo) nên chạy lại script không ghi đè trạng thái admin đã chọn.
+IF COL_LENGTH('dbo.Lookbooks', 'Status') IS NULL
+BEGIN
+    ALTER TABLE dbo.Lookbooks ADD Status VARCHAR(10) NOT NULL CONSTRAINT DF_Lookbooks_Status DEFAULT 'DRAFT';
+    EXEC(N'UPDATE dbo.Lookbooks SET Status = CASE WHEN IsActive = 1 THEN ''PUBLISHED'' ELSE ''DRAFT'' END;');
+END
+GO
+
+-- Slug cho dòng cũ (chỉ điền khi còn trống); admin đổi lại thành tên dễ đọc trong form
+UPDATE dbo.Lookbooks SET Slug = 'bo-suu-tap-' + CAST(LookbookId AS VARCHAR(10)) WHERE Slug IS NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+               WHERE name = 'CK_Lookbooks_Status' AND parent_object_id = OBJECT_ID('dbo.Lookbooks'))
+    ALTER TABLE dbo.Lookbooks ADD CONSTRAINT CK_Lookbooks_Status
+        CHECK (Status IN ('DRAFT', 'PUBLISHED', 'ARCHIVED'));
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+               WHERE name = 'CK_Lookbooks_Window' AND parent_object_id = OBJECT_ID('dbo.Lookbooks'))
+    ALTER TABLE dbo.Lookbooks ADD CONSTRAINT CK_Lookbooks_Window
+        CHECK (PublishAt IS NULL OR UnpublishAt IS NULL OR UnpublishAt > PublishAt);
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+               WHERE name = 'CK_Lookbooks_Slug' AND parent_object_id = OBJECT_ID('dbo.Lookbooks'))
+    ALTER TABLE dbo.Lookbooks ADD CONSTRAINT CK_Lookbooks_Slug
+        CHECK (Slug IS NULL OR Slug NOT LIKE '%[^a-z0-9-]%');
+GO
+
+-- Ảnh trong bộ sưu tập: mô tả ảnh (alt text)
+IF COL_LENGTH('dbo.LookbookItems', 'AltText') IS NULL
+    ALTER TABLE dbo.LookbookItems ADD AltText NVARCHAR(200) NULL;
+GO
+
+-- Điểm nổi bật
+IF OBJECT_ID('dbo.LookbookHighlights', 'U') IS NULL
+CREATE TABLE dbo.LookbookHighlights (
+    HighlightId INT IDENTITY(1,1) PRIMARY KEY,
+    LookbookId  INT           NOT NULL,
+    Title       NVARCHAR(100) NOT NULL,
+    Description NVARCHAR(300) NULL,
+    SortOrder   INT           NOT NULL DEFAULT 0,
+
+    CONSTRAINT FK_LookbookHighlights_Lookbook FOREIGN KEY (LookbookId)
+        REFERENCES dbo.Lookbooks(LookbookId) ON DELETE CASCADE
 );
 GO
 
@@ -1150,6 +1294,13 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_HeroSlides_Order' AND 
     CREATE INDEX IX_HeroSlides_Order ON dbo.HeroSlides(IsActive, SortOrder);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_HeroTickers_Order' AND object_id = OBJECT_ID('dbo.HeroTickers'))
     CREATE INDEX IX_HeroTickers_Order ON dbo.HeroTickers(IsActive, SortOrder);
+-- v17
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Lookbooks_Slug' AND object_id = OBJECT_ID('dbo.Lookbooks'))
+    CREATE UNIQUE INDEX UX_Lookbooks_Slug ON dbo.Lookbooks(Slug) WHERE Slug IS NOT NULL;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Lookbooks_Public' AND object_id = OBJECT_ID('dbo.Lookbooks'))
+    CREATE INDEX IX_Lookbooks_Public ON dbo.Lookbooks(Status, IsActive, SortOrder);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_LookbookHighlights_Lookbook' AND object_id = OBJECT_ID('dbo.LookbookHighlights'))
+    CREATE INDEX IX_LookbookHighlights_Lookbook ON dbo.LookbookHighlights(LookbookId, SortOrder);
 GO
 
 /* =====================================================
@@ -1282,6 +1433,7 @@ GROUP BY p.ProductId, p.ProductName, p.MainImageUrl;
 GO
 
 -- Lookbook page: each photo with its tagged product (if any) (v12: chỉ còn SalePrice)
+-- Lưu ý v17: view này chỉ lọc IsActive. Trang khách nên dùng vw_LookbookPublic (hoặc điều kiện công khai ở đầu file).
 CREATE OR ALTER VIEW dbo.vw_LookbookDetail
 AS
 SELECT
@@ -1328,6 +1480,36 @@ FROM (
 JOIN dbo.Products AS p ON p.ProductId = x.ProductId AND p.IsActive = 1
 GROUP BY x.LookbookId, p.ProductId, p.ProductName, p.MainImageUrl,
          p.SalePrice, p.Audience, p.AvgRating, p.ReviewCount;
+GO
+
+-- v17: bộ sưu tập đang được phép công khai cho khách
+-- (đã xuất bản, bật, và nằm trong khoảng thời gian hiển thị).
+CREATE OR ALTER VIEW dbo.vw_LookbookPublic
+AS
+SELECT
+    l.LookbookId,
+    l.Title,
+    l.Slug,
+    l.Description,
+    l.ShortDescription,
+    l.Introduction,
+    l.Story,
+    l.CoverImageUrl,
+    l.BannerImageUrl,
+    l.VideoUrl,
+    l.ReleaseLabel,
+    l.IsFeatured,
+    l.SortOrder,
+    l.SeoTitle,
+    l.SeoDescription,
+    l.OgImageUrl,
+    l.CreatedAt,
+    (SELECT COUNT(*) FROM dbo.LookbookItems AS li WHERE li.LookbookId = l.LookbookId) AS PhotoCount
+FROM dbo.Lookbooks AS l
+WHERE l.IsActive = 1
+  AND l.Status = 'PUBLISHED'
+  AND (l.PublishAt   IS NULL OR l.PublishAt   <= GETDATE())
+  AND (l.UnpublishAt IS NULL OR l.UnpublishAt >  GETDATE());
 GO
 
 -- Cart page: items with live price, stock and line total
@@ -1549,14 +1731,15 @@ GO
    15. CATALOG SEED
    Categories và Products để TRỐNG: admin tự thêm trong trang quản trị.
    (Lookbooks mẫu vẫn giữ, nhưng chưa có sản phẩm nào gắn vào.)
+   v17: 2 bộ mẫu được tạo ở trạng thái PUBLISHED (kèm slug) để trang khách vẫn hiện như trước.
    ===================================================== */
 IF NOT EXISTS (SELECT 1 FROM dbo.Lookbooks WHERE Title = N'Amber Street')
-    INSERT INTO dbo.Lookbooks (Title, Description, CoverImageUrl, SortOrder)
-    VALUES (N'Amber Street', N'Phối đồ đường phố với tông cam hổ phách.', N'lookbook-amber-cover.jpg', 1);
+    INSERT INTO dbo.Lookbooks (Title, Slug, Description, CoverImageUrl, SortOrder, Status)
+    VALUES (N'Amber Street', 'amber-street', N'Phối đồ đường phố với tông cam hổ phách.', N'lookbook-amber-cover.jpg', 1, 'PUBLISHED');
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Lookbooks WHERE Title = N'Daily Run')
-    INSERT INTO dbo.Lookbooks (Title, Description, CoverImageUrl, SortOrder)
-    VALUES (N'Daily Run', N'Nhẹ, êm và gọn cho những buổi chạy mỗi ngày.', N'lookbook-run-cover.jpg', 2);
+    INSERT INTO dbo.Lookbooks (Title, Slug, Description, CoverImageUrl, SortOrder, Status)
+    VALUES (N'Daily Run', 'daily-run', N'Nhẹ, êm và gọn cho những buổi chạy mỗi ngày.', N'lookbook-run-cover.jpg', 2, 'PUBLISHED');
 GO
 
 /* Ví dụ gắn sản phẩm vào bộ sưu tập (sau khi admin đã thêm sản phẩm; đổi Id cho đúng):
@@ -1687,6 +1870,7 @@ UNION ALL SELECT 'ProductImages',       COUNT(*) FROM dbo.ProductImages
 UNION ALL SELECT 'Lookbooks',           COUNT(*) FROM dbo.Lookbooks
 UNION ALL SELECT 'LookbookItems',       COUNT(*) FROM dbo.LookbookItems
 UNION ALL SELECT 'LookbookProducts',    COUNT(*) FROM dbo.LookbookProducts
+UNION ALL SELECT 'LookbookHighlights',  COUNT(*) FROM dbo.LookbookHighlights
 UNION ALL SELECT 'CartItems',           COUNT(*) FROM dbo.CartItems
 UNION ALL SELECT 'Orders',              COUNT(*) FROM dbo.Orders
 UNION ALL SELECT 'OrderDetails',        COUNT(*) FROM dbo.OrderDetails
@@ -1712,6 +1896,12 @@ SELECT * FROM dbo.vw_ProductCards;
 SELECT TOP 5 * FROM dbo.vw_BestSellingProducts ORDER BY TotalSold DESC;
 SELECT * FROM dbo.vw_LookbookDetail ORDER BY LookbookSortOrder, ItemSortOrder;
 SELECT * FROM dbo.vw_LookbookProducts ORDER BY LookbookId, SortOrder, ProductId;
+SELECT LookbookId, Title, Slug, Status, IsActive, IsFeatured, PublishAt, UnpublishAt FROM dbo.Lookbooks ORDER BY SortOrder;
+SELECT * FROM dbo.vw_LookbookPublic ORDER BY SortOrder;
+SELECT * FROM dbo.LookbookHighlights ORDER BY LookbookId, SortOrder;
+SELECT CategoryId, CategoryName, ParentId, SkuPrefix FROM dbo.Categories ORDER BY CategoryId;
+SELECT ProductId, ProductName, ProductCode FROM dbo.Products ORDER BY ProductId;
+SELECT ProductDetailId, ProductId, Size, Sku, StockQuantity FROM dbo.ProductDetails ORDER BY ProductId, Size;
 SELECT * FROM dbo.vw_StockOverview ORDER BY ProductName, Size;
 SELECT * FROM dbo.vw_StockReceiptSummary ORDER BY CreatedAt DESC;
 SELECT TOP 50 * FROM dbo.vw_StockMovementDetail ORDER BY CreatedAt DESC;
@@ -1726,55 +1916,6 @@ SELECT PageId, Slug, Title, FooterGroup, SortOrder, IsActive FROM dbo.SitePages 
 SELECT * FROM dbo.HeroSlides ORDER BY SortOrder;
 SELECT * FROM dbo.HeroTickers ORDER BY SortOrder;
 GO
-
-/* =====================================================
-   GHI CHÚ v12 - CODE PHẢI SỬA THEO (Java / JSP)
-   - Entity Product: xóa field originalPrice và discountPercent, giữ salePrice.
-   - ProductForm / DTO: xóa originalPrice. Form chỉ gửi salePrice.
-   - ProductService: bỏ kiểm tra "giá bán phải <= giá gốc" nếu có.
-   - JSP có hiện giá gạch ngang / "-30%": bỏ ${p.originalPrice}, ${p.discountPercent}
-     (trang chủ, shop, chi tiết sản phẩm, bộ sưu tập, admin products).
-   - Nếu ở trang quản trị đã dùng ô ẩn originalPrice (bản tạm), có thể xóa ô ẩn + đoạn JS đồng bộ.
-   - Cột mới Audience (ADULT / KIDS): thêm field audience vào Product, ProductForm; form sản phẩm có ô
-     "Đối tượng"; trang /shop có bộ lọc ?audience=KIDS; header có mục "Giày trẻ em".
-   - Badge tự động: bỏ field badge khỏi Product, ProductForm; bỏ ô "Nhãn" ở product-form.jsp.
-     Product.getBadge() trả về nhãn tính từ số đã bán + điểm đánh giá nên ${p.badge} trong JSP vẫn dùng được.
-
-   GHI CHÚ v13 - CODE PHẢI SỬA THEO (Java / JSP)
-   - Entity Review: thêm isVisible (boolean), adminReply (String), repliedAt, updatedAt (LocalDateTime).
-   - Trang chi tiết sản phẩm: chỉ liệt kê đánh giá có IsVisible = 1; hiện AdminReply (nếu có) dưới mỗi đánh giá.
-   - Khách sửa đánh giá: cập nhật Rating / Comment và gán UpdatedAt = GETDATE().
-   - Sau mỗi lần thêm / sửa / xóa / ẩn / hiện đánh giá: gọi EXEC dbo.sp_RefreshProductRating @ProductId
-     (ví dụ JPA: @Procedure / EntityManager.createNativeQuery). Thay cho việc tự tính AvgRating trong Java.
-   - Trang admin "Đánh giá": đọc từ dbo.vw_ReviewAdmin; nút Ẩn / Hiện (đổi IsVisible), ô Trả lời (ghi AdminReply + RepliedAt).
-
-   GHI CHÚ v14 - CODE PHẢI SỬA THEO (Java / JSP)
-   - ReviewService: bỏ đoạn kiểm tra "tài khoản đã đánh giá sản phẩm này chưa" (existsByProductIdAndAccountId...);
-     mỗi lần khách gửi form là INSERT 1 dòng Reviews mới.
-   - Entity Review: nếu có @UniqueConstraint(columnNames = {"productId","accountId"}) thì xóa đi.
-   - Repository: bỏ / không dùng findByProductIdAndAccountId trả về 1 kết quả (sẽ lỗi khi có nhiều dòng).
-   - Trang chi tiết sản phẩm: hiện danh sách ORDER BY CreatedAt DESC, mỗi đánh giá kèm ngày giờ (CreatedAt).
-
-   GHI CHÚ v15 - CODE PHẢI SỬA THEO (Java / JSP)
-   - Entity MomoWallet (WalletId, AccountId, Balance, CreatedAt, UpdatedAt) và
-     MomoTransaction (TransId, WalletId, OrderId, TransType, Amount, BalanceBefore, BalanceAfter,
-     TransCode, CreatedAt) + 2 repository tương ứng.
-   - Lần đầu khách vào trang MoMo: nếu chưa có ví thì INSERT ví mới (Balance mặc định 100000000 = 100 triệu).
-   - Thanh toán bằng MoMo (nên làm trong 1 @Transactional): kiểm tra Balance >= TotalAmount,
-     trừ Balance, ghi MomoTransactions (TransType = 'PAY', Amount là số ÂM), đặt Orders.PaymentMethod = 'MOMO'.
-   - Hủy đơn đã thanh toán MoMo: cộng Balance lại, ghi MomoTransactions (TransType = 'REFUND', Amount là số DƯƠNG).
-   - TransCode: mã giả, vd "MM" + thời gian + số ngẫu nhiên (ví dụ MM1733650000000123, tối đa 40 ký tự); cột UNIQUE nên nếu 2 giao dịch
-     cùng giây thì thêm hậu tố ngẫu nhiên để khỏi trùng.
-   - Form đặt hàng (checkout.jsp) thêm lựa chọn "Ví MoMo"; ProductService / OrderService chấp nhận PaymentMethod = MOMO.
-   - Luồng kho (v9) giữ nguyên: đơn MoMo vẫn chỉ trừ tồn kho khi PaymentStatus chuyển sang PAID.
-
-   GHI CHÚ v16 - CODE PHẢI SỬA THEO (Java / JSP)
-   - Entity HeroSlide (slideId, tabLabel, tag, title1, title2, subtitle, btn1Text, btn1Url, btn2Text, btn2Url,
-     imageUrl, bgImageUrl, bigWord, badgeText, colorDark, colorLight, colorAccent, imageRotate, imageFlip,
-     sortOrder, isActive, createdAt, updatedAt) và HeroTicker (tickerId, content, sortOrder, isActive, createdAt)
-     + 2 repository tương ứng.
-   - Trang chủ: đọc slide bằng WHERE IsActive = 1 ORDER BY SortOrder, dòng chữ chạy cũng vậy
-     (thay cho nội dung đang viết cứng trong home.jsp). Nếu 2 bảng rỗng thì nên có bản dự phòng để banner không trống.
-   - Trang admin "Banner": thêm / sửa / xóa / bật tắt / đổi thứ tự slide và dòng chữ chạy.
-     Màu nhập dạng #RRGGBB (DB có CHECK), góc xoay ImageRotate trong khoảng -45..45.
-   ===================================================== */
+SELECT CategoryId, CategoryName, ParentId, SkuPrefix FROM dbo.Categories;
+SELECT ProductId, ProductName, ProductCode FROM dbo.Products;
+SELECT ProductDetailId, Size, Sku FROM dbo.ProductDetails;

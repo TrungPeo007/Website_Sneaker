@@ -153,13 +153,13 @@
                             <input type="color" id="colorAccent" name="colorAccent" value="${slide.colorAccent}">
                         </div>
                     </div>
-                    <div class="bn-row">
+                    <!-- <div class="bn-row">
                         <div class="bn-field">
                             <label for="badgeText">Chữ chạy quanh tem tròn</label>
                             <input class="bn-input" type="text" id="badgeText" name="badgeText" maxlength="60" value="<c:out value='${slide.badgeText}'/>" placeholder="Giảm 200.000đ cho thành viên mới">
                             <small>Để trống thì không hiện tem. Nên dài khoảng 25 đến 40 ký tự cho vòng tròn đều đẹp.</small>
                         </div>
-                    </div>
+                    </div> -->
                 </fieldset>
 
                 <label class="bn-check">

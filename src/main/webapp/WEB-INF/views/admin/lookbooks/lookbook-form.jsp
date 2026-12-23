@@ -49,11 +49,39 @@
 
     .lbs-none { padding: 22px 16px; text-align: center; font-size: 13.5px; color: #9A8C7E; }
 
-    @media (max-width: 700px) { .lbs-list { grid-template-columns: minmax(0, 1fr); } }
+    /* Nhóm tiêu đề lớn trong form */
+    .sec-h {
+        margin: 34px 0 6px; padding-top: 22px; border-top: 2px solid #F3E6CB;
+        font-size: 13px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: #D97706;
+    }
+    .sec-h:first-of-type { margin-top: 8px; border-top: 0; padding-top: 0; }
+
+    /* Điểm nổi bật */
+    .hl-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) auto; gap: 10px; margin-bottom: 10px; align-items: start; }
+    .hl-row input[type="text"] {
+        width: 100%; padding: 10px 12px; border: 1.5px solid #F2D9A8; border-radius: 0; background: #fff; font: inherit;
+    }
+    .hl-row input[type="text"]:focus { outline: none; border-color: #F7941D; }
+    .hl-tools { display: flex; gap: 4px; }
+    .hl-btn {
+        width: 38px; height: 40px; border: 1.5px solid #F2D9A8; border-radius: 0; background: #fff;
+        font: inherit; font-size: 16px; line-height: 1; cursor: pointer; color: #5C4430;
+    }
+    .hl-btn:hover:not(:disabled) { background: #FFF6E6; border-color: #F7941D; }
+    .hl-btn.del:hover:not(:disabled) { background: #E5484D; border-color: #E5484D; color: #fff; }
+    .hl-btn:disabled { opacity: .35; cursor: default; }
+
+    .alt-input { margin-top: 6px; }
+
+    @media (max-width: 700px) {
+        .lbs-list { grid-template-columns: minmax(0, 1fr); }
+        .hl-row { grid-template-columns: minmax(0, 1fr); }
+        .hl-tools { justify-content: flex-end; }
+    }
 </style>
 
         <h1 class="page-title">${empty form.id ? 'Thêm bộ sưu tập mới' : 'Chỉnh sửa bộ sưu tập'}</h1>
-        <p class="page-sub">Chọn các sản phẩm thuộc bộ sưu tập (ví dụ hàng mới ra, Thu Đông) và thêm ảnh phối đồ. Khách bấm vào bộ sưu tập sẽ thấy đúng những sản phẩm đó.</p>
+        <p class="page-sub">Nhập nội dung, ảnh và sản phẩm cho bộ sưu tập. Phần nào để trống thì trang khách tự ẩn phần đó, không hiện khung rỗng. Chỉ ghi thông tin có thật.</p>
 
         <c:if test="${not empty error}">
             <div class="alert"><c:out value="${error}"/></div>
@@ -64,6 +92,9 @@
                 <input type="hidden" name="id" value="${form.id}">
             </c:if>
 
+            <%-- ================= THÔNG TIN CƠ BẢN ================= --%>
+            <div class="sec-h">Thông tin cơ bản</div>
+
             <div class="field">
                 <label class="f" for="title">Tên bộ sưu tập <span class="req">*</span></label>
                 <input type="text" id="title" name="title" maxlength="150" required autofocus
@@ -71,8 +102,29 @@
                        value="<c:out value='${form.title}'/>">
             </div>
 
+            <div class="field-row">
+                <div class="field">
+                    <label class="f" for="slug">Slug (đường dẫn) <span class="opt">(tuỳ chọn)</span></label>
+                    <input type="text" id="slug" name="slug" maxlength="160" placeholder="VD: amber-street"
+                           value="<c:out value='${form.slug}'/>">
+                    <div class="hint">Chữ thường không dấu, số, gạch ngang, bắt đầu bằng chữ cái. Để trống sẽ tự tạo từ tên.</div>
+                </div>
+                <div class="field">
+                    <label class="f" for="releaseLabel">Mùa / thời gian phát hành <span class="opt">(tuỳ chọn)</span></label>
+                    <input type="text" id="releaseLabel" name="releaseLabel" maxlength="60" placeholder="VD: Thu Đông 2026"
+                           value="<c:out value='${form.releaseLabel}'/>">
+                </div>
+            </div>
+
             <div class="field">
-                <label class="f" for="description">Mô tả <span class="opt">(tuỳ chọn)</span></label>
+                <label class="f" for="shortDescription">Mô tả ngắn <span class="opt">(hiện ở danh sách và banner)</span></label>
+                <input type="text" id="shortDescription" name="shortDescription" maxlength="300"
+                       placeholder="Một câu ngắn gọn về phong cách của bộ sưu tập"
+                       value="<c:out value='${form.shortDescription}'/>">
+            </div>
+
+            <div class="field">
+                <label class="f" for="description">Mô tả chi tiết <span class="opt">(tuỳ chọn, dùng khi chưa có mô tả ngắn)</span></label>
                 <textarea id="description" name="description" maxlength="1000"
                           placeholder="Một hai câu giới thiệu phong cách của bộ sưu tập"><c:out value="${form.description}"/></textarea>
             </div>
@@ -84,9 +136,59 @@
                            value="${empty form.sortOrder ? 0 : form.sortOrder}">
                     <div class="hint">Số nhỏ đứng trước.</div>
                 </div>
+                <div class="field">
+                    <label class="f">Nhãn ở trang danh sách</label>
+                    <%-- Ô ẩn "_featured": báo cho Spring biết checkbox có mặt trong form, bỏ tick thì mới lưu là false --%>
+                    <input type="hidden" name="_featured" value="on">
+                    <label class="check">
+                        <input type="checkbox" name="featured" value="true" ${form.featured ? 'checked' : ''}>
+                        Đánh dấu "Nổi bật"
+                    </label>
+                </div>
             </div>
 
-            <%-- ===== Sản phẩm thuộc bộ sưu tập ===== --%>
+            <%-- ================= NỘI DUNG ================= --%>
+            <div class="sec-h">Nội dung</div>
+
+            <div class="field">
+                <label class="f" for="introduction">Giới thiệu bộ sưu tập <span class="opt">(tuỳ chọn)</span></label>
+                <textarea id="introduction" name="introduction" maxlength="5000" rows="5"
+                          placeholder="Tổng quan, chủ đề chính, cảm hứng và thông điệp. Tránh lặp lại nguyên văn mô tả ở banner."><c:out value="${form.introduction}"/></textarea>
+                <div class="hint">Xuống dòng sẽ được giữ nguyên khi hiện cho khách.</div>
+            </div>
+
+            <div class="field">
+                <label class="f" for="story">Câu chuyện bộ sưu tập <span class="opt">(tuỳ chọn)</span></label>
+                <textarea id="story" name="story" maxlength="5000" rows="5"
+                          placeholder="Ý nghĩa tên gọi, cảm hứng thiết kế, chi tiết đặc trưng, điểm khác biệt."><c:out value="${form.story}"/></textarea>
+            </div>
+
+            <div class="field">
+                <div class="lbp-head">
+                    <label class="f">Điểm nổi bật <span class="opt">(tuỳ chọn, tối đa 12)</span></label>
+                    <button type="button" class="btn-sm" id="hlAdd">+ Thêm điểm nổi bật</button>
+                </div>
+                <div id="hlList">
+                    <c:forEach var="h" items="${form.highlights}" varStatus="st">
+                        <div class="hl-row">
+                            <input type="text" data-h="title" name="highlights[${st.index}].title" maxlength="100"
+                                   placeholder="Tiêu đề ngắn" value="<c:out value='${h.title}'/>">
+                            <input type="text" data-h="description" name="highlights[${st.index}].description" maxlength="300"
+                                   placeholder="Mô tả ngắn (tuỳ chọn)" value="<c:out value='${h.description}'/>">
+                            <div class="hl-tools">
+                                <button type="button" class="hl-btn" data-act="up" aria-label="Dời lên">↑</button>
+                                <button type="button" class="hl-btn" data-act="down" aria-label="Dời xuống">↓</button>
+                                <button type="button" class="hl-btn del" data-act="del" aria-label="Xóa">×</button>
+                            </div>
+                        </div>
+                    </c:forEach>
+                </div>
+                <div class="lbp-empty" id="hlEmpty">Chưa có điểm nổi bật nào. Chỉ ghi điều đã được xác nhận (phối màu, chất liệu, chi tiết thiết kế...).</div>
+            </div>
+
+            <%-- ================= SẢN PHẨM ================= --%>
+            <div class="sec-h">Sản phẩm</div>
+
             <div class="field">
                 <label class="f">Sản phẩm thuộc bộ sưu tập <span class="opt">(chọn nhiều)</span></label>
 
@@ -117,7 +219,7 @@
                             </div>
                             <div class="lbs-none" id="prodNoneMsg" hidden>Không tìm thấy sản phẩm nào khớp.</div>
                         </div>
-                        <div class="hint">Sản phẩm đã gắn vào ảnh bên dưới cũng tự hiện trong bộ sưu tập, không cần chọn lại ở đây.</div>
+                        <div class="hint">Sản phẩm đã gắn vào ảnh bên dưới cũng tự hiện trong bộ sưu tập, không cần chọn lại ở đây. Sản phẩm đang ẩn không hiện cho khách.</div>
                     </c:when>
                     <c:otherwise>
                         <div class="lbp-empty">Chưa có sản phẩm nào. Hãy thêm sản phẩm trong trang quản lý sản phẩm trước.</div>
@@ -125,29 +227,47 @@
                 </c:choose>
             </div>
 
-            <%-- ===== Ảnh bìa ===== --%>
-            <div class="field">
-                <label class="f">Ảnh bìa <span class="opt">(tuỳ chọn, để trống sẽ lấy ảnh đầu tiên trong bộ sưu tập)</span></label>
-                <input type="hidden" id="coverImageUrl" name="coverImageUrl"
-                       value="<c:out value='${form.coverImageUrl}'/>">
-                <input type="file" id="coverFile" accept="image/*,.heic,.heif,.avif,.jfif,.jxl,.tif,.tiff" hidden>
+            <%-- ================= HÌNH ẢNH + VIDEO ================= --%>
+            <div class="sec-h">Hình ảnh và video</div>
 
-                <div class="upload-row">
-                    <button type="button" class="btn-sm" id="coverBrowse">Chọn ảnh bìa</button>
-                    <button type="button" class="btn-sm" id="coverClear" hidden>Xóa ảnh bìa</button>
-                    <span class="file-name" id="coverName">Chưa chọn ảnh</span>
+            <c:forEach var="k" items="cover,banner,og">
+                <c:set var="prop" value="${k}ImageUrl" />
+                <div class="field">
+                    <label class="f">
+                        <c:choose>
+                            <c:when test="${k == 'cover'}">Ảnh đại diện <span class="opt">(thumbnail; để trống sẽ lấy ảnh đầu tiên trong bộ sưu tập)</span></c:when>
+                            <c:when test="${k == 'banner'}">Ảnh banner <span class="opt">(ảnh rộng đầu trang chi tiết; để trống sẽ dùng ảnh đại diện)</span></c:when>
+                            <c:otherwise>Ảnh chia sẻ - OG Image <span class="opt">(hiện khi chia sẻ link lên Facebook, Zalo; để trống sẽ dùng ảnh banner)</span></c:otherwise>
+                        </c:choose>
+                    </label>
+                    <input type="hidden" id="${k}ImageUrl" name="${k}ImageUrl" value="<c:out value='${form[prop]}'/>">
+                    <input type="file" id="${k}File" accept="image/*,.heic,.heif,.avif,.jfif,.jxl,.tif,.tiff" hidden>
+
+                    <div class="upload-row">
+                        <button type="button" class="btn-sm" id="${k}Browse">Chọn ảnh</button>
+                        <button type="button" class="btn-sm" id="${k}Clear" hidden>Xóa ảnh</button>
+                        <span class="file-name" id="${k}Name">Chưa chọn ảnh</span>
+                    </div>
+                    <div class="hint" id="${k}Hint">Chọn file ảnh bất kỳ, tối đa 5MB.</div>
+                    <div class="cover-preview">
+                        <span id="${k}Txt">Chưa có ảnh</span>
+                        <img id="${k}Img" alt="Xem trước ảnh">
+                    </div>
                 </div>
-                <div class="hint" id="coverHint">Chọn file ảnh bất kỳ, tối đa 5MB.</div>
-                <div class="cover-preview" id="coverPreview">
-                    <span id="coverTxt">Chưa có ảnh bìa</span>
-                    <img id="coverImg" alt="Xem trước ảnh bìa">
-                </div>
+            </c:forEach>
+
+            <div class="field">
+                <label class="f" for="videoUrl">Video giới thiệu <span class="opt">(tuỳ chọn)</span></label>
+                <input type="text" id="videoUrl" name="videoUrl" maxlength="500"
+                       placeholder="Link YouTube, Vimeo hoặc file .mp4"
+                       value="<c:out value='${form.videoUrl}'/>">
+                <div class="hint">Dán link đầy đủ, bắt đầu bằng https://. Khách bấm vào mới tải video.</div>
             </div>
 
             <%-- ===== Các ảnh trong bộ sưu tập ===== --%>
             <div class="field">
                 <div class="lbp-head">
-                    <label class="f">Ảnh trong bộ sưu tập <span class="opt">(tối đa 24 ảnh)</span></label>
+                    <label class="f">Thư viện ảnh <span class="opt">(tối đa 24 ảnh)</span></label>
                     <button type="button" class="btn-sm" id="photoAdd">+ Thêm ảnh</button>
                 </div>
                 <input type="file" id="photoFile" accept="image/*,.heic,.heif,.avif,.jfif,.jxl,.tif,.tiff" multiple hidden>
@@ -161,6 +281,8 @@
                                        value="<c:out value='${it.imageUrl}'/>">
                                 <input type="text" data-f="caption" name="items[${st.index}].caption" maxlength="300"
                                        placeholder="Chú thích ảnh (tuỳ chọn)" value="<c:out value='${it.caption}'/>">
+                                <input type="text" data-f="altText" name="items[${st.index}].altText" maxlength="200" class="alt-input"
+                                       placeholder="Mô tả ảnh cho SEO / người khiếm thị (tuỳ chọn)" value="<c:out value='${it.altText}'/>">
                                 <select data-f="productId" name="items[${st.index}].productId">
                                     <option value="">Không gắn sản phẩm</option>
                                     <c:forEach var="o" items="${productOptions}">
@@ -181,13 +303,46 @@
                 <div class="hint" id="photoHint">Thứ tự các ảnh ở đây là thứ tự khách nhìn thấy. Gắn sản phẩm vào ảnh thì khách bấm được sang trang sản phẩm.</div>
             </div>
 
+            <%-- ================= XUẤT BẢN ================= --%>
+            <div class="sec-h">Xuất bản</div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label class="f" for="status">Trạng thái</label>
+                    <select id="status" name="status">
+                        <option value="DRAFT" ${form.status == 'DRAFT' ? 'selected' : ''}>Bản nháp (khách không thấy)</option>
+                        <option value="PUBLISHED" ${form.status == 'PUBLISHED' ? 'selected' : ''}>Xuất bản (khách thấy)</option>
+                        <option value="ARCHIVED" ${form.status == 'ARCHIVED' ? 'selected' : ''}>Lưu trữ (ẩn, giữ lại)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label class="f" for="publishAt">Bắt đầu hiển thị <span class="opt">(tuỳ chọn)</span></label>
+                    <input type="datetime-local" id="publishAt" name="publishAt" value="<c:out value='${form.publishAt}'/>">
+                    <div class="hint">Trống = hiện ngay khi xuất bản.</div>
+                </div>
+                <div class="field">
+                    <label class="f" for="unpublishAt">Kết thúc hiển thị <span class="opt">(tuỳ chọn)</span></label>
+                    <input type="datetime-local" id="unpublishAt" name="unpublishAt" value="<c:out value='${form.unpublishAt}'/>">
+                    <div class="hint">Trống = không tự ẩn.</div>
+                </div>
+            </div>
+
+            <%-- ================= SEO ================= --%>
+            <div class="sec-h">SEO</div>
+
             <div class="field">
-                <%-- Ô ẩn "_active": báo cho Spring biết checkbox có mặt trong form, bỏ tick thì mới lưu là false --%>
-                <input type="hidden" name="_active" value="on">
-                <label class="check">
-                    <input type="checkbox" name="active" value="true" ${empty form.id or form.active ? 'checked' : ''}>
-                    Hiển thị cho khách xem
-                </label>
+                <label class="f" for="seoTitle">SEO Title <span class="opt">(tuỳ chọn, nên dưới 60 ký tự)</span></label>
+                <input type="text" id="seoTitle" name="seoTitle" maxlength="160"
+                       placeholder="Để trống sẽ dùng tên bộ sưu tập" value="<c:out value='${form.seoTitle}'/>">
+            </div>
+
+            <div class="field">
+                <label class="f" for="seoDescription">SEO Description <span class="opt">(tuỳ chọn, nên dưới 160 ký tự)</span></label>
+                <textarea id="seoDescription" name="seoDescription" maxlength="320" rows="3"
+                          placeholder="Để trống sẽ dùng mô tả ngắn"><c:out value="${form.seoDescription}"/></textarea>
             </div>
 
             <div class="form-actions">
@@ -203,6 +358,7 @@
         <div class="lbp-fields">
             <input type="hidden" data-f="imageUrl">
             <input type="text" data-f="caption" maxlength="300" placeholder="Chú thích ảnh (tuỳ chọn)">
+            <input type="text" data-f="altText" maxlength="200" class="alt-input" placeholder="Mô tả ảnh cho SEO / người khiếm thị (tuỳ chọn)">
             <select data-f="productId">
                 <option value="">Không gắn sản phẩm</option>
                 <c:forEach var="o" items="${productOptions}">
@@ -214,6 +370,19 @@
             <button type="button" class="lbp-btn" data-act="up" aria-label="Dời lên">↑</button>
             <button type="button" class="lbp-btn" data-act="down" aria-label="Dời xuống">↓</button>
             <button type="button" class="lbp-btn del" data-act="del" aria-label="Xóa ảnh">×</button>
+        </div>
+    </div>
+</template>
+
+<%-- Mẫu một dòng điểm nổi bật --%>
+<template id="hlTpl">
+    <div class="hl-row">
+        <input type="text" data-h="title" maxlength="100" placeholder="Tiêu đề ngắn">
+        <input type="text" data-h="description" maxlength="300" placeholder="Mô tả ngắn (tuỳ chọn)">
+        <div class="hl-tools">
+            <button type="button" class="hl-btn" data-act="up" aria-label="Dời lên">↑</button>
+            <button type="button" class="hl-btn" data-act="down" aria-label="Dời xuống">↓</button>
+            <button type="button" class="hl-btn del" data-act="del" aria-label="Xóa">×</button>
         </div>
     </div>
 </template>
@@ -273,6 +442,60 @@
         updateCount();
     })();
 
+    /* ---------- Điểm nổi bật ---------- */
+    (function () {
+        var MAX_HL = 12;
+        var list = document.getElementById('hlList');
+        var empty = document.getElementById('hlEmpty');
+        var addBtn = document.getElementById('hlAdd');
+        var tpl = document.getElementById('hlTpl');
+
+        function rows() { return Array.prototype.slice.call(list.querySelectorAll('.hl-row')); }
+
+        function refresh() {
+            var rs = rows();
+            rs.forEach(function (row, i) {
+                row.querySelectorAll('[data-h]').forEach(function (el) {
+                    el.name = 'highlights[' + i + '].' + el.getAttribute('data-h');
+                });
+                row.querySelector('[data-act="up"]').disabled = (i === 0);
+                row.querySelector('[data-act="down"]').disabled = (i === rs.length - 1);
+            });
+            empty.hidden = rs.length > 0;
+            addBtn.style.display = rs.length >= MAX_HL ? 'none' : '';
+        }
+
+        addBtn.addEventListener('click', function () {
+            if (rows().length >= MAX_HL) return;
+            var node = tpl.content.firstElementChild.cloneNode(true);
+            list.appendChild(node);
+            refresh();
+            node.querySelector('[data-h="title"]').focus();
+        });
+
+        list.addEventListener('click', function (e) {
+            var btn = e.target.closest('.hl-btn');
+            if (!btn) return;
+            var row = btn.closest('.hl-row');
+            var act = btn.getAttribute('data-act');
+            if (act === 'del') {
+                row.remove();
+            } else if (act === 'up' && row.previousElementSibling) {
+                list.insertBefore(row, row.previousElementSibling);
+            } else if (act === 'down' && row.nextElementSibling) {
+                list.insertBefore(row.nextElementSibling, row);
+            }
+            refresh();
+        });
+
+        // Enter trong ô điểm nổi bật không được gửi form
+        list.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+        document.getElementById('lbForm').addEventListener('submit', refresh);
+
+        refresh();
+    })();
+
+    /* ---------- Ảnh đại diện / banner / OG + thư viện ảnh ---------- */
     (function () {
         var ctx = '${ctx}';
         var MAX_SIZE = 5 * 1024 * 1024;
@@ -316,60 +539,69 @@
             el.className = 'hint' + (type ? ' ' + type : '');
         }
 
-        /* ---------- Ảnh bìa ---------- */
-        var cover = document.getElementById('coverImageUrl');
-        var coverFile = document.getElementById('coverFile');
-        var coverBrowse = document.getElementById('coverBrowse');
-        var coverClear = document.getElementById('coverClear');
-        var coverName = document.getElementById('coverName');
-        var coverHint = document.getElementById('coverHint');
-        var coverImg = document.getElementById('coverImg');
-        var coverTxt = document.getElementById('coverTxt');
-        var coverDefault = coverHint.textContent;
+        /* ----- Ô chọn 1 ảnh (dùng cho: cover, banner, og) ----- */
+        function singleImage(key) {
+            var input = document.getElementById(key + 'ImageUrl');
+            var file = document.getElementById(key + 'File');
+            var browse = document.getElementById(key + 'Browse');
+            var clear = document.getElementById(key + 'Clear');
+            var nameEl = document.getElementById(key + 'Name');
+            var hint = document.getElementById(key + 'Hint');
+            var img = document.getElementById(key + 'Img');
+            var txt = document.getElementById(key + 'Txt');
+            if (!input || !file) return;
 
-        function showCover() {
-            var v = cover.value.trim();
-            var src = resolve(v);
-            coverName.textContent = v || 'Chưa chọn ảnh';
-            coverClear.hidden = !v;
-            if (!src) {
-                coverImg.style.display = 'none';
-                coverTxt.style.display = '';
-                coverTxt.textContent = 'Chưa có ảnh bìa';
-                return;
+            var hintDefault = hint.textContent;
+            var emptyText = txt.textContent;
+
+            function show() {
+                var v = input.value.trim();
+                var src = resolve(v);
+                nameEl.textContent = v || 'Chưa chọn ảnh';
+                clear.hidden = !v;
+                if (!src) {
+                    img.style.display = 'none';
+                    txt.style.display = '';
+                    txt.textContent = emptyText;
+                    return;
+                }
+                img.onload = function () { img.style.display = 'block'; txt.style.display = 'none'; };
+                img.onerror = function () { img.style.display = 'none'; txt.style.display = ''; txt.textContent = 'Không xem trước được ảnh này'; };
+                img.src = src;
             }
-            coverImg.onload = function () { coverImg.style.display = 'block'; coverTxt.style.display = 'none'; };
-            coverImg.onerror = function () { coverImg.style.display = 'none'; coverTxt.style.display = ''; coverTxt.textContent = 'Không xem trước được ảnh này'; };
-            coverImg.src = src;
+
+            browse.addEventListener('click', function () { file.click(); });
+            clear.addEventListener('click', function () {
+                input.value = '';
+                file.value = '';
+                setMsg(hint, hintDefault, '');
+                show();
+            });
+
+            file.addEventListener('change', function () {
+                var f = file.files[0];
+                file.value = '';
+                if (!f) return;
+                var err = check(f);
+                if (err) { setMsg(hint, '"' + f.name + '" ' + err + '.', 'err'); return; }
+
+                uploading++;
+                browse.disabled = true;
+                setMsg(hint, 'Đang tải ảnh lên...', '');
+                upload(f)
+                    .then(function (name) { input.value = name; setMsg(hint, 'Đã tải ảnh lên.', 'ok'); show(); })
+                    .catch(function (e) { setMsg(hint, e.message, 'err'); })
+                    .then(function () { uploading--; browse.disabled = false; });
+            });
+
+            show();
         }
 
-        coverBrowse.addEventListener('click', function () { coverFile.click(); });
-        coverClear.addEventListener('click', function () {
-            cover.value = '';
-            coverFile.value = '';
-            setMsg(coverHint, coverDefault, '');
-            showCover();
-        });
+        singleImage('cover');
+        singleImage('banner');
+        singleImage('og');
 
-        coverFile.addEventListener('change', function () {
-            var file = coverFile.files[0];
-            coverFile.value = '';
-            if (!file) return;
-            var err = check(file);
-            if (err) { setMsg(coverHint, '"' + file.name + '" ' + err + '.', 'err'); return; }
-
-            uploading++;
-            coverBrowse.disabled = true;
-            setMsg(coverHint, 'Đang tải ảnh lên...', '');
-            upload(file)
-                .then(function (name) { cover.value = name; setMsg(coverHint, 'Đã tải ảnh bìa lên.', 'ok'); showCover(); })
-                .catch(function (e) { setMsg(coverHint, e.message, 'err'); })
-                .then(function () { uploading--; coverBrowse.disabled = false; });
-        });
-
-        showCover();
-
-        /* ---------- Các ảnh trong bộ sưu tập ---------- */
+        /* ----- Các ảnh trong thư viện ----- */
         var list = document.getElementById('photoList');
         var addBtn = document.getElementById('photoAdd');
         var photoFile = document.getElementById('photoFile');

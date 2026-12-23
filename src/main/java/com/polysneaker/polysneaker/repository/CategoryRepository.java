@@ -20,4 +20,7 @@ public interface CategoryRepository extends JpaRepository<Category, Integer> {
 
     // Đếm danh mục con của một danh mục
     long countByParentId(Integer parentId);
+
+    // v18: kiểm tra tiền tố SKU đã có hãng khác dùng chưa (khi admin sửa tay tiền tố)
+    boolean existsBySkuPrefixIgnoreCaseAndIdNot(String skuPrefix, Integer id);
 }

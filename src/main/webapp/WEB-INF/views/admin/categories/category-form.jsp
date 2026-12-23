@@ -58,6 +58,19 @@
                 <textarea id="description" name="description" maxlength="500"><c:out value="${form.description}"/></textarea>
             </div>
 
+            <%-- v18: tiền tố mã SKU. Chỉ hiện khi SỬA một danh mục con (hãng).
+                 Thêm mới thì hệ thống tự sinh (Nike -> NK, trùng thì NKM...). --%>
+            <c:if test="${not isNew and not empty form.parentId}">
+                <div class="field">
+                    <label class="f" for="skuPrefix">Tiền tố mã SKU <span class="opt">(tuỳ chọn)</span></label>
+                    <input type="text" id="skuPrefix" name="skuPrefix" maxlength="6"
+                           pattern="[A-Za-z0-9]{2,6}" placeholder="VD: NK"
+                           style="text-transform:uppercase"
+                           value="<c:out value='${form.skuPrefix}'/>">
+                    <div class="hint">2-6 ký tự chữ hoặc số, không dấu, không trùng hãng khác. Mã sản phẩm tạo <b>sau này</b> của hãng sẽ dùng tiền tố mới (vd NK-0012); mã đã cấp giữ nguyên. Để trống nếu không muốn đổi.</div>
+                </div>
+            </c:if>
+
             <div class="field">
                 <%-- Ô ẩn "_active": báo cho Spring biết checkbox có mặt trong form, bỏ tick thì mới lưu là false --%>
                 <input type="hidden" name="_active" value="on">

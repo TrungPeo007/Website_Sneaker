@@ -41,4 +41,8 @@ public class ProductDetail {
 
     @Column(name = "IsActive", nullable = false)
     private boolean active = true;
+
+    // v18: mã từng size do DB tự sinh bằng trigger (vd NK-0012-42), chỉ đọc, không ghi
+    @Column(name = "Sku", insertable = false, updatable = false, length = 40)
+    private String sku;
 }

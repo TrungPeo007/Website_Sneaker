@@ -98,7 +98,9 @@ public class CategoryAdminService {
                 c.isActive(),
                 c.getParent() == null,
                 productCounts.getOrDefault(c.getId(), 0),
-                childCounts.getOrDefault(c.getId(), 0));
+                childCounts.getOrDefault(c.getId(), 0),
+                c.getSkuPrefix());
+                
     }
 
     // ---------- Dữ liệu cho form ----------
@@ -112,6 +114,7 @@ public class CategoryAdminService {
         f.setParentId(c.getParent() == null ? null : c.getParent().getId());
         f.setDescription(c.getDescription());
         f.setActive(c.isActive());
+        f.setSkuPrefix(c.getSkuPrefix());   // v18: nạp tiền tố hiện tại lên form sửa
         return f;
     }
 
@@ -167,6 +170,18 @@ public class CategoryAdminService {
                 }
             }
         }
+
+        // v18: tiền tố SKU (chỉ khi SỬA danh mục; để trống = giữ nguyên tiền tố hiện tại)
+        if (f.getId() != null) {
+            String prefix = f.getSkuPrefix() == null ? "" : f.getSkuPrefix().trim().toUpperCase();
+            if (!prefix.isEmpty()) {
+                if (!prefix.matches("^[A-Z0-9]{2,6}$")) {
+                    errors.put("skuPrefix", "Tiền tố SKU gồm 2-6 ký tự chữ hoặc số, không dấu, không khoảng trắng.");
+                } else if (categoryRepository.existsBySkuPrefixIgnoreCaseAndIdNot(prefix, f.getId())) {
+                    errors.put("skuPrefix", "Tiền tố này đã được hãng khác dùng.");
+                }
+            }
+        }
         return errors;
     }
 
@@ -182,6 +197,11 @@ public class CategoryAdminService {
         c.setDescription(blankToNull(f.getDescription()));
         c.setParent(f.getParentId() == null ? null : categoryRepository.getReferenceById(f.getParentId()));
         c.setActive(f.isActive());
+
+        // v18: chỉ khi SỬA và có nhập thì mới đổi tiền tố. Thêm mới thì để DB tự sinh (NK, NKM...).
+        if (f.getId() != null && f.getSkuPrefix() != null && !f.getSkuPrefix().isBlank()) {
+            c.setSkuPrefix(f.getSkuPrefix().trim().toUpperCase());
+        }
         categoryRepository.save(c);
     }
 

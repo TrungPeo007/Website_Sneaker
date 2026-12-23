@@ -15,4 +15,5 @@ public class CategoryRow {
     private boolean root;           // true = danh mục gốc (nhóm)
     private int productCount;       // số sản phẩm đang thuộc danh mục
     private int childCount;         // số danh mục con
+    private String skuPrefix;       // v18: tiền tố mã SKU của hãng (null với nhóm gốc)
 }

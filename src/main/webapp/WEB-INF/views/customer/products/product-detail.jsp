@@ -147,7 +147,7 @@
             </div>
 
             <div class="pd-meta">
-                <div><span>Mã sản phẩm</span><b>PS-<fmt:formatNumber value="${product.id}" pattern="0000" /></b></div>
+               <div><span>Mã sản phẩm</span><b><c:out value="${product.sku}" /></b></div>
                 <c:if test="${not empty product.category}">
                     <div><span>Danh mục</span><b><c:out value="${product.category.name}" /></b></div>
                 </c:if>

@@ -28,7 +28,7 @@
                     <circle cx="11" cy="11" r="7"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
-                <input type="text" id="search" class="search" placeholder="Tìm theo tên danh mục..." autocomplete="off">
+                <input type="text" id="search" class="search" placeholder="Tìm theo tên hoặc tiền tố SKU..." autocomplete="off">
             </div>
         </div>
 
@@ -38,6 +38,7 @@
                     <thead>
                     <tr>
                         <th>Danh mục</th>
+                        <th>Tiền tố SKU</th>
                         <th>Mô tả</th>
                         <th>Nội dung</th>
                         <th>Trạng thái</th>
@@ -47,13 +48,19 @@
                     <tbody id="rows">
                     <c:forEach var="r" items="${rows}">
                         <tr class="${r.root ? 'is-root' : 'is-child'}"
-                            data-search="<c:out value='${fn:toLowerCase(r.name)}'/>">
+                            data-search="<c:out value='${fn:toLowerCase(r.name)} ${fn:toLowerCase(r.skuPrefix)}'/>">
                             <td>
                                 <div class="c-name">
                                     <c:if test="${not r.root}"><span class="tree">└</span></c:if>
                                     <span><c:out value="${r.name}"/></span>
                                     <c:if test="${r.root}"><span class="tag">Nhóm</span></c:if>
                                 </div>
+                            </td>
+                            <td>
+                                <c:choose>
+                                    <c:when test="${empty r.skuPrefix}">—</c:when>
+                                    <c:otherwise><b><c:out value="${r.skuPrefix}"/></b></c:otherwise>
+                                </c:choose>
                             </td>
                             <td class="c-desc">
                                 <c:choose>
@@ -102,6 +109,8 @@
             <b>Nhóm</b> (danh mục gốc, ví dụ Shoes) dùng để gom các danh mục con. Sản phẩm chỉ được gắn vào <b>danh mục con</b>
             (ví dụ Nike Jordan), và các danh mục con đang hiện sẽ xuất hiện trong menu "Sản Phẩm" ngoài cửa hàng.
             Danh mục đang có sản phẩm hoặc danh mục con thì không xóa được, hãy chuyển sản phẩm đi hoặc chuyển sang "Đã ẩn".
+            <br><b>Tiền tố SKU</b> do hệ thống tự sinh khi thêm danh mục con (Nike → NK, trùng thì NKM...). Bấm "Sửa" để đổi tiền tố;
+            mã sản phẩm tạo sau sẽ dùng tiền tố mới, mã đã cấp giữ nguyên.
         </p>
 
 <script>

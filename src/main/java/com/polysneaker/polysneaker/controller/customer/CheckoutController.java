@@ -1,5 +1,6 @@
 package com.polysneaker.polysneaker.controller.customer;
 
+import com.polysneaker.polysneaker.dto.LoginUser;
 import com.polysneaker.polysneaker.security.CurrentUser;
 import com.polysneaker.polysneaker.service.Cart.Cart;
 import com.polysneaker.polysneaker.service.Cart.CartService;
@@ -25,6 +26,9 @@ import java.util.Set;
 @Controller
 public class CheckoutController {
 
+    private static final String STAFF_MSG =
+            "Tài khoản quản trị không thể mua hàng. Hãy đăng nhập bằng tài khoản khách hàng.";
+
     private final CartService cartService;
     private final OrderService orderService;
     private final DiscountService discountService;
@@ -37,6 +41,12 @@ public class CheckoutController {
         this.cartService = cartService;
         this.orderService = orderService;
         this.discountService = discountService;
+    }
+
+    /** true nếu đang đăng nhập bằng tài khoản nội bộ (ADMIN, BOD, kho...). Chỉ CUSTOMER mới được mua hàng. */
+    private boolean isStaff(HttpSession session) {
+        Object o = session.getAttribute(LoginUser.SESSION_KEY);
+        return o instanceof LoginUser lu && !"CUSTOMER".equals(lu.getRole());
     }
 
     /**
@@ -53,6 +63,12 @@ public class CheckoutController {
 
         if (u == null) {
             return "redirect:/login";
+        }
+
+        // Tài khoản nội bộ không được thanh toán
+        if (isStaff(session)) {
+            ra.addFlashAttribute("error", STAFF_MSG);
+            return "redirect:/";
         }
 
         Cart cart = cartService.load(
@@ -93,6 +109,12 @@ public class CheckoutController {
 
         if (u == null) {
             return "redirect:/login";
+        }
+
+        // Tài khoản nội bộ không được đặt hàng (chặn cả khi gửi form thủ công)
+        if (isStaff(session)) {
+            ra.addFlashAttribute("error", STAFF_MSG);
+            return "redirect:/";
         }
 
         Set<Integer> ids = CartService.parseIds(

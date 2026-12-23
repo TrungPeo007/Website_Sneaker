@@ -72,7 +72,11 @@
                         </a>
 
                         <nav class="nav">
-                            <a href="${ctx}/" class="${activeMenu == 'home' ? 'active' : ''}">Trang Chủ</a>
+                            <a href="${ctx}/" class="${activeMenu == 'home' ? 'active' : ''}">
+                                <!-- <img src="${ctx}/static/assets/images/logo_poly_store.png" alt=""
+                                    style="height:20px; vertical-align:middle; margin-right:6px"> -->
+                                Trang Chủ
+                            </a>
 
                             <%-- Sản Phẩm: bấm để mở menu xổ xuống. "Tất cả sản phẩm" cố định, các mục còn lại lấy từ
                                 bảng Categories --%>
@@ -108,7 +112,7 @@
 
                                 <a href="${ctx}/lookbooks" class="${activeMenu == 'lookbook' ? 'active' : ''}">Bộ Sưu
                                     Tập</a>
-                                <a href="${ctx}/blog" class="${activeMenu == 'blog' ? 'active' : ''}">Bài Viết</a>
+                                <a href="${ctx}/blog" class="${activeMenu == 'blog' ? 'active' : ''}">Tin tức</a>
                         </nav>
 
                         <div class="header-actions">

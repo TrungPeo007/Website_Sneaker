@@ -11,10 +11,10 @@ public class LookbookPhotoDto {
     private Integer id;
     private String imageUrl;
     private String caption;
+    private String altText;
     private Integer productId;
     private String productName;
     private BigDecimal salePrice;
-    private Integer discountPercent;
 
     /** Ảnh có gắn sản phẩm đang bán hay không. */
     public boolean isHasProduct() {
