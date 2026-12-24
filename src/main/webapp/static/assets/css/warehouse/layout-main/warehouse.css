@@ -497,3 +497,179 @@ body .logout-btn.cancel:hover {
     text-transform: uppercase;
     letter-spacing: 1px;
 }
+
+/* ===== Nút và popup đăng xuất (màu lấy từ phần trên của file) ===== */
+.side-foot .logout-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 14px 6px 6px;
+    border: 2px solid;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: transform .2s, box-shadow .2s;
+}
+
+.side-foot .logout-link:hover {
+    transform: translate(-2px, -2px);
+}
+
+.side-foot .lo-icon {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+}
+
+.logout-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, .6);
+    backdrop-filter: blur(2px);
+}
+
+.logout-modal.show {
+    display: flex;
+}
+
+.logout-box {
+    width: 90%;
+    max-width: 390px;
+    padding: 28px 24px 24px;
+    border: 2px solid;
+    text-align: center;
+}
+
+.logout-icon {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 14px;
+    border-radius: 6px;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 54px;
+}
+
+.logout-box h3 {
+    margin: 0 0 6px;
+    font-size: 21px;
+}
+
+.logout-box p {
+    margin: 0 0 22px;
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.logout-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.logout-btn {
+    flex: 1;
+    padding: 11px 0;
+    border: 2px solid;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+/* ===== Menu dropdown ===== */
+.side-nav .side-group-toggle {
+    display: flex;
+    justify-content: space-between;
+    cursor: pointer;
+}
+
+.side-group .chev {
+    transition: transform .2s;
+}
+
+.side-group.open .chev {
+    transform: rotate(180deg);
+}
+
+.side-nav .side-sub {
+    display: none;
+}
+
+.side-nav .side-group.open .side-sub {
+    display: block;
+}
+
+.side-nav .side-sub a {
+    display: block;
+    padding-left: 34px;
+    font-size: .93em;
+}
+
+/* ===== Trang tổng quan ===== */
+.kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+}
+
+.kpi {
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--orange);
+    border-radius: 6px;
+    padding: 14px 18px;
+    background: var(--panel);
+}
+
+.kpi span {
+    display: block;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.kpi b {
+    font-size: 30px;
+}
+
+.task {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    padding: 18px;
+    margin-bottom: 14px;
+}
+
+.task header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.task table {
+    margin-bottom: 10px;
+}
+
+.task input[type=number] {
+    width: 90px;
+}
+
+.scroll {
+    overflow-x: auto;
+}
+
+.bar {
+    width: 140px;
+    height: 8px;
+    accent-color: var(--orange);
+}

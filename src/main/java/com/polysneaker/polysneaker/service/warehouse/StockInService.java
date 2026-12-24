@@ -64,8 +64,12 @@ public class StockInService {
             throw new IllegalArgumentException("Số lượng kiểm nhận không hợp lệ.");
         }
         Integer id = jdbc.queryForObject(
-                "INSERT INTO dbo.ReceiptDeliveries (ReceiptId, ReceivedBy, Note) OUTPUT inserted.DeliveryId "
-                        + "SELECT ReceiptId, ?, ? FROM dbo.StockReceipts WHERE ReceiptId = ? AND Status = 'APPROVED'",
+                // bảng có trigger nên phải OUTPUT ... INTO
+                "SET NOCOUNT ON; DECLARE @new TABLE (Id INT); "
+                        + "INSERT INTO dbo.ReceiptDeliveries (ReceiptId, ReceivedBy, Note) "
+                        + "OUTPUT inserted.DeliveryId INTO @new "
+                        + "SELECT ReceiptId, ?, ? FROM dbo.StockReceipts WHERE ReceiptId = ? AND Status = 'APPROVED'; "
+                        + "SELECT Id FROM @new;",
                 Integer.class, staffId, note, receiptId);
         int lines = 0;
         for (int i = 0; i < detailIds.size(); i++) {

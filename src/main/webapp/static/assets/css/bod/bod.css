@@ -1,0 +1,478 @@
+/* ===== Giao diện BAN GIÁM ĐỐC: sáng, xanh navy. Độc lập, không dùng CSS kho hay admin ===== */
+:root {
+    color-scheme: light;
+    --bg: #F4F6FB;
+    --panel: #FFFFFF;
+    --line: #E4E9F2;
+    --text: #1E293B;
+    --muted: #64748B;
+    --navy: #14213D;
+    --accent: #2F5BEA;
+    --accent-soft: #EAF0FF;
+    --danger: #C0362C;
+    --shadow: 0 1px 2px rgba(20, 33, 61, .05), 0 8px 24px rgba(20, 33, 61, .06);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    display: flex;
+    min-height: 100vh;
+    font: 14px/1.6 "Be Vietnam Pro", system-ui, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+}
+
+/* Sidebar */
+.side {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    width: 256px;
+    height: 100vh;
+    padding: 24px 16px;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+}
+
+.side-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 6px 24px;
+}
+
+.side-logo {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(135deg, var(--navy), var(--accent));
+}
+
+.side-name {
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.side-role {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.side-nav {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.side-nav a {
+    padding: 11px 14px;
+    border-radius: 10px;
+    color: var(--muted);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background .2s, color .2s, transform .2s;
+}
+
+.side-nav a:hover {
+    background: var(--bg);
+    color: var(--navy);
+    transform: translateX(3px);
+}
+
+.side-nav a.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.logout-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.logout-link:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+.lo-icon {
+    display: grid;
+    place-items: center;
+}
+
+/* Nội dung */
+.content {
+    flex: 1;
+    min-width: 0;
+    padding: 36px 40px;
+}
+
+.content-in {
+    max-width: 1200px;
+    margin: 0 auto;
+    animation: rise .35s ease both;
+}
+
+h1 {
+    margin: 0 0 24px;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--navy);
+    letter-spacing: -.3px;
+}
+
+h3 {
+    margin: 28px 0 12px;
+    font-size: 16px;
+    color: var(--navy);
+}
+
+.back {
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.back:hover {
+    color: var(--accent);
+}
+
+.card {
+    overflow-x: auto;
+    padding: 20px;
+    margin-bottom: 8px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 13px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+}
+
+th {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+tr:last-child td {
+    border-bottom: 0;
+}
+
+tr {
+    transition: background .15s;
+}
+
+tr:hover td {
+    background: #F8FAFF;
+}
+
+td a {
+    color: var(--accent);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+td a:hover {
+    text-decoration: underline;
+}
+
+/* Ô nhập, nút */
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.row>input,
+.row>select {
+    flex: 1;
+    min-width: 180px;
+}
+
+input,
+select {
+    padding: 11px 13px;
+    font: inherit;
+    color: var(--text);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+input:focus,
+select:focus {
+    outline: 0;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.btn {
+    padding: 11px 18px;
+    font: inherit;
+    font-weight: 700;
+    color: #fff;
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s, filter .15s;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(47, 91, 234, .28);
+    filter: brightness(1.05);
+}
+
+.btn:active {
+    transform: translateY(0);
+    box-shadow: none;
+}
+
+.btn.gray {
+    color: var(--navy);
+    background: #fff;
+    border-color: var(--line);
+}
+
+.btn.gray:hover {
+    box-shadow: var(--shadow);
+}
+
+.btn.danger {
+    color: var(--danger);
+    background: #fff;
+    border-color: #F3C9C5;
+}
+
+.inline {
+    display: inline;
+}
+
+.gap-top {
+    margin-top: 14px;
+}
+
+.tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #EEF1F6;
+    color: var(--muted);
+}
+
+.tag.PENDING {
+    background: #FFF4DB;
+    color: #92600A;
+}
+
+.tag.APPROVED {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.tag.COMPLETED {
+    background: #E3F6EA;
+    color: #1B7A43;
+}
+
+.tag.REJECTED,
+.tag.CANCELLED {
+    background: #FDECEA;
+    color: var(--danger);
+}
+
+.alert {
+    padding: 13px 16px;
+    margin-bottom: 18px;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.alert.ok {
+    background: #E3F6EA;
+    color: #1B7A43;
+}
+
+.alert.err {
+    background: #FDECEA;
+    color: var(--danger);
+}
+
+/* Popup đăng xuất */
+.logout-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(20, 33, 61, .45);
+    backdrop-filter: blur(3px);
+}
+
+.logout-modal.show {
+    display: flex;
+}
+
+.logout-box {
+    width: 90%;
+    max-width: 380px;
+    padding: 28px;
+    text-align: center;
+    background: #fff;
+    border-radius: 18px;
+    animation: rise .25s ease both;
+}
+
+.logout-icon {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    font: 800 24px/52px sans-serif;
+    color: var(--danger);
+    background: #FDECEA;
+}
+
+.logout-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.logout-btn {
+    flex: 1;
+    padding: 11px 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.logout-btn.confirm {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+@media (max-width: 800px) {
+    body {
+        flex-direction: column;
+    }
+
+    .side {
+        position: static;
+        width: 100%;
+        height: auto;
+    }
+
+    .content {
+        padding: 20px;
+    }
+}
+
+/* Ô mật khẩu có con mắt */
+.pw {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 180px;
+}
+
+.pw input {
+    width: 100%;
+    padding-right: 44px;
+}
+
+.pw-eye {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    padding: 6px;
+    transform: translateY(-50%);
+    color: var(--muted);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.pw-eye:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+}
+
+select:disabled {
+    color: var(--muted);
+    background: var(--bg);
+    cursor: not-allowed;
+}
+
+/* Nhóm menu */
+.side-title {
+    padding: 0 14px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.side-title.sep {
+    margin-top: 14px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}

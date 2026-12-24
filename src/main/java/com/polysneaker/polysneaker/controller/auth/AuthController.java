@@ -301,7 +301,8 @@ public class AuthController {
     /** Trang mặc định theo role. Thêm role mới (SALES...) thì khai báo ở đây. */
     private static String homeOf(String role) {
         if ("ADMIN".equals(role)) return "/admin";
-        if ("WAREHOUSE".equals(role) || "WAREHOUSE_MANAGER".equals(role) || "BOD".equals(role)) return "/warehouse/receipts";
+        if ("WAREHOUSE".equals(role) || "WAREHOUSE_MANAGER".equals(role)) return "/warehouse/receipts";
+        if ("BOD".equals(role)) return "/bod/branches";
         if ("SALES".equals(role)) return "/pos";
         return "/";
     }

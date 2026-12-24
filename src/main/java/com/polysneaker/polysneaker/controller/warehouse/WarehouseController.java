@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
-/** Khu kho: kho lập và kiểm nhận, quản lý/BOD duyệt theo hạn mức, BOD xác nhận thanh toán. */
+/** Khu kho: chỉ nhân viên kho và trưởng kho. BOD dùng khu /bod riêng. */
 @Controller
 @RequestMapping("/warehouse")
 public class WarehouseController {
@@ -32,14 +32,13 @@ public class WarehouseController {
     private LoginUser staff(HttpSession session) {
         Object o = session.getAttribute(LoginUser.SESSION_KEY);
         return o instanceof LoginUser u
-                && ("WAREHOUSE".equals(u.getRole()) || "WAREHOUSE_MANAGER".equals(u.getRole())
-                        || "BOD".equals(u.getRole())) ? u : null;
+                && ("WAREHOUSE".equals(u.getRole()) || "WAREHOUSE_MANAGER".equals(u.getRole())) ? u : null;
     }
 
-    /** Lập phiếu, kiểm nhận, chi phí: chỉ người bên kho. */
+    /** Lập phiếu, kiểm nhận, chi phí, lập điều chỉnh: chỉ nhân viên kho. Trưởng kho và BOD chỉ xem, duyệt. */
     private static void requireKho(LoginUser u) {
-        if ("BOD".equals(u.getRole())) {
-            throw new IllegalArgumentException("BOD không thao tác nghiệp vụ kho.");
+        if (!"WAREHOUSE".equals(u.getRole())) {
+            throw new IllegalArgumentException("Tài khoản này chỉ được xem và phê duyệt.");
         }
     }
 
@@ -66,7 +65,7 @@ public class WarehouseController {
     public String form(HttpSession session, Model model) {
         LoginUser user = staff(session);
         if (user == null) return "redirect:/login";
-        if ("BOD".equals(user.getRole())) return "redirect:/warehouse/receipts";
+        if (!"WAREHOUSE".equals(user.getRole())) return "redirect:/warehouse/receipts";
         model.addAttribute("variants", jdbc.queryForList(
                 "SELECT d.ProductDetailId, d.Sku, p.ProductName, d.Size, d.StockQuantity "
                         + "FROM ProductDetails d JOIN Products p ON p.ProductId = d.ProductId "
@@ -217,7 +216,7 @@ public class WarehouseController {
     public String edit(@PathVariable int id, @RequestParam List<Integer> detailId,
             @RequestParam List<Integer> quantity, @RequestParam List<BigDecimal> unitCost,
             HttpSession s, RedirectAttributes ra) {
-        return act(id, s, ra, u -> stockIn.updateDraft(id, u.getId(), detailId, quantity, unitCost));
+        return act(id, s, ra, u -> { requireKho(u); stockIn.updateDraft(id, u.getId(), detailId, quantity, unitCost); });
     }
 
     @PostMapping("/receipts/{id}/costs")
