@@ -14,8 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,7 +29,7 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
-    private final JdbcTemplate jdbcTemplate; // [ẢNH PHỤ]
+    private final JdbcTemplate jdbcTemplate;
 
     public ProductService(ProductRepository productRepository,
             CategoryRepository categoryRepository,
@@ -41,6 +43,30 @@ public class ProductService {
     @Transactional(readOnly = true)
     public List<Product> findAllForAdmin() {
         return productRepository.findAllForAdmin();
+    }
+
+    /** ProductId -> {branchQty: tồn các chi nhánh, avgCost: giá vốn bình quân}. */
+    @Transactional(readOnly = true)
+    public Map<Integer, Map<String, Object>> findStockInfo() {
+        String sql = """
+                SELECT d.ProductId AS productId,
+                       SUM(ISNULL(b.Qty, 0)) AS branchQty,
+                       COALESCE(
+                           ROUND(SUM(d.AvgCost * (d.StockQuantity + ISNULL(b.Qty, 0)))
+                               / NULLIF(SUM(CASE WHEN d.AvgCost IS NOT NULL
+                                                 THEN d.StockQuantity + ISNULL(b.Qty, 0) END), 0), 0),
+                           ROUND(AVG(d.AvgCost), 0)) AS avgCost
+                FROM dbo.ProductDetails d
+                LEFT JOIN (SELECT ProductDetailId, SUM(Quantity) AS Qty
+                           FROM dbo.BranchStocks GROUP BY ProductDetailId) b
+                       ON b.ProductDetailId = d.ProductDetailId
+                GROUP BY d.ProductId
+                """;
+        Map<Integer, Map<String, Object>> out = new HashMap<>();
+        for (Map<String, Object> row : jdbcTemplate.queryForList(sql)) {
+            out.put(((Number) row.get("productId")).intValue(), row);
+        }
+        return out;
     }
 
     @Transactional(readOnly = true)
@@ -68,21 +94,20 @@ public class ProductService {
         f.setName(p.getName());
         f.setCategoryId(p.getCategory().getId());
         f.setMainImageUrl(p.getMainImageUrl());
-        f.setSalePrice(p.getSalePrice()); // giá duy nhất
-        f.setAudience(p.getAudience()); // ADULT / KIDS
+        f.setSalePrice(p.getSalePrice());
+        f.setAudience(p.getAudience());
         f.setActive(p.isActive());
         for (ProductDetail d : p.getDetails()) {
+            if (!d.isActive())
+                continue; // size đã ngừng bán
             f.getSizes().add(d.getSize());
-            f.getStocks().add(d.getStockQuantity());
-            if (f.getDescription() == null)
+            if (isBlank(f.getDescription()))
                 f.setDescription(d.getDescription());
-            // [CHẤT LIỆU] lấy giá trị đầu tiên có chữ trong các size
             if (isBlank(f.getMaterial()))
                 f.setMaterial(d.getMaterial());
             if (isBlank(f.getSpecifications()))
                 f.setSpecifications(d.getSpecifications());
         }
-        // [ẢNH PHỤ] nạp ảnh phụ đã lưu lên form (bỏ ảnh trùng với ảnh đại diện)
         f.setGalleryImages(loadGallery(p.getId(), p.getMainImageUrl()));
         return f;
     }
@@ -97,31 +122,21 @@ public class ProductService {
         } else if (f.getName().trim().length() > 200) {
             errors.put("name", "Tên sản phẩm tối đa 200 ký tự.");
         }
-
         if (f.getCategoryId() == null || !categoryRepository.existsById(f.getCategoryId())) {
             errors.put("categoryId", "Vui lòng chọn danh mục.");
         }
-
-        // Giá duy nhất: bắt buộc nhập và không âm
         if (f.getSalePrice() == null || f.getSalePrice().signum() < 0) {
             errors.put("salePrice", "Vui lòng nhập giá sản phẩm hợp lệ.");
         }
-
-        // Đối tượng: chỉ nhận ADULT hoặc KIDS
         if (!"ADULT".equals(f.getAudience()) && !"KIDS".equals(f.getAudience())) {
             errors.put("audience", "Vui lòng chọn đối tượng: người lớn hoặc trẻ em.");
         }
-
-        // [CHẤT LIỆU] giới hạn độ dài (cột Material trong database dài tối đa 500 ký
-        // tự)
         if (f.getMaterial() != null && f.getMaterial().trim().length() > 500) {
             errors.put("material", "Chất liệu tối đa 500 ký tự.");
         }
         if (f.getSpecifications() != null && f.getSpecifications().length() > 20_000) {
             errors.put("specifications", "Thông số kỹ thuật quá dài (tối đa 20.000 ký tự).");
         }
-
-        // [ẢNH PHỤ] tối đa 10 ảnh
         if (f.getGalleryImages() != null) {
             long count = f.getGalleryImages().stream().filter(s -> s != null && !s.isBlank()).count();
             if (count > MAX_GALLERY) {
@@ -129,21 +144,27 @@ public class ProductService {
             }
         }
 
-        int validSizes = 0;
-        for (int i = 0; i < f.getSizes().size(); i++) {
-            BigDecimal size = f.getSizes().get(i);
-            if (size == null)
-                continue; // dòng size để trống -> bỏ qua
-            Integer stock = i < f.getStocks().size() ? f.getStocks().get(i) : null;
-            if (size.signum() <= 0 || size.compareTo(new BigDecimal("99.9")) > 0) {
+        for (BigDecimal size : f.getSizes()) {
+            if (size != null && (size.signum() <= 0 || size.compareTo(new BigDecimal("99.9")) > 0)) {
                 errors.put("sizes", "Size phải lớn hơn 0 và nhỏ hơn 100.");
-            } else if (stock != null && stock < 0) {
-                errors.put("sizes", "Tồn kho không được âm.");
             }
-            validSizes++;
         }
-        if (validSizes == 0) {
+        Set<BigDecimal> wanted = wantedSizes(f);
+        if (wanted.isEmpty()) {
             errors.put("sizes", "Vui lòng nhập ít nhất 1 size.");
+        }
+
+        // Không cho bỏ size còn hàng ở bất kỳ đâu
+        if (f.getId() != null) {
+            productRepository.findDetailById(f.getId()).ifPresent(p -> {
+                for (ProductDetail d : p.getDetails()) {
+                    if (d.isActive() && !wanted.contains(normalize(d.getSize()))
+                            && d.getStockQuantity() + stockOutsideCentral(d.getId()) > 0) {
+                        errors.put("sizes", "Size " + d.getSize().stripTrailingZeros().toPlainString()
+                                + " còn hàng trong kho hoặc chi nhánh, chưa xóa được.");
+                    }
+                }
+            });
         }
         return errors;
     }
@@ -159,55 +180,89 @@ public class ProductService {
         p.setName(f.getName().trim());
         p.setCategory(categoryRepository.getReferenceById(f.getCategoryId()));
         p.setMainImageUrl(blankToNull(f.getMainImageUrl()));
-        p.setSalePrice(f.getSalePrice()); // giá duy nhất
-        p.setAudience(f.getAudience()); // ADULT / KIDS
+        p.setSalePrice(f.getSalePrice());
+        p.setAudience(f.getAudience());
         p.setActive(f.isActive());
 
-        // Gom size -> tồn kho (bỏ dòng trống, size trùng thì lấy dòng sau)
-        Map<BigDecimal, Integer> wanted = new LinkedHashMap<>();
-        for (int i = 0; i < f.getSizes().size(); i++) {
-            BigDecimal size = f.getSizes().get(i);
-            if (size == null)
+        Set<BigDecimal> wanted = wantedSizes(f);
+
+        // Size bị bỏ: đã có lịch sử thì chỉ ngừng bán, chưa có thì xóa hẳn
+        for (ProductDetail d : new ArrayList<>(p.getDetails())) {
+            if (wanted.contains(normalize(d.getSize())))
                 continue;
-            Integer stock = i < f.getStocks().size() ? f.getStocks().get(i) : null;
-            wanted.put(size.setScale(1, RoundingMode.HALF_UP), stock == null ? 0 : stock);
+            if (hasHistory(d.getId())) {
+                d.setActive(false);
+            } else {
+                p.getDetails().remove(d);
+            }
         }
 
-        // Xóa size không còn trong form
-        p.getDetails().removeIf(d -> !wanted.containsKey(d.getSize().setScale(1, RoundingMode.HALF_UP)));
-
-        // Thêm mới / cập nhật size (giữ nguyên SoldQuantity của size cũ)
         String desc = blankToNull(f.getDescription());
-        String material = blankToNull(f.getMaterial()); // [CHẤT LIỆU]
-        String specs = blankToNull(f.getSpecifications()); // [CHẤT LIỆU]
-        for (Map.Entry<BigDecimal, Integer> e : wanted.entrySet()) {
+        String material = blankToNull(f.getMaterial());
+        String specs = blankToNull(f.getSpecifications());
+        for (BigDecimal size : wanted) {
             ProductDetail detail = p.getDetails().stream()
-                    .filter(d -> d.getSize().compareTo(e.getKey()) == 0)
+                    .filter(d -> d.getSize().compareTo(size) == 0)
                     .findFirst()
                     .orElse(null);
             if (detail == null) {
                 detail = new ProductDetail();
                 detail.setProduct(p);
-                detail.setSize(e.getKey());
+                detail.setSize(size);
+                detail.setStockQuantity(0); // hàng vào kho bằng phiếu nhập
                 p.getDetails().add(detail);
             }
-            detail.setStockQuantity(e.getValue());
+            // size cũ: KHÔNG đụng tới tồn kho và số đã bán
+            detail.setActive(true);
             detail.setDescription(desc);
-            detail.setMaterial(material); // [CHẤT LIỆU]
-            detail.setSpecifications(specs); // [CHẤT LIỆU]
+            detail.setMaterial(material);
+            detail.setSpecifications(specs);
         }
 
         Product saved = productRepository.save(p);
-
-        // [ẢNH PHỤ] đặt SAU khi lưu: sản phẩm mới chỉ có id sau bước này.
-        // Cùng một transaction nên nếu lỗi thì cả sản phẩm lẫn ảnh đều được hoàn tác.
         replaceGallery(saved.getId(), f.getGalleryImages(), saved.getMainImageUrl());
     }
 
     // ---------- Xóa ----------
     @Transactional
     public void delete(Integer id) {
-        productRepository.deleteById(id); // size + ảnh phụ bị xóa theo (ON DELETE CASCADE)
+        productRepository.deleteById(id); // đã có lịch sử kho/đơn thì DB chặn, hãy ẩn sản phẩm
+    }
+
+    // ---------- Size ----------
+    private static BigDecimal normalize(BigDecimal size) {
+        return size.setScale(1, RoundingMode.HALF_UP);
+    }
+
+    private static Set<BigDecimal> wantedSizes(ProductForm f) {
+        Set<BigDecimal> out = new LinkedHashSet<>();
+        for (BigDecimal size : f.getSizes()) {
+            if (size != null)
+                out.add(normalize(size));
+        }
+        return out;
+    }
+
+    private int stockOutsideCentral(Integer detailId) {
+        Integer n = jdbcTemplate.queryForObject("""
+                SELECT ISNULL((SELECT SUM(Quantity) FROM dbo.BranchStocks WHERE ProductDetailId = ?), 0)
+                     + ISNULL((SELECT SUM(td.Quantity) FROM dbo.StockTransferDetails td
+                               JOIN dbo.StockTransfers t ON t.TransferId = td.TransferId
+                               WHERE t.Status = 'IN_TRANSIT' AND td.ProductDetailId = ?), 0)
+                """, Integer.class, detailId, detailId);
+        return n == null ? 0 : n;
+    }
+
+    private boolean hasHistory(Integer detailId) {
+        Integer n = jdbcTemplate.queryForObject("""
+                SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.OrderDetails WHERE ProductDetailId = ?)
+                              OR EXISTS (SELECT 1 FROM dbo.StockMovements WHERE ProductDetailId = ?)
+                              OR EXISTS (SELECT 1 FROM dbo.StockReceiptDetails WHERE ProductDetailId = ?)
+                              OR EXISTS (SELECT 1 FROM dbo.StockTransferDetails WHERE ProductDetailId = ?)
+                              OR EXISTS (SELECT 1 FROM dbo.BranchStocks WHERE ProductDetailId = ?)
+                            THEN 1 ELSE 0 END
+                """, Integer.class, detailId, detailId, detailId, detailId, detailId);
+        return n != null && n == 1;
     }
 
     // ---------- [ẢNH PHỤ] đọc / ghi bảng ProductImages ----------
@@ -227,9 +282,7 @@ public class ProductService {
         return out;
     }
 
-    /**
-     * Ghi lại toàn bộ ảnh phụ theo đúng thứ tự trên form: xóa hết cũ rồi chèn lại.
-     */
+    /** Ghi lại toàn bộ ảnh phụ theo đúng thứ tự trên form: xóa hết cũ rồi chèn lại. */
     private void replaceGallery(Integer productId, List<String> names, String mainImage) {
         jdbcTemplate.update("DELETE FROM ProductImages WHERE ProductId = ?", productId);
         if (names == null)
@@ -237,7 +290,7 @@ public class ProductService {
 
         Set<String> seen = new HashSet<>();
         if (mainImage != null && !mainImage.isBlank()) {
-            seen.add(mainImage.trim()); // không lặp lại ảnh đại diện
+            seen.add(mainImage.trim());
         }
         int order = 1;
         for (String n : names) {
@@ -245,7 +298,7 @@ public class ProductService {
                 continue;
             String v = n.trim();
             if (v.isEmpty() || v.length() > 500 || !seen.add(v))
-                continue; // bỏ trống, quá dài, trùng
+                continue;
             jdbcTemplate.update(
                     "INSERT INTO ProductImages (ProductId, ImageUrl, SortOrder) VALUES (?, ?, ?)",
                     productId, v, order++);

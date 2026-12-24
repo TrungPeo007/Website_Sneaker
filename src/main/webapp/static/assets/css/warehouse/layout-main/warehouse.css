@@ -1,0 +1,499 @@
+/* ===== Giao diện KHO: tối, kiểu công nghiệp. Khung nền lấy từ admin.css rồi đổi màu ===== */
+:root {
+    color-scheme: dark;
+    --bg: #101316;
+    --panel: #181D22;
+    --field: #0E1215;
+    --line: #2C343C;
+    --text: #E6EBEF;
+    --muted: #85929E;
+    --head: #F4F7F9;
+    --orange: #D4F53C;
+    --ink: #12160A;
+    --tape: repeating-linear-gradient(-45deg, var(--orange) 0 10px, transparent 10px 20px);
+}
+
+body {
+    background:
+        linear-gradient(rgba(255, 255, 255, .025) 1px, transparent 1px) 0 0 / 32px 32px,
+        linear-gradient(90deg, rgba(255, 255, 255, .025) 1px, transparent 1px) 0 0 / 32px 32px,
+        var(--bg);
+}
+
+/* Sidebar */
+.side {
+    background: #0A0D0F;
+    color: var(--text);
+    border-right: 1px solid var(--line);
+}
+
+.side-brand,
+.side-foot {
+    border-color: var(--line);
+}
+
+.side-logo {
+    border-radius: 4px;
+    border: 0;
+    background: var(--orange);
+    color: var(--ink);
+    transform: rotate(-6deg);
+}
+
+.side-name {
+    color: var(--head);
+}
+
+.side-role {
+    color: var(--orange);
+    text-transform: uppercase;
+}
+
+.side-nav a {
+    border-radius: 4px;
+    color: #AEB9C3;
+}
+
+.side-nav a:hover {
+    background: var(--panel);
+}
+
+.side-nav a.active {
+    background: var(--orange);
+    color: var(--ink);
+    box-shadow: none;
+    font-weight: 800;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+}
+
+body .side-foot .logout-link {
+    background: var(--panel);
+    border-color: var(--line);
+    border-radius: 6px;
+    box-shadow: 4px 4px 0 var(--orange);
+}
+
+body .side-foot .logout-link .lo-text {
+    color: var(--head) !important;
+}
+
+body .side-foot .logout-link .lo-icon {
+    background: var(--orange);
+    color: var(--ink);
+}
+
+body .logout-box {
+    background: var(--panel);
+    border-color: var(--orange);
+    border-radius: 6px;
+    box-shadow: 8px 8px 0 #000;
+}
+
+body .logout-box h3 {
+    color: var(--head);
+}
+
+body .logout-box p {
+    color: var(--muted);
+}
+
+body .logout-icon,
+body .logout-btn.confirm {
+    background: var(--orange);
+    color: var(--ink);
+    border-color: var(--orange);
+}
+
+body .logout-btn.cancel {
+    background: transparent;
+    color: var(--text);
+    border-color: var(--line);
+}
+
+/* Tiêu đề + thẻ */
+.content-in h1 {
+    margin: 0 0 28px;
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--head);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.content-in h1::after {
+    content: "";
+    display: block;
+    width: 96px;
+    height: 7px;
+    margin-top: 10px;
+    background: var(--tape);
+}
+
+.card {
+    position: relative;
+    padding: 26px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    box-shadow: 10px 10px 0 rgba(0, 0, 0, .35);
+}
+
+.card::before,
+.card::after {
+    content: "";
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    pointer-events: none;
+}
+
+.card::before {
+    top: -2px;
+    left: -2px;
+    border-top: 3px solid var(--orange);
+    border-left: 3px solid var(--orange);
+}
+
+.card::after {
+    bottom: -2px;
+    right: -2px;
+    border-bottom: 3px solid var(--orange);
+    border-right: 3px solid var(--orange);
+}
+
+/* Bảng */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+th,
+td {
+    padding: 14px 12px;
+    text-align: left;
+    border-bottom: 1px dashed var(--line);
+}
+
+th {
+    font-size: 11.5px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+tr:hover td {
+    background: rgba(212, 245, 60, .06);
+}
+
+td a {
+    font-family: ui-monospace, Consolas, monospace;
+    font-weight: 700;
+    color: var(--orange);
+}
+
+/* Ô nhập */
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.row>input {
+    flex: 1;
+    min-width: 160px;
+}
+
+input,
+select {
+    padding: 12px 14px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+}
+
+input:focus {
+    outline: 0;
+    border-color: var(--orange);
+    box-shadow: 0 3px 0 var(--orange);
+}
+
+/* Combobox tự thiết kế */
+.cb {
+    position: relative;
+    flex: 1;
+    min-width: 280px;
+}
+
+.cb select {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 1px;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.cb-btn {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    height: 100%;
+    min-height: 46px;
+    padding: 0;
+    text-align: left;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.cb-label {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 14px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.cb-key {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    background: var(--orange);
+    color: var(--ink);
+    clip-path: polygon(30% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.cb-key::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 0 3px 3px 0;
+    transform: rotate(45deg);
+    transition: transform .25s;
+}
+
+.cb.open .cb-btn,
+.cb.bad .cb-btn {
+    border-color: var(--orange);
+}
+
+.cb.bad .cb-btn {
+    box-shadow: 0 0 0 3px rgba(212, 245, 60, .3);
+}
+
+.cb.open .cb-key::before {
+    transform: rotate(225deg);
+}
+
+.cb-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    z-index: 30;
+    display: none;
+    padding: 8px;
+    background: #0A0D0F;
+    border: 1px solid var(--orange);
+    box-shadow: 8px 8px 0 rgba(0, 0, 0, .5);
+}
+
+.cb-panel::before {
+    content: "";
+    display: block;
+    height: 5px;
+    margin-bottom: 8px;
+    background: var(--tape);
+}
+
+.cb.open .cb-panel {
+    display: block;
+    animation: cbDrop .22s ease;
+}
+
+.cb-search {
+    width: 100%;
+    margin-bottom: 8px;
+}
+
+.cb-list {
+    max-height: 260px;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.cb-item {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    padding: 11px 10px;
+    text-align: left;
+    font-size: 14px;
+    color: var(--text);
+    background: none;
+    border: 0;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+    transition: padding .15s;
+}
+
+.cb-item[hidden] {
+    display: none;
+}
+
+.cb-item::before {
+    content: attr(data-no);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.cb-item:hover,
+.cb-item:focus-visible {
+    padding-left: 18px;
+    border-left-color: var(--orange);
+    background: var(--panel);
+    outline: 0;
+}
+
+.cb-item.on {
+    color: var(--orange);
+    font-weight: 800;
+}
+
+@keyframes cbDrop {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+}
+
+/* Nút + thông báo */
+.btn {
+    display: inline-block;
+    padding: 12px 20px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--ink);
+    background: var(--orange);
+    border: 1px solid var(--orange);
+    border-radius: 4px;
+    box-shadow: 4px 4px 0 #000;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+}
+
+.btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 #000;
+}
+
+.btn:active {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 #000;
+}
+
+.btn.gray {
+    color: var(--text);
+    background: transparent;
+    border-color: var(--line);
+}
+
+.alert,
+.alert.err {
+    background: #3A1B17;
+    color: #FF9C8A;
+    border-radius: 4px;
+}
+
+.alert.ok {
+    background: #17321F;
+    color: #7EE29A;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cb.open .cb-panel {
+        animation: none;
+    }
+}
+
+/* Nút đăng xuất khi rê chuột: đè màu cam/nâu của admin */
+body .side-foot .logout-link:hover {
+    box-shadow: 6px 6px 0 var(--orange);
+    border-color: var(--orange);
+}
+
+body .side-foot .logout-link:hover .lo-icon {
+    background: var(--orange);
+    color: var(--ink);
+}
+
+body .side-foot .logout-link:hover .lo-text {
+    color: var(--orange) !important;
+}
+
+body .side-foot .logout-link:active {
+    box-shadow: 1px 1px 0 var(--orange);
+}
+
+body .logout-btn.confirm:hover {
+    background: #E4FF66;
+}
+
+body .logout-btn.cancel:hover {
+    background: var(--line);
+}
+
+/* Không để thanh cuộn ngang: màn hẹp thì chữ trong bảng tự xuống dòng */
+.content {
+    overflow-x: clip;
+}
+
+@media (max-width: 1200px) {
+    .content {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+
+    .card {
+        padding: 14px;
+    }
+
+    th,
+    td {
+        padding: 10px 6px;
+        font-size: 12px;
+        letter-spacing: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.gap-top {
+    margin-top: 16px;
+}
+
+.inline {
+    display: inline;
+}
+
+.content-in h3 {
+    margin: 28px 0 14px;
+    color: var(--head);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}

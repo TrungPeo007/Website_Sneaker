@@ -16,8 +16,6 @@ import java.util.Map;
 @Controller
 public class AdminController {
 
-    // Tên view = đường dẫn tính từ /WEB-INF/views/, bỏ đuôi .jsp
-    // Nếu file JSP nằm chỗ khác thì chỉ cần sửa 2 dòng này
     private static final String VIEW_LIST = "admin/products/products";
     private static final String VIEW_FORM = "admin/products/product-form";
 
@@ -30,7 +28,7 @@ public class AdminController {
     private String guard(HttpSession session) {
         Object o = session.getAttribute(LoginUser.SESSION_KEY);
         if (!(o instanceof LoginUser user)) return "redirect:/login";
-        if (!"ADMIN".equals(user.getRole())) return "redirect:/";   // nếu LoginUser là record: user.role()
+        if (!"ADMIN".equals(user.getRole())) return "redirect:/";
         return null;
     }
 
@@ -40,6 +38,7 @@ public class AdminController {
         String g = guard(session);
         if (g != null) return g;
         model.addAttribute("products", productService.findAllForAdmin());
+        model.addAttribute("stockInfo", productService.findStockInfo());
         return VIEW_LIST;
     }
 
@@ -101,7 +100,7 @@ public class AdminController {
             productService.delete(id);
             ra.addFlashAttribute("success", "Đã xóa sản phẩm.");
         } catch (Exception e) {
-            ra.addFlashAttribute("error", "Không xóa được sản phẩm này.");
+            ra.addFlashAttribute("error", "Sản phẩm đã có lịch sử kho/đơn nên không xóa được, hãy chuyển sang Đã ẩn.");
         }
         return "redirect:/admin/products";
     }

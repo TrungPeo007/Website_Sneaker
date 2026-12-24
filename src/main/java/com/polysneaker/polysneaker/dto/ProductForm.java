@@ -20,7 +20,6 @@ public class ProductForm {
     private String description;
     private String material;            // chất liệu
     private String specifications;      // thông số kỹ thuật (mỗi dòng một thông số)
-    private List<BigDecimal> sizes = new ArrayList<>();
-    private List<Integer> stocks = new ArrayList<>();
+    private List<BigDecimal> sizes = new ArrayList<>(); // tồn kho đi qua phiếu nhập, không nhập ở đây
     private List<String> galleryImages = new ArrayList<>();
 }

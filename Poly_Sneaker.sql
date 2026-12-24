@@ -1,5 +1,7 @@
 /* =====================================================================
    POLY_SNEAKER - FULL DATABASE SCRIPT (SQL Server 2016 SP1+)
+   BẢN GỘP: v18 + v20 (kho chi nhánh, chuyển kho) + v21 (nhập hàng, giá vốn)
+   + v22 (duyệt phiếu, nhận nhiều lần) + v23 (khóa đợt, công nợ) + v24 (chứng từ điều chỉnh)
    v18: MÃ SKU TỰ SINH THEO HÃNG - chỉ THÊM, dữ liệu cũ giữ nguyên (xem mục 5b)
         Categories.SkuPrefix / Products.ProductCode / ProductDetails.Sku
         + dbo.fn_SkuPrefix + 3 trigger tự điền khi thêm mới.
@@ -19,6 +21,28 @@ GO
 /* ---------------------------------------------------------------------
    OPTIONAL RESET (uncomment ONLY when you want to wipe everything)
    ---------------------------------------------------------------------
+IF OBJECT_ID('dbo.sp_ReviewAdjustment', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_ReviewAdjustment;
+IF OBJECT_ID('dbo.vw_ReceiptDebt', 'V') IS NOT NULL DROP VIEW dbo.vw_ReceiptDebt;
+IF OBJECT_ID('dbo.ReceiptAdjustments', 'U') IS NOT NULL DROP TABLE dbo.ReceiptAdjustments;
+IF OBJECT_ID('dbo.sp_PaySupplier', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_PaySupplier;
+IF OBJECT_ID('dbo.sp_LockReceipt', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_LockReceipt;
+IF OBJECT_ID('dbo.sp_PostDelivery', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_PostDelivery;
+IF OBJECT_ID('dbo.sp_ReviewReceipt', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_ReviewReceipt;
+IF OBJECT_ID('dbo.sp_SubmitReceipt', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_SubmitReceipt;
+IF OBJECT_ID('dbo.sp_AuditReceipt', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_AuditReceipt;
+IF OBJECT_ID('dbo.SupplierPayments', 'U') IS NOT NULL DROP TABLE dbo.SupplierPayments;
+IF OBJECT_ID('dbo.CostAllocations', 'U') IS NOT NULL DROP TABLE dbo.CostAllocations;
+IF OBJECT_ID('dbo.ReceiptCosts', 'U') IS NOT NULL DROP TABLE dbo.ReceiptCosts;
+IF OBJECT_ID('dbo.ReceiptDeliveryLines', 'U') IS NOT NULL DROP TABLE dbo.ReceiptDeliveryLines;
+IF OBJECT_ID('dbo.ReceiptDeliveries', 'U') IS NOT NULL DROP TABLE dbo.ReceiptDeliveries;
+IF OBJECT_ID('dbo.AppSettings', 'U') IS NOT NULL DROP TABLE dbo.AppSettings;
+IF OBJECT_ID('dbo.sp_CompleteReceipt', 'P')     IS NOT NULL DROP PROCEDURE dbo.sp_CompleteReceipt;
+IF OBJECT_ID('dbo.sp_StoreSell', 'P')           IS NOT NULL DROP PROCEDURE dbo.sp_StoreSell;
+IF OBJECT_ID('dbo.sp_ReceiveTransfer', 'P')     IS NOT NULL DROP PROCEDURE dbo.sp_ReceiveTransfer;
+IF OBJECT_ID('dbo.sp_ShipTransfer', 'P')        IS NOT NULL DROP PROCEDURE dbo.sp_ShipTransfer;
+IF OBJECT_ID('dbo.StockTransferDetails', 'U')   IS NOT NULL DROP TABLE dbo.StockTransferDetails;
+IF OBJECT_ID('dbo.StockTransfers', 'U')         IS NOT NULL DROP TABLE dbo.StockTransfers;
+IF OBJECT_ID('dbo.BranchStocks', 'U')           IS NOT NULL DROP TABLE dbo.BranchStocks;
 IF OBJECT_ID('dbo.vw_LookbookPublic', 'V')      IS NOT NULL DROP VIEW dbo.vw_LookbookPublic;
 IF OBJECT_ID('dbo.vw_ReviewAdmin', 'V')         IS NOT NULL DROP VIEW dbo.vw_ReviewAdmin;
 IF OBJECT_ID('dbo.vw_VoucherDetail', 'V')       IS NOT NULL DROP VIEW dbo.vw_VoucherDetail;
@@ -1857,6 +1881,831 @@ INSERT INTO dbo.HeroTickers (Content, SortOrder)
 VALUES (N'100% chính hãng', 1), (N'Đổi trả 30 ngày', 2), (N'Giao nhanh 2 giờ', 3), (N'Mã POLYKICKS200 giảm 200.000đ', 4);
 GO
 
+/* =====================================================================
+   v20: KHO THEO CHI NHÁNH + CHUYỂN KHO
+   ===================================================================== */
+IF OBJECT_ID('dbo.BranchStocks', 'U') IS NULL
+CREATE TABLE dbo.BranchStocks (
+    BranchStockId   INT IDENTITY(1,1) PRIMARY KEY,
+    BranchId        INT NOT NULL,
+    ProductDetailId INT NOT NULL,
+    Quantity        INT NOT NULL DEFAULT 0,
+
+    CONSTRAINT FK_BranchStocks_Branch FOREIGN KEY (BranchId)        REFERENCES dbo.Branches(BranchId),
+    CONSTRAINT FK_BranchStocks_Detail FOREIGN KEY (ProductDetailId) REFERENCES dbo.ProductDetails(ProductDetailId),
+    CONSTRAINT UQ_BranchStocks        UNIQUE (BranchId, ProductDetailId),
+    CONSTRAINT CK_BranchStocks_Qty    CHECK (Quantity >= 0)
+);
+GO
+
+IF OBJECT_ID('dbo.StockTransfers', 'U') IS NULL
+CREATE TABLE dbo.StockTransfers (
+    TransferId INT IDENTITY(1,1) PRIMARY KEY,
+    BranchId   INT           NOT NULL,          -- chi nhánh nhận
+    Status     VARCHAR(10)   NOT NULL DEFAULT 'DRAFT',
+    Note       NVARCHAR(500) NULL,
+    CreatedBy  INT           NOT NULL,
+    CreatedAt  DATETIME      NOT NULL DEFAULT GETDATE(),
+    ShippedBy  INT           NULL,
+    ShippedAt  DATETIME      NULL,
+    ReceivedBy INT           NULL,
+    ReceivedAt DATETIME      NULL,
+
+    CONSTRAINT FK_Transfers_Branch   FOREIGN KEY (BranchId)   REFERENCES dbo.Branches(BranchId),
+    CONSTRAINT FK_Transfers_Creator  FOREIGN KEY (CreatedBy)  REFERENCES dbo.Accounts(AccountId),
+    CONSTRAINT FK_Transfers_Shipper  FOREIGN KEY (ShippedBy)  REFERENCES dbo.Accounts(AccountId),
+    CONSTRAINT FK_Transfers_Receiver FOREIGN KEY (ReceivedBy) REFERENCES dbo.Accounts(AccountId),
+    CONSTRAINT CK_Transfers_Status   CHECK (Status IN ('DRAFT', 'IN_TRANSIT', 'RECEIVED', 'CANCELLED'))
+);
+GO
+
+/* Đã lỡ chạy bản v20 cũ (SHIPPING) thì đổi sang IN_TRANSIT */
+IF EXISTS (SELECT 1 FROM sys.check_constraints
+           WHERE name = 'CK_Transfers_Status' AND definition LIKE '%SHIPPING%')
+BEGIN
+    ALTER TABLE dbo.StockTransfers DROP CONSTRAINT CK_Transfers_Status;
+    UPDATE dbo.StockTransfers SET Status = 'IN_TRANSIT' WHERE Status = 'SHIPPING';
+    ALTER TABLE dbo.StockTransfers ADD CONSTRAINT CK_Transfers_Status
+        CHECK (Status IN ('DRAFT', 'IN_TRANSIT', 'RECEIVED', 'CANCELLED'));
+END
+GO
+
+IF OBJECT_ID('dbo.StockTransferDetails', 'U') IS NULL
+CREATE TABLE dbo.StockTransferDetails (
+    TransferDetailId INT IDENTITY(1,1) PRIMARY KEY,
+    TransferId       INT NOT NULL,
+    ProductDetailId  INT NOT NULL,
+    Quantity         INT NOT NULL,
+
+    CONSTRAINT FK_STD_Transfer FOREIGN KEY (TransferId)      REFERENCES dbo.StockTransfers(TransferId) ON DELETE CASCADE,
+    CONSTRAINT FK_STD_Detail   FOREIGN KEY (ProductDetailId) REFERENCES dbo.ProductDetails(ProductDetailId),
+    CONSTRAINT UQ_STD          UNIQUE (TransferId, ProductDetailId),
+    CONSTRAINT CK_STD_Qty      CHECK (Quantity > 0)
+);
+GO
+
+/* Sổ kho: BranchId NULL = kho tổng */
+IF COL_LENGTH('dbo.StockMovements', 'BranchId') IS NULL
+    ALTER TABLE dbo.StockMovements ADD BranchId INT NULL
+        CONSTRAINT FK_SM_Branch FOREIGN KEY REFERENCES dbo.Branches(BranchId);
+GO
+IF EXISTS (SELECT 1 FROM sys.check_constraints
+           WHERE name = 'CK_SM_Type' AND parent_object_id = OBJECT_ID('dbo.StockMovements')
+             AND definition NOT LIKE '%TRANSFER%')
+    ALTER TABLE dbo.StockMovements DROP CONSTRAINT CK_SM_Type;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+               WHERE name = 'CK_SM_Type' AND parent_object_id = OBJECT_ID('dbo.StockMovements'))
+    ALTER TABLE dbo.StockMovements ADD CONSTRAINT CK_SM_Type
+        CHECK (MovementType IN ('IN', 'OUT_SALE', 'CANCEL_RETURN', 'ADJUST', 'TRANSFER_OUT', 'TRANSFER_IN'));
+GO
+
+/* Kho xuất hàng: trừ kho tổng */
+CREATE OR ALTER PROCEDURE dbo.sp_ShipTransfer @TransferId INT, @StaffId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRAN;
+
+    UPDATE dbo.StockTransfers SET Status = 'IN_TRANSIT', ShippedBy = @StaffId, ShippedAt = GETDATE()
+    WHERE TransferId = @TransferId AND Status = 'DRAFT';
+    IF @@ROWCOUNT = 0 THROW 50010, N'Phiếu không ở trạng thái DRAFT', 1;
+
+    DECLARE @lines INT = (SELECT COUNT(*) FROM dbo.StockTransferDetails WHERE TransferId = @TransferId);
+    IF @lines = 0 THROW 50011, N'Phiếu chưa có sản phẩm', 1;
+
+    DECLARE @log TABLE (ProductDetailId INT, Qty INT, Before INT, After INT);
+    UPDATE pd SET StockQuantity = pd.StockQuantity - d.Quantity
+    OUTPUT inserted.ProductDetailId, d.Quantity, deleted.StockQuantity, inserted.StockQuantity INTO @log
+    FROM dbo.ProductDetails pd
+    JOIN dbo.StockTransferDetails d ON d.ProductDetailId = pd.ProductDetailId
+    WHERE d.TransferId = @TransferId AND pd.StockQuantity >= d.Quantity;
+    IF @@ROWCOUNT <> @lines THROW 50012, N'Kho tổng không đủ hàng', 1;
+
+    INSERT INTO dbo.StockMovements (ProductDetailId, MovementType, Quantity, StockBefore, StockAfter, RefType, RefId, CreatedBy)
+    SELECT ProductDetailId, 'TRANSFER_OUT', -Qty, Before, After, 'TRANSFER', @TransferId, @StaffId FROM @log;
+
+    COMMIT;
+END
+GO
+
+/* Chi nhánh nhận hàng: cộng tồn chi nhánh */
+CREATE OR ALTER PROCEDURE dbo.sp_ReceiveTransfer @TransferId INT, @StaffId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRAN;
+
+    UPDATE dbo.StockTransfers SET Status = 'RECEIVED', ReceivedBy = @StaffId, ReceivedAt = GETDATE()
+    WHERE TransferId = @TransferId AND Status = 'IN_TRANSIT';
+    IF @@ROWCOUNT = 0 THROW 50013, N'Phiếu không ở trạng thái IN_TRANSIT', 1;
+
+    DECLARE @branch INT = (SELECT BranchId FROM dbo.StockTransfers WHERE TransferId = @TransferId);
+
+    INSERT INTO dbo.BranchStocks (BranchId, ProductDetailId, Quantity)
+    SELECT @branch, d.ProductDetailId, 0
+    FROM dbo.StockTransferDetails d
+    WHERE d.TransferId = @TransferId
+      AND NOT EXISTS (SELECT 1 FROM dbo.BranchStocks b WITH (UPDLOCK, HOLDLOCK)
+                      WHERE b.BranchId = @branch AND b.ProductDetailId = d.ProductDetailId);
+
+    DECLARE @log TABLE (ProductDetailId INT, Qty INT, Before INT, After INT);
+    UPDATE b SET Quantity = b.Quantity + d.Quantity
+    OUTPUT inserted.ProductDetailId, d.Quantity, deleted.Quantity, inserted.Quantity INTO @log
+    FROM dbo.BranchStocks b
+    JOIN dbo.StockTransferDetails d ON d.ProductDetailId = b.ProductDetailId
+    WHERE d.TransferId = @TransferId AND b.BranchId = @branch;
+
+    INSERT INTO dbo.StockMovements (ProductDetailId, BranchId, MovementType, Quantity, StockBefore, StockAfter, RefType, RefId, CreatedBy)
+    SELECT ProductDetailId, @branch, 'TRANSFER_IN', Qty, Before, After, 'TRANSFER', @TransferId, @StaffId FROM @log;
+
+    COMMIT;
+END
+GO
+
+/* Bán tại quầy: trừ tồn chi nhánh (gọi cho từng dòng hàng, trong transaction tạo đơn) */
+CREATE OR ALTER PROCEDURE dbo.sp_StoreSell
+    @BranchId INT, @ProductDetailId INT, @Quantity INT, @OrderId INT, @StaffId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    IF @Quantity <= 0 THROW 50014, N'Số lượng phải lớn hơn 0', 1;
+    BEGIN TRAN;
+
+    DECLARE @log TABLE (Before INT, After INT);
+    UPDATE dbo.BranchStocks SET Quantity = Quantity - @Quantity
+    OUTPUT deleted.Quantity, inserted.Quantity INTO @log
+    WHERE BranchId = @BranchId AND ProductDetailId = @ProductDetailId AND Quantity >= @Quantity;
+    IF @@ROWCOUNT = 0 THROW 50015, N'Chi nhánh không đủ hàng', 1;
+
+    UPDATE dbo.ProductDetails SET SoldQuantity = SoldQuantity + @Quantity
+    WHERE ProductDetailId = @ProductDetailId;
+
+    INSERT INTO dbo.StockMovements (ProductDetailId, BranchId, MovementType, Quantity, StockBefore, StockAfter, RefType, RefId, CreatedBy)
+    SELECT @ProductDetailId, @BranchId, 'OUT_SALE', -@Quantity, Before, After, 'ORDER', @OrderId, @StaffId FROM @log;
+
+    COMMIT;
+END
+GO
+
+/* Lịch sử kho: thêm chi nhánh */
+CREATE OR ALTER VIEW dbo.vw_StockMovementDetail
+AS
+SELECT m.MovementId, m.ProductDetailId, p.ProductName, pd.Size, m.MovementType, m.Quantity,
+       m.StockBefore, m.StockAfter, m.RefType, m.RefId, m.Note, m.CreatedBy,
+       a.Username AS CreatedByName, m.CreatedAt,
+       m.BranchId, ISNULL(b.BranchName, N'Kho tổng') AS BranchName
+FROM dbo.StockMovements m
+JOIN dbo.ProductDetails pd ON pd.ProductDetailId = m.ProductDetailId
+JOIN dbo.Products p        ON p.ProductId = pd.ProductId
+LEFT JOIN dbo.Accounts a   ON a.AccountId = m.CreatedBy
+LEFT JOIN dbo.Branches b   ON b.BranchId = m.BranchId;
+GO
+
+/* =====================================================================
+   v21: NHẬP HÀNG THEO ĐỢT / SẢN XUẤT TẠI SHOP + GIÁ VỐN
+   ===================================================================== */
+IF COL_LENGTH('dbo.StockReceipts', 'ReceiptType') IS NULL
+    ALTER TABLE dbo.StockReceipts ADD ReceiptType VARCHAR(12) NOT NULL
+        CONSTRAINT DF_Receipts_Type DEFAULT 'PURCHASE'
+        CONSTRAINT CK_Receipts_Type CHECK (ReceiptType IN ('PURCHASE', 'PRODUCTION'));
+IF COL_LENGTH('dbo.StockReceipts', 'BranchId') IS NULL    -- NULL = nhập vào kho tổng
+    ALTER TABLE dbo.StockReceipts ADD BranchId INT NULL
+        CONSTRAINT FK_Receipts_Branch FOREIGN KEY REFERENCES dbo.Branches(BranchId);
+IF COL_LENGTH('dbo.ProductDetails', 'AvgCost') IS NULL
+    ALTER TABLE dbo.ProductDetails ADD AvgCost DECIMAL(18,0) NULL;
+IF COL_LENGTH('dbo.OrderDetails', 'CostPrice') IS NULL
+    ALTER TABLE dbo.OrderDetails ADD CostPrice DECIMAL(18,0) NULL;
+GO
+
+/* Hoàn tất phiếu: tính giá vốn, cộng tồn, ghi sổ kho */
+CREATE OR ALTER PROCEDURE dbo.sp_CompleteReceipt @ReceiptId INT, @StaffId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRAN;
+
+    UPDATE dbo.StockReceipts SET Status = 'COMPLETED', CompletedAt = GETDATE()
+    WHERE ReceiptId = @ReceiptId AND Status = 'DRAFT';
+    IF @@ROWCOUNT = 0 THROW 50020, N'Phiếu không ở trạng thái DRAFT', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.StockReceiptDetails WHERE ReceiptId = @ReceiptId)
+        THROW 50021, N'Phiếu chưa có sản phẩm', 1;
+    IF EXISTS (SELECT 1 FROM dbo.StockReceiptDetails WHERE ReceiptId = @ReceiptId AND UnitCost <= 0)
+        THROW 50022, N'Giá nhập / giá thành phải lớn hơn 0', 1;
+
+    DECLARE @branch INT = (SELECT BranchId FROM dbo.StockReceipts WHERE ReceiptId = @ReceiptId);
+
+    /* Giá vốn mới = (tồn cũ x giá cũ + nhập mới x giá mới) / tổng.
+       Tồn cũ = kho tổng + các chi nhánh + hàng đang chuyển. */
+    UPDATE pd SET AvgCost =
+        CASE WHEN pd.AvgCost IS NULL OR s.Qty = 0 THEN d.UnitCost
+             ELSE ROUND((s.Qty * pd.AvgCost + d.Quantity * d.UnitCost) / (s.Qty + d.Quantity), 0) END
+    FROM dbo.ProductDetails pd
+    JOIN dbo.StockReceiptDetails d ON d.ProductDetailId = pd.ProductDetailId AND d.ReceiptId = @ReceiptId
+    CROSS APPLY (SELECT pd.StockQuantity
+        + ISNULL((SELECT SUM(b.Quantity) FROM dbo.BranchStocks b WHERE b.ProductDetailId = pd.ProductDetailId), 0)
+        + ISNULL((SELECT SUM(td.Quantity) FROM dbo.StockTransferDetails td
+                  JOIN dbo.StockTransfers t ON t.TransferId = td.TransferId
+                  WHERE t.Status = 'IN_TRANSIT' AND td.ProductDetailId = pd.ProductDetailId), 0) AS Qty) s;
+
+    DECLARE @log TABLE (ProductDetailId INT, Qty INT, Before INT, After INT);
+
+    IF @branch IS NULL
+        UPDATE pd SET StockQuantity = pd.StockQuantity + d.Quantity
+        OUTPUT inserted.ProductDetailId, d.Quantity, deleted.StockQuantity, inserted.StockQuantity INTO @log
+        FROM dbo.ProductDetails pd
+        JOIN dbo.StockReceiptDetails d ON d.ProductDetailId = pd.ProductDetailId
+        WHERE d.ReceiptId = @ReceiptId;
+    ELSE
+    BEGIN
+        INSERT INTO dbo.BranchStocks (BranchId, ProductDetailId, Quantity)
+        SELECT @branch, d.ProductDetailId, 0
+        FROM dbo.StockReceiptDetails d
+        WHERE d.ReceiptId = @ReceiptId
+          AND NOT EXISTS (SELECT 1 FROM dbo.BranchStocks b WITH (UPDLOCK, HOLDLOCK)
+                          WHERE b.BranchId = @branch AND b.ProductDetailId = d.ProductDetailId);
+
+        UPDATE b SET Quantity = b.Quantity + d.Quantity
+        OUTPUT inserted.ProductDetailId, d.Quantity, deleted.Quantity, inserted.Quantity INTO @log
+        FROM dbo.BranchStocks b
+        JOIN dbo.StockReceiptDetails d ON d.ProductDetailId = b.ProductDetailId
+        WHERE d.ReceiptId = @ReceiptId AND b.BranchId = @branch;
+    END
+
+    INSERT INTO dbo.StockMovements (ProductDetailId, BranchId, MovementType, Quantity, StockBefore, StockAfter, RefType, RefId, CreatedBy)
+    SELECT ProductDetailId, @branch, 'IN', Qty, Before, After, 'RECEIPT', @ReceiptId, @StaffId FROM @log;
+
+    COMMIT;
+END
+GO
+
+/* Chụp giá vốn vào đơn lúc tạo (online lẫn tại quầy), Java không cần sửa */
+CREATE OR ALTER TRIGGER dbo.trg_OrderDetails_Cost ON dbo.OrderDetails AFTER INSERT AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE od SET CostPrice = pd.AvgCost
+    FROM dbo.OrderDetails od
+    JOIN inserted i ON i.OrderDetailId = od.OrderDetailId
+    JOIN dbo.ProductDetails pd ON pd.ProductDetailId = od.ProductDetailId
+    WHERE od.CostPrice IS NULL;
+END
+GO
+
+/* =====================================================================
+   v22: DUYỆT PHIẾU NHẬP + MUA TỐI THIỂU 50 ĐÔI + NHẬN NHIỀU LẦN
+   ===================================================================== */
+/* 1. Role WAREHOUSE_MANAGER */
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_Accounts_Role' AND definition NOT LIKE '%WAREHOUSE_MANAGER%')
+    ALTER TABLE dbo.Accounts DROP CONSTRAINT CK_Accounts_Role;
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_Accounts_Role')
+    ALTER TABLE dbo.Accounts ADD CONSTRAINT CK_Accounts_Role CHECK (Role IN
+        ('BOD', 'ADMIN', 'WAREHOUSE', 'WAREHOUSE_MANAGER', 'CENTER_MANAGER', 'SALES', 'CUSTOMER'));
+GO
+IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE Username = N'kho.truong')
+    INSERT INTO dbo.Accounts (Username, Password, Email, Role, FullName)
+    SELECT N'kho.truong', Password, N'kho.truong@polysneaker.local', 'WAREHOUSE_MANAGER', N'Trưởng kho'
+    FROM dbo.Accounts WHERE Username = N'kho.tong';
+GO
+
+/* 2. Cấu hình */
+IF OBJECT_ID('dbo.AppSettings', 'U') IS NULL
+    CREATE TABLE dbo.AppSettings (SettingKey VARCHAR(50) PRIMARY KEY, SettingValue INT NOT NULL);
+IF NOT EXISTS (SELECT 1 FROM dbo.AppSettings WHERE SettingKey = 'MinPurchaseQty')
+    INSERT INTO dbo.AppSettings VALUES ('MinPurchaseQty', 50);
+GO
+
+/* 3. Trạng thái phiếu + người duyệt */
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_StockReceipts_Status' AND definition NOT LIKE '%PENDING%')
+    ALTER TABLE dbo.StockReceipts DROP CONSTRAINT CK_StockReceipts_Status;
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_StockReceipts_Status')
+    ALTER TABLE dbo.StockReceipts ADD CONSTRAINT CK_StockReceipts_Status
+        CHECK (Status IN ('DRAFT', 'PENDING', 'APPROVED', 'COMPLETED', 'REJECTED', 'CANCELLED'));
+IF COL_LENGTH('dbo.StockReceipts', 'ApprovedBy') IS NULL
+    ALTER TABLE dbo.StockReceipts ADD ApprovedBy INT NULL
+        CONSTRAINT FK_Receipts_Approver FOREIGN KEY REFERENCES dbo.Accounts(AccountId);
+IF COL_LENGTH('dbo.StockReceipts', 'ApprovedAt') IS NULL ALTER TABLE dbo.StockReceipts ADD ApprovedAt DATETIME NULL;
+IF COL_LENGTH('dbo.StockReceipts', 'ReviewNote') IS NULL ALTER TABLE dbo.StockReceipts ADD ReviewNote NVARCHAR(500) NULL;
+GO
+
+/* 4. Các lần nhận hàng */
+IF OBJECT_ID('dbo.ReceiptDeliveries', 'U') IS NULL
+CREATE TABLE dbo.ReceiptDeliveries (
+    DeliveryId  INT IDENTITY(1,1) PRIMARY KEY,
+    ReceiptId   INT           NOT NULL REFERENCES dbo.StockReceipts(ReceiptId),
+    Status      VARCHAR(10)   NOT NULL DEFAULT 'PENDING' CHECK (Status IN ('PENDING', 'POSTED', 'CANCELLED')),
+    Note        NVARCHAR(500) NULL,
+    ReceivedBy  INT           NOT NULL REFERENCES dbo.Accounts(AccountId),
+    ReceivedAt  DATETIME      NOT NULL DEFAULT GETDATE(),
+    ConfirmedBy INT           NULL REFERENCES dbo.Accounts(AccountId),
+    ConfirmedAt DATETIME      NULL
+);
+IF OBJECT_ID('dbo.ReceiptDeliveryLines', 'U') IS NULL
+CREATE TABLE dbo.ReceiptDeliveryLines (
+    DeliveryId      INT NOT NULL REFERENCES dbo.ReceiptDeliveries(DeliveryId),
+    ProductDetailId INT NOT NULL REFERENCES dbo.ProductDetails(ProductDetailId),
+    GoodQty         INT NOT NULL CHECK (GoodQty >= 0),
+    DefectQty       INT NOT NULL CHECK (DefectQty >= 0),
+    PRIMARY KEY (DeliveryId, ProductDetailId)
+);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Delivery_OnePending')
+    CREATE UNIQUE INDEX UX_Delivery_OnePending ON dbo.ReceiptDeliveries(ReceiptId) WHERE Status = 'PENDING';
+GO
+
+/* Bỏ đường hoàn tất cũ (không qua duyệt) */
+DROP PROCEDURE IF EXISTS dbo.sp_CompleteReceipt;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_AuditReceipt @StaffId INT, @Action VARCHAR(50), @ReceiptId INT, @Detail NVARCHAR(1000) = NULL
+AS
+    INSERT INTO dbo.AuditLogs (AccountId, Username, Role, Action, Target, Detail)
+    SELECT AccountId, Username, Role, @Action, CONCAT(N'StockReceipt #', @ReceiptId), @Detail
+    FROM dbo.Accounts WHERE AccountId = @StaffId;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_SubmitReceipt @ReceiptId INT, @StaffId INT
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    BEGIN TRAN;
+    UPDATE dbo.StockReceipts SET Status = 'PENDING'
+    WHERE ReceiptId = @ReceiptId AND Status = 'DRAFT' AND CreatedBy = @StaffId;
+    IF @@ROWCOUNT = 0 THROW 50030, N'Chỉ người lập mới gửi duyệt được phiếu nháp', 1;
+
+    DECLARE @min INT = (SELECT SettingValue FROM dbo.AppSettings WHERE SettingKey = 'MinPurchaseQty');
+    IF EXISTS (SELECT 1 FROM dbo.StockReceipts WHERE ReceiptId = @ReceiptId AND ReceiptType = 'PURCHASE')
+       AND (SELECT ISNULL(SUM(Quantity), 0) FROM dbo.StockReceiptDetails WHERE ReceiptId = @ReceiptId) < @min
+    BEGIN
+        DECLARE @msg NVARCHAR(200) = CONCAT(N'Đợt mua phải đủ tối thiểu ', @min, N' đôi');
+        THROW 50031, @msg, 1;
+    END
+    EXEC dbo.sp_AuditReceipt @StaffId, 'RECEIPT_SUBMIT', @ReceiptId;
+    COMMIT;
+END
+GO
+
+/* @Decision: APPROVED | DRAFT (trả về sửa) | REJECTED */
+CREATE OR ALTER PROCEDURE dbo.sp_ReviewReceipt @ReceiptId INT, @StaffId INT, @Decision VARCHAR(10), @Note NVARCHAR(500)
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountId = @StaffId AND Role = 'WAREHOUSE_MANAGER' AND IsActive = 1)
+        THROW 50032, N'Bạn không có quyền duyệt', 1;
+    IF @Decision NOT IN ('APPROVED', 'DRAFT', 'REJECTED') THROW 50033, N'Quyết định không hợp lệ', 1;
+    IF @Decision <> 'APPROVED' AND ISNULL(LTRIM(@Note), N'') = N'' THROW 50034, N'Phải ghi lý do', 1;
+    BEGIN TRAN;
+    UPDATE dbo.StockReceipts
+    SET Status = @Decision, ReviewNote = @Note,
+        ApprovedBy = CASE WHEN @Decision = 'APPROVED' THEN @StaffId END,
+        ApprovedAt = CASE WHEN @Decision = 'APPROVED' THEN GETDATE() END
+    WHERE ReceiptId = @ReceiptId AND Status = 'PENDING' AND CreatedBy <> @StaffId;
+    IF @@ROWCOUNT = 0 THROW 50035, N'Phiếu không chờ duyệt, hoặc bạn là người lập phiếu', 1;
+    EXEC dbo.sp_AuditReceipt @StaffId, 'RECEIPT_REVIEW', @ReceiptId, @Decision;
+    COMMIT;
+END
+GO
+
+/* Quản lý xác nhận 1 lần nhận: cộng tồn đúng 1 lần, chỉ hàng đạt */
+CREATE OR ALTER PROCEDURE dbo.sp_PostDelivery @DeliveryId INT, @StaffId INT
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountId = @StaffId AND Role = 'WAREHOUSE_MANAGER' AND IsActive = 1)
+        THROW 50036, N'Bạn không có quyền xác nhận nhập', 1;
+    DECLARE @r INT = (SELECT ReceiptId FROM dbo.ReceiptDeliveries WHERE DeliveryId = @DeliveryId);
+    BEGIN TRAN;
+    UPDATE dbo.StockReceipts SET Status = Status WHERE ReceiptId = @r AND Status = 'APPROVED';
+    IF @@ROWCOUNT = 0 THROW 50037, N'Đợt nhập không ở trạng thái đã duyệt', 1;
+    UPDATE dbo.ReceiptDeliveries SET Status = 'POSTED', ConfirmedBy = @StaffId, ConfirmedAt = GETDATE()
+    WHERE DeliveryId = @DeliveryId AND Status = 'PENDING' AND ReceivedBy <> @StaffId;
+    IF @@ROWCOUNT = 0 THROW 50038, N'Đã xác nhận rồi, hoặc bạn là người kiểm nhận', 1;
+
+    DECLARE @left TABLE (ProductDetailId INT, Remaining INT);
+    INSERT INTO @left
+    SELECT d.ProductDetailId, d.Quantity - ISNULL((SELECT SUM(l.GoodQty) FROM dbo.ReceiptDeliveryLines l
+            JOIN dbo.ReceiptDeliveries x ON x.DeliveryId = l.DeliveryId
+            WHERE x.ReceiptId = @r AND x.Status = 'POSTED' AND l.ProductDetailId = d.ProductDetailId), 0)
+    FROM dbo.StockReceiptDetails d WHERE d.ReceiptId = @r;
+    IF EXISTS (SELECT 1 FROM @left WHERE Remaining < 0) THROW 50039, N'Nhận vượt số lượng đặt', 1;
+
+    /* Giá vốn bình quân: tính trước khi cộng tồn */
+    UPDATE pd SET AvgCost = CASE WHEN pd.AvgCost IS NULL OR s.Qty = 0 THEN d.UnitCost
+        ELSE ROUND((s.Qty * pd.AvgCost + l.GoodQty * d.UnitCost) / (s.Qty + l.GoodQty), 0) END
+    FROM dbo.ProductDetails pd
+    JOIN dbo.ReceiptDeliveryLines l ON l.ProductDetailId = pd.ProductDetailId AND l.DeliveryId = @DeliveryId
+    JOIN dbo.StockReceiptDetails d ON d.ProductDetailId = pd.ProductDetailId AND d.ReceiptId = @r
+    CROSS APPLY (SELECT pd.StockQuantity
+        + ISNULL((SELECT SUM(b.Quantity) FROM dbo.BranchStocks b WHERE b.ProductDetailId = pd.ProductDetailId), 0)
+        + ISNULL((SELECT SUM(td.Quantity) FROM dbo.StockTransferDetails td
+                  JOIN dbo.StockTransfers t ON t.TransferId = td.TransferId
+                  WHERE t.Status = 'IN_TRANSIT' AND td.ProductDetailId = pd.ProductDetailId), 0) AS Qty) s
+    WHERE l.GoodQty > 0;
+
+    DECLARE @log TABLE (ProductDetailId INT, Qty INT, Before INT, After INT);
+    UPDATE pd SET StockQuantity = pd.StockQuantity + l.GoodQty
+    OUTPUT inserted.ProductDetailId, l.GoodQty, deleted.StockQuantity, inserted.StockQuantity INTO @log
+    FROM dbo.ProductDetails pd
+    JOIN dbo.ReceiptDeliveryLines l ON l.ProductDetailId = pd.ProductDetailId
+    WHERE l.DeliveryId = @DeliveryId AND l.GoodQty > 0;
+
+    INSERT INTO dbo.StockMovements (ProductDetailId, MovementType, Quantity, StockBefore, StockAfter, RefType, RefId, Note, CreatedBy)
+    SELECT ProductDetailId, 'IN', Qty, Before, After, 'RECEIPT', @r, CONCAT(N'Lần nhận #', @DeliveryId), @StaffId FROM @log;
+
+    IF NOT EXISTS (SELECT 1 FROM @left WHERE Remaining > 0)
+        UPDATE dbo.StockReceipts SET Status = 'COMPLETED', CompletedAt = GETDATE() WHERE ReceiptId = @r;
+    EXEC dbo.sp_AuditReceipt @StaffId, 'DELIVERY_POST', @r;
+    COMMIT;
+END
+GO
+
+/* Đóng đợt giao thiếu (hoặc hủy nếu chưa nhận đôi nào) */
+CREATE OR ALTER PROCEDURE dbo.sp_CloseReceipt @ReceiptId INT, @StaffId INT, @Note NVARCHAR(500)
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountId = @StaffId AND Role = 'WAREHOUSE_MANAGER' AND IsActive = 1)
+        THROW 50040, N'Bạn không có quyền đóng đợt', 1;
+    IF ISNULL(LTRIM(@Note), N'') = N'' THROW 50041, N'Phải ghi lý do', 1;
+    BEGIN TRAN;
+    DECLARE @got BIT = CASE WHEN EXISTS (SELECT 1 FROM dbo.ReceiptDeliveries WHERE ReceiptId = @ReceiptId AND Status = 'POSTED') THEN 1 ELSE 0 END;
+    UPDATE dbo.StockReceipts
+    SET Status = CASE WHEN @got = 1 THEN 'COMPLETED' ELSE 'CANCELLED' END,
+        CompletedAt = GETDATE(), ReviewNote = @Note
+    WHERE ReceiptId = @ReceiptId AND Status = 'APPROVED'
+      AND NOT EXISTS (SELECT 1 FROM dbo.ReceiptDeliveries WHERE ReceiptId = @ReceiptId AND Status = 'PENDING');
+    IF @@ROWCOUNT = 0 THROW 50042, N'Đợt chưa duyệt hoặc còn lần nhận chờ xác nhận', 1;
+    EXEC dbo.sp_AuditReceipt @StaffId, 'RECEIPT_CLOSE', @ReceiptId, @Note;
+    COMMIT;
+END
+GO
+
+/* =====================================================================
+   v23: CHỐT NGHIỆP VỤ GIAI ĐOẠN 1 (hạn mức duyệt, chi phí, khóa đợt, công nợ)
+   ===================================================================== */
+IF NOT EXISTS (SELECT 1 FROM dbo.AppSettings WHERE SettingKey = 'ApprovalLimit')
+    INSERT INTO dbo.AppSettings VALUES ('ApprovalLimit', 50000000);
+IF COL_LENGTH('dbo.StockReceipts', 'PayableAmount') IS NULL ALTER TABLE dbo.StockReceipts ADD PayableAmount DECIMAL(18,0) NULL;
+IF COL_LENGTH('dbo.StockReceipts', 'DueDate') IS NULL ALTER TABLE dbo.StockReceipts ADD DueDate DATE NULL;
+
+IF OBJECT_ID('dbo.ReceiptCosts', 'U') IS NULL
+CREATE TABLE dbo.ReceiptCosts (
+    CostId         INT IDENTITY(1,1) PRIMARY KEY,
+    ReceiptId      INT           NOT NULL REFERENCES dbo.StockReceipts(ReceiptId),
+    CostName       NVARCHAR(150) NOT NULL,
+    Amount         DECIMAL(18,0) NOT NULL CHECK (Amount > 0),
+    PaidToSupplier BIT           NOT NULL DEFAULT 0,   -- 1 = cộng vào nợ nhà cung cấp
+    DocumentRef    NVARCHAR(100) NULL,
+    CreatedBy      INT           NOT NULL REFERENCES dbo.Accounts(AccountId),
+    CreatedAt      DATETIME      NOT NULL DEFAULT GETDATE()
+);
+IF OBJECT_ID('dbo.CostAllocations', 'U') IS NULL
+CREATE TABLE dbo.CostAllocations (
+    ReceiptId       INT NOT NULL REFERENCES dbo.StockReceipts(ReceiptId),
+    ProductDetailId INT NOT NULL REFERENCES dbo.ProductDetails(ProductDetailId),
+    ReceivedQty     INT NOT NULL,
+    GoodsValue      DECIMAL(18,0) NOT NULL,
+    Allocated       DECIMAL(18,0) NOT NULL,
+    AvgBefore       DECIMAL(18,0) NOT NULL,
+    AvgAfter        DECIMAL(18,0) NOT NULL,
+    Unabsorbed      DECIMAL(18,0) NOT NULL,            -- phần chi phí của số đã bán trước khi khóa
+    CreatedAt       DATETIME NOT NULL DEFAULT GETDATE(),
+    PRIMARY KEY (ReceiptId, ProductDetailId)
+);
+IF OBJECT_ID('dbo.SupplierPayments', 'U') IS NULL
+CREATE TABLE dbo.SupplierPayments (
+    PaymentId   INT IDENTITY(1,1) PRIMARY KEY,
+    ReceiptId   INT           NOT NULL REFERENCES dbo.StockReceipts(ReceiptId),
+    Amount      DECIMAL(18,0) NOT NULL CHECK (Amount > 0),
+    DocumentRef NVARCHAR(100) NOT NULL,
+    ConfirmedBy INT           NOT NULL REFERENCES dbo.Accounts(AccountId),
+    PaidAt      DATETIME      NOT NULL DEFAULT GETDATE(),
+    UNIQUE (ReceiptId, DocumentRef)                    -- chống ghi 1 chứng từ 2 lần
+);
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_ReviewReceipt @ReceiptId INT, @StaffId INT, @Decision VARCHAR(10), @Note NVARCHAR(500)
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    IF @Decision NOT IN ('APPROVED', 'DRAFT', 'REJECTED') THROW 50033, N'Quyết định không hợp lệ', 1;
+    IF @Decision <> 'APPROVED' AND ISNULL(LTRIM(@Note), N'') = N'' THROW 50034, N'Phải ghi lý do', 1;
+    DECLARE @total DECIMAL(18,0) = (SELECT ISNULL(SUM(Quantity * UnitCost), 0) FROM dbo.StockReceiptDetails WHERE ReceiptId = @ReceiptId);
+    DECLARE @need VARCHAR(20) = CASE WHEN @total >= (SELECT SettingValue FROM dbo.AppSettings WHERE SettingKey = 'ApprovalLimit')
+                                     THEN 'BOD' ELSE 'WAREHOUSE_MANAGER' END;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountId = @StaffId AND Role = @need AND IsActive = 1)
+        THROW 50032, N'Phiếu này không thuộc hạn mức duyệt của bạn', 1;
+    BEGIN TRAN;
+    UPDATE dbo.StockReceipts
+    SET Status = @Decision, ReviewNote = @Note,
+        ApprovedBy = CASE WHEN @Decision = 'APPROVED' THEN @StaffId END,
+        ApprovedAt = CASE WHEN @Decision = 'APPROVED' THEN GETDATE() END
+    WHERE ReceiptId = @ReceiptId AND Status = 'PENDING' AND CreatedBy <> @StaffId;
+    IF @@ROWCOUNT = 0 THROW 50035, N'Phiếu không chờ duyệt, hoặc bạn là người lập phiếu', 1;
+    EXEC dbo.sp_AuditReceipt @StaffId, 'RECEIPT_REVIEW', @ReceiptId, @Decision;
+    COMMIT;
+END
+GO
+
+/* Quản lý xác nhận 1 lần nhận: cộng tồn đúng 1 lần, chỉ hàng đạt */
+CREATE OR ALTER PROCEDURE dbo.sp_PostDelivery @DeliveryId INT, @StaffId INT
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountId = @StaffId AND Role = 'WAREHOUSE_MANAGER' AND IsActive = 1)
+        THROW 50036, N'Bạn không có quyền xác nhận nhập', 1;
+    DECLARE @r INT = (SELECT ReceiptId FROM dbo.ReceiptDeliveries WHERE DeliveryId = @DeliveryId);
+    BEGIN TRAN;
+    UPDATE dbo.StockReceipts SET Status = Status WHERE ReceiptId = @r AND Status = 'APPROVED';
+    IF @@ROWCOUNT = 0 THROW 50037, N'Đợt nhập không ở trạng thái đã duyệt', 1;
+    UPDATE dbo.ReceiptDeliveries SET Status = 'POSTED', ConfirmedBy = @StaffId, ConfirmedAt = GETDATE()
+    WHERE DeliveryId = @DeliveryId AND Status = 'PENDING' AND ReceivedBy <> @StaffId;
+    IF @@ROWCOUNT = 0 THROW 50038, N'Đã xác nhận rồi, hoặc bạn là người kiểm nhận', 1;
+
+    DECLARE @left TABLE (ProductDetailId INT, Remaining INT);
+    INSERT INTO @left
+    SELECT d.ProductDetailId, d.Quantity - ISNULL((SELECT SUM(l.GoodQty) FROM dbo.ReceiptDeliveryLines l
+            JOIN dbo.ReceiptDeliveries x ON x.DeliveryId = l.DeliveryId
+            WHERE x.ReceiptId = @r AND x.Status = 'POSTED' AND l.ProductDetailId = d.ProductDetailId), 0)
+    FROM dbo.StockReceiptDetails d WHERE d.ReceiptId = @r;
+    IF EXISTS (SELECT 1 FROM @left WHERE Remaining < 0) THROW 50039, N'Nhận vượt số lượng đặt', 1;
+
+    /* Giá vốn bình quân: tính trước khi cộng tồn */
+    UPDATE pd SET AvgCost = CASE WHEN pd.AvgCost IS NULL OR s.Qty = 0 THEN d.UnitCost
+        ELSE ROUND((s.Qty * pd.AvgCost + l.GoodQty * d.UnitCost) / (s.Qty + l.GoodQty), 0) END
+    FROM dbo.ProductDetails pd
+    JOIN dbo.ReceiptDeliveryLines l ON l.ProductDetailId = pd.ProductDetailId AND l.DeliveryId = @DeliveryId
+    JOIN dbo.StockReceiptDetails d ON d.ProductDetailId = pd.ProductDetailId AND d.ReceiptId = @r
+    CROSS APPLY (SELECT pd.StockQuantity
+        + ISNULL((SELECT SUM(b.Quantity) FROM dbo.BranchStocks b WHERE b.ProductDetailId = pd.ProductDetailId), 0)
+        + ISNULL((SELECT SUM(td.Quantity) FROM dbo.StockTransferDetails td
+                  JOIN dbo.StockTransfers t ON t.TransferId = td.TransferId
+                  WHERE t.Status = 'IN_TRANSIT' AND td.ProductDetailId = pd.ProductDetailId), 0) AS Qty) s
+    WHERE l.GoodQty > 0;
+
+    DECLARE @log TABLE (ProductDetailId INT, Qty INT, Before INT, After INT);
+    UPDATE pd SET StockQuantity = pd.StockQuantity + l.GoodQty
+    OUTPUT inserted.ProductDetailId, l.GoodQty, deleted.StockQuantity, inserted.StockQuantity INTO @log
+    FROM dbo.ProductDetails pd
+    JOIN dbo.ReceiptDeliveryLines l ON l.ProductDetailId = pd.ProductDetailId
+    WHERE l.DeliveryId = @DeliveryId AND l.GoodQty > 0;
+
+    INSERT INTO dbo.StockMovements (ProductDetailId, MovementType, Quantity, StockBefore, StockAfter, RefType, RefId, Note, CreatedBy)
+    SELECT ProductDetailId, 'IN', Qty, Before, After, 'RECEIPT', @r, CONCAT(N'Lần nhận #', @DeliveryId), @StaffId FROM @log;
+
+    EXEC dbo.sp_AuditReceipt @StaffId, 'DELIVERY_POST', @r;
+    COMMIT;
+END
+GO
+
+DROP PROCEDURE IF EXISTS dbo.sp_CloseReceipt;
+GO
+
+/* Khóa đợt: xử lý chênh lệch, phân bổ chi phí, xác định công nợ. Chưa nhận đôi nào thì hủy đợt. */
+CREATE OR ALTER PROCEDURE dbo.sp_LockReceipt @ReceiptId INT, @StaffId INT, @Note NVARCHAR(500), @DueDate DATE
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    BEGIN TRAN;
+    UPDATE dbo.StockReceipts SET Status = Status WHERE ReceiptId = @ReceiptId AND Status = 'APPROVED';
+    IF @@ROWCOUNT = 0 THROW 50050, N'Đợt không ở trạng thái đã duyệt', 1;
+    IF EXISTS (SELECT 1 FROM dbo.ReceiptDeliveries WHERE ReceiptId = @ReceiptId AND Status = 'PENDING')
+        THROW 50051, N'Còn lần nhận chờ xác nhận', 1;
+
+    DECLARE @line TABLE (ProductDetailId INT PRIMARY KEY, Ordered INT, Rec INT, Value DECIMAL(18,0), Alloc DECIMAL(18,0));
+    INSERT INTO @line
+    SELECT d.ProductDetailId, d.Quantity, g.Rec, g.Rec * d.UnitCost, 0
+    FROM dbo.StockReceiptDetails d
+    CROSS APPLY (SELECT ISNULL(SUM(l.GoodQty), 0) AS Rec FROM dbo.ReceiptDeliveryLines l
+                 JOIN dbo.ReceiptDeliveries x ON x.DeliveryId = l.DeliveryId
+                 WHERE x.ReceiptId = d.ReceiptId AND x.Status = 'POSTED' AND l.ProductDetailId = d.ProductDetailId) g
+    WHERE d.ReceiptId = @ReceiptId;
+
+    DECLARE @value DECIMAL(18,0) = (SELECT SUM(Value) FROM @line);
+    DECLARE @cost DECIMAL(18,0) = ISNULL((SELECT SUM(Amount) FROM dbo.ReceiptCosts WHERE ReceiptId = @ReceiptId), 0);
+    DECLARE @short BIT = CASE WHEN EXISTS (SELECT 1 FROM @line WHERE Rec < Ordered) THEN 1 ELSE 0 END;
+    DECLARE @defect BIT = CASE WHEN EXISTS (SELECT 1 FROM dbo.ReceiptDeliveryLines l JOIN dbo.ReceiptDeliveries x ON x.DeliveryId = l.DeliveryId
+                               WHERE x.ReceiptId = @ReceiptId AND x.Status = 'POSTED' AND l.DefectQty > 0) THEN 1 ELSE 0 END;
+
+    /* Duyệt đóng thiếu theo đúng hạn mức của đợt; đủ hàng thì quản lý kho khóa */
+    DECLARE @ordered DECIMAL(18,0) = (SELECT SUM(Quantity * UnitCost) FROM dbo.StockReceiptDetails WHERE ReceiptId = @ReceiptId);
+    DECLARE @need VARCHAR(20) = CASE WHEN @short = 1 AND @ordered >= (SELECT SettingValue FROM dbo.AppSettings WHERE SettingKey = 'ApprovalLimit')
+                                     THEN 'BOD' ELSE 'WAREHOUSE_MANAGER' END;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountId = @StaffId AND Role = @need AND IsActive = 1)
+        THROW 50052, N'Bạn không có quyền khóa đợt này', 1;
+    IF (@short = 1 OR @defect = 1) AND ISNULL(LTRIM(@Note), N'') = N''
+        THROW 50053, N'Có hàng thiếu hoặc lỗi, phải ghi cách xử lý', 1;
+
+    IF @value = 0
+    BEGIN
+        UPDATE dbo.StockReceipts SET Status = 'CANCELLED', ReviewNote = @Note WHERE ReceiptId = @ReceiptId;
+    END
+    ELSE
+    BEGIN
+        UPDATE @line SET Alloc = ROUND(CAST(@cost AS DECIMAL(28,6)) * Value / @value, 0);
+        UPDATE @line SET Alloc = Alloc + @cost - (SELECT SUM(Alloc) FROM @line)   -- phần làm tròn
+        WHERE ProductDetailId = (SELECT TOP 1 ProductDetailId FROM @line ORDER BY Value DESC, ProductDetailId);
+
+        INSERT INTO dbo.CostAllocations (ReceiptId, ProductDetailId, ReceivedQty, GoodsValue, Allocated, AvgBefore, AvgAfter, Unabsorbed)
+        SELECT @ReceiptId, l.ProductDetailId, l.Rec, l.Value, l.Alloc, pd.AvgCost,
+               CASE WHEN s.Qty = 0 THEN pd.AvgCost
+                    ELSE ROUND(pd.AvgCost + CAST(l.Alloc AS DECIMAL(28,6)) * k.Kept / l.Rec / s.Qty, 0) END,
+               l.Alloc - ROUND(CAST(l.Alloc AS DECIMAL(28,6)) * k.Kept / l.Rec, 0)
+        FROM @line l
+        JOIN dbo.ProductDetails pd WITH (UPDLOCK) ON pd.ProductDetailId = l.ProductDetailId
+        CROSS APPLY (SELECT pd.StockQuantity
+            + ISNULL((SELECT SUM(b.Quantity) FROM dbo.BranchStocks b WHERE b.ProductDetailId = pd.ProductDetailId), 0)
+            + ISNULL((SELECT SUM(td.Quantity) FROM dbo.StockTransferDetails td JOIN dbo.StockTransfers t ON t.TransferId = td.TransferId
+                      WHERE t.Status = 'IN_TRANSIT' AND td.ProductDetailId = pd.ProductDetailId), 0) AS Qty) s
+        CROSS APPLY (SELECT CASE WHEN s.Qty < l.Rec THEN s.Qty ELSE l.Rec END AS Kept) k
+        WHERE l.Rec > 0;
+
+        UPDATE pd SET AvgCost = a.AvgAfter
+        FROM dbo.ProductDetails pd JOIN dbo.CostAllocations a ON a.ProductDetailId = pd.ProductDetailId
+        WHERE a.ReceiptId = @ReceiptId;
+
+        UPDATE dbo.StockReceipts
+        SET Status = 'COMPLETED', CompletedAt = GETDATE(), ReviewNote = @Note, DueDate = @DueDate,
+            PayableAmount = CASE WHEN ReceiptType = 'PRODUCTION' THEN 0 ELSE @value
+                + ISNULL((SELECT SUM(Amount) FROM dbo.ReceiptCosts WHERE ReceiptId = @ReceiptId AND PaidToSupplier = 1), 0) END
+        WHERE ReceiptId = @ReceiptId;
+    END
+    EXEC dbo.sp_AuditReceipt @StaffId, 'RECEIPT_LOCK', @ReceiptId, @Note;
+    COMMIT;
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_PaySupplier @ReceiptId INT, @StaffId INT, @Amount DECIMAL(18,0), @DocumentRef NVARCHAR(100)
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountId = @StaffId AND Role = 'BOD' AND IsActive = 1)
+        THROW 50060, N'Chỉ BOD được xác nhận thanh toán', 1;
+    IF ISNULL(LTRIM(@DocumentRef), N'') = N'' OR ISNULL(@Amount, 0) <= 0 THROW 50061, N'Nhập số tiền và số chứng từ', 1;
+    BEGIN TRAN;
+    DECLARE @left DECIMAL(18,0) =
+        (SELECT PayableAmount FROM dbo.StockReceipts WITH (UPDLOCK, HOLDLOCK) WHERE ReceiptId = @ReceiptId AND Status = 'COMPLETED')
+        - ISNULL((SELECT SUM(Amount) FROM dbo.SupplierPayments WHERE ReceiptId = @ReceiptId), 0);
+    IF @left IS NULL OR @Amount > @left THROW 50062, N'Đợt chưa khóa hoặc số tiền vượt công nợ còn lại', 1;
+    INSERT INTO dbo.SupplierPayments (ReceiptId, Amount, DocumentRef, ConfirmedBy) VALUES (@ReceiptId, @Amount, @DocumentRef, @StaffId);
+    EXEC dbo.sp_AuditReceipt @StaffId, 'SUPPLIER_PAY', @ReceiptId, @DocumentRef;
+    COMMIT;
+END
+GO
+
+/* Đợt đã khóa: không sửa/xóa trực tiếp */
+CREATE OR ALTER TRIGGER dbo.trg_Receipt_Lock ON dbo.StockReceipts AFTER UPDATE, DELETE AS
+    IF EXISTS (SELECT 1 FROM deleted WHERE Status = 'COMPLETED') THROW 50070, N'Đợt đã khóa', 1;
+GO
+CREATE OR ALTER TRIGGER dbo.trg_ReceiptLines_Lock ON dbo.StockReceiptDetails AFTER INSERT, UPDATE, DELETE AS
+    IF EXISTS (SELECT 1 FROM (SELECT ReceiptId FROM inserted UNION SELECT ReceiptId FROM deleted) c
+               JOIN dbo.StockReceipts r ON r.ReceiptId = c.ReceiptId WHERE r.Status = 'COMPLETED')
+        THROW 50070, N'Đợt đã khóa', 1;
+GO
+CREATE OR ALTER TRIGGER dbo.trg_ReceiptCosts_Lock ON dbo.ReceiptCosts AFTER INSERT, UPDATE, DELETE AS
+    IF EXISTS (SELECT 1 FROM (SELECT ReceiptId FROM inserted UNION SELECT ReceiptId FROM deleted) c
+               JOIN dbo.StockReceipts r ON r.ReceiptId = c.ReceiptId WHERE r.Status = 'COMPLETED')
+        THROW 50070, N'Đợt đã khóa', 1;
+GO
+CREATE OR ALTER TRIGGER dbo.trg_ReceiptDeliveries_Lock ON dbo.ReceiptDeliveries AFTER INSERT, UPDATE, DELETE AS
+    IF EXISTS (SELECT 1 FROM (SELECT ReceiptId FROM inserted UNION SELECT ReceiptId FROM deleted) c
+               JOIN dbo.StockReceipts r ON r.ReceiptId = c.ReceiptId WHERE r.Status = 'COMPLETED')
+        THROW 50070, N'Đợt đã khóa', 1;
+GO
+
+/* =====================================================================
+   v24: CHỨNG TỪ ĐIỀU CHỈNH SAU KHI KHÓA ĐỢT
+   ===================================================================== */
+IF OBJECT_ID('dbo.ReceiptAdjustments', 'U') IS NULL
+CREATE TABLE dbo.ReceiptAdjustments (
+    AdjustId        INT IDENTITY(1,1) PRIMARY KEY,
+    ReceiptId       INT           NOT NULL REFERENCES dbo.StockReceipts(ReceiptId),
+    AdjustType      VARCHAR(10)   NOT NULL CHECK (AdjustType IN ('STOCK', 'DEBT')),
+    ProductDetailId INT           NULL REFERENCES dbo.ProductDetails(ProductDetailId),
+    Quantity        INT           NULL,
+    Amount          DECIMAL(18,0) NULL,
+    Reason          NVARCHAR(500) NOT NULL,
+    Status          VARCHAR(10)   NOT NULL DEFAULT 'PENDING' CHECK (Status IN ('PENDING', 'APPROVED', 'REJECTED')),
+    CreatedBy       INT           NOT NULL REFERENCES dbo.Accounts(AccountId),
+    CreatedAt       DATETIME      NOT NULL DEFAULT GETDATE(),
+    ReviewedBy      INT           NULL REFERENCES dbo.Accounts(AccountId),
+    ReviewedAt      DATETIME      NULL,
+    CHECK ((AdjustType = 'STOCK' AND ProductDetailId IS NOT NULL AND Quantity IS NOT NULL AND Quantity <> 0)
+        OR (AdjustType = 'DEBT' AND Amount IS NOT NULL AND Amount <> 0))
+);
+GO
+CREATE OR ALTER VIEW dbo.vw_ReceiptDebt AS
+SELECT r.ReceiptId, r.SupplierId, r.DueDate,
+       r.PayableAmount + ISNULL((SELECT SUM(a.Amount) FROM dbo.ReceiptAdjustments a
+            WHERE a.ReceiptId = r.ReceiptId AND a.AdjustType = 'DEBT' AND a.Status = 'APPROVED'), 0) AS Payable,
+       ISNULL((SELECT SUM(p.Amount) FROM dbo.SupplierPayments p WHERE p.ReceiptId = r.ReceiptId), 0) AS Paid
+FROM dbo.StockReceipts r
+WHERE r.Status = 'COMPLETED' AND r.PayableAmount IS NOT NULL;
+GO
+CREATE OR ALTER PROCEDURE dbo.sp_ReviewAdjustment @AdjustId INT, @StaffId INT, @Approve BIT
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    BEGIN TRAN;
+    DECLARE @r INT, @type VARCHAR(10), @pd INT, @qty INT, @amount DECIMAL(18,0), @creator INT;
+    SELECT @r = ReceiptId, @type = AdjustType, @pd = ProductDetailId, @qty = Quantity, @amount = Amount, @creator = CreatedBy
+    FROM dbo.ReceiptAdjustments WITH (UPDLOCK) WHERE AdjustId = @AdjustId AND Status = 'PENDING';
+    IF @r IS NULL THROW 50080, N'Chứng từ đã được xử lý', 1;
+    IF @creator = @StaffId THROW 50081, N'Người lập không tự duyệt', 1;
+
+    DECLARE @value DECIMAL(18,0) = CASE WHEN @type = 'DEBT' THEN ABS(@amount)
+        ELSE ABS(@qty) * ISNULL((SELECT AvgCost FROM dbo.ProductDetails WHERE ProductDetailId = @pd), 0) END;
+    DECLARE @need VARCHAR(20) = CASE WHEN @value >= (SELECT SettingValue FROM dbo.AppSettings WHERE SettingKey = 'ApprovalLimit')
+                                     THEN 'BOD' ELSE 'WAREHOUSE_MANAGER' END;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountId = @StaffId AND Role = @need AND IsActive = 1)
+        THROW 50082, N'Chứng từ này không thuộc hạn mức duyệt của bạn', 1;
+
+    UPDATE dbo.ReceiptAdjustments
+    SET Status = CASE WHEN @Approve = 1 THEN 'APPROVED' ELSE 'REJECTED' END, ReviewedBy = @StaffId, ReviewedAt = GETDATE()
+    WHERE AdjustId = @AdjustId;
+
+    IF @Approve = 1 AND @type = 'STOCK'
+    BEGIN
+        DECLARE @log TABLE (Before INT, After INT);
+        UPDATE dbo.ProductDetails SET StockQuantity = StockQuantity + @qty
+        OUTPUT deleted.StockQuantity, inserted.StockQuantity INTO @log
+        WHERE ProductDetailId = @pd AND StockQuantity + @qty >= 0;
+        IF @@ROWCOUNT = 0 THROW 50083, N'Kho tổng không đủ để giảm', 1;
+        INSERT INTO dbo.StockMovements (ProductDetailId, MovementType, Quantity, StockBefore, StockAfter, RefType, RefId, Note, CreatedBy)
+        SELECT @pd, 'ADJUST', @qty, Before, After, 'RECEIPT', @r, CONCAT(N'Điều chỉnh #', @AdjustId), @StaffId FROM @log;
+    END
+    IF @Approve = 1 AND @type = 'DEBT'
+       AND EXISTS (SELECT 1 FROM dbo.vw_ReceiptDebt WHERE ReceiptId = @r AND Payable < Paid)
+        THROW 50084, N'Công nợ sau điều chỉnh thấp hơn số đã trả', 1;
+
+    DECLARE @detail NVARCHAR(200) = CONCAT(N'Điều chỉnh #', @AdjustId, N' ', @type, N' qty=', @qty, N' amount=', @amount, N' duyệt=', @Approve);
+    EXEC dbo.sp_AuditReceipt @StaffId, 'ADJUST_REVIEW', @r, @detail;
+    COMMIT;
+END
+GO
+CREATE OR ALTER PROCEDURE dbo.sp_PaySupplier @ReceiptId INT, @StaffId INT, @Amount DECIMAL(18,0), @DocumentRef NVARCHAR(100)
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE AccountId = @StaffId AND Role = 'BOD' AND IsActive = 1)
+        THROW 50060, N'Chỉ BOD được xác nhận thanh toán', 1;
+    IF ISNULL(LTRIM(@DocumentRef), N'') = N'' OR ISNULL(@Amount, 0) <= 0 THROW 50061, N'Nhập số tiền và số chứng từ', 1;
+    BEGIN TRAN;
+    UPDATE dbo.AppSettings SET SettingValue = SettingValue WHERE SettingKey = 'ApprovalLimit';   -- xếp hàng các lần trả
+    DECLARE @left DECIMAL(18,0) = (SELECT Payable - Paid FROM dbo.vw_ReceiptDebt WHERE ReceiptId = @ReceiptId);
+    IF @left IS NULL OR @Amount > @left THROW 50062, N'Đợt chưa khóa hoặc số tiền vượt công nợ còn lại', 1;
+    INSERT INTO dbo.SupplierPayments (ReceiptId, Amount, DocumentRef, ConfirmedBy) VALUES (@ReceiptId, @Amount, @DocumentRef, @StaffId);
+    EXEC dbo.sp_AuditReceipt @StaffId, 'SUPPLIER_PAY', @ReceiptId, @DocumentRef;
+    COMMIT;
+END
+GO
+
+/* =====================================================================
+   NHẬP THỬ 50 đôi AD-0001-42, giá nhập 900.000 (dữ liệu test)
+   Đi đúng quy trình: lập -> gửi duyệt -> duyệt -> kiểm nhận -> xác nhận -> khóa đợt.
+   - Đợt mua tối thiểu 50 đôi (AppSettings.MinPurchaseQty).
+   - Chỉ chạy khi SKU AD-0001-42 đã tồn tại và chưa có phiếu PN-TEST-001.
+   - Chạy lại file không bị cộng tồn lần 2.
+   ===================================================================== */
+SET XACT_ABORT ON;
+DECLARE @staff INT = (SELECT AccountId FROM dbo.Accounts WHERE Username = N'kho.tong');
+DECLARE @boss  INT = (SELECT AccountId FROM dbo.Accounts WHERE Username = N'kho.truong');
+DECLARE @size  INT = (SELECT ProductDetailId FROM dbo.ProductDetails WHERE Sku = 'AD-0001-42');
+
+IF EXISTS (SELECT 1 FROM dbo.StockReceipts WHERE ReceiptCode = 'PN-TEST-001')
+    PRINT N'Bỏ qua nhập thử: phiếu PN-TEST-001 đã có.';
+ELSE IF @size IS NULL
+    PRINT N'Bỏ qua nhập thử: chưa có SKU AD-0001-42. Thêm sản phẩm rồi chạy lại đoạn này.';
+ELSE
+BEGIN
+    BEGIN TRAN;
+
+    INSERT INTO dbo.StockReceipts (ReceiptCode, CreatedBy, Note)
+    VALUES ('PN-TEST-001', @staff, N'Nhập thử');
+    DECLARE @receipt INT = SCOPE_IDENTITY();
+
+    INSERT INTO dbo.StockReceiptDetails (ReceiptId, ProductDetailId, Quantity, UnitCost)
+    VALUES (@receipt, @size, 50, 900000);
+
+    EXEC dbo.sp_SubmitReceipt @receipt, @staff;
+    EXEC dbo.sp_ReviewReceipt @receipt, @boss, 'APPROVED', NULL;
+
+    INSERT INTO dbo.ReceiptDeliveries (ReceiptId, ReceivedBy) VALUES (@receipt, @staff);
+    DECLARE @delivery INT = SCOPE_IDENTITY();
+    INSERT INTO dbo.ReceiptDeliveryLines (DeliveryId, ProductDetailId, GoodQty, DefectQty)
+    VALUES (@delivery, @size, 50, 0);
+
+    EXEC dbo.sp_PostDelivery @delivery, @boss;
+    EXEC dbo.sp_LockReceipt @receipt, @boss, NULL, NULL;
+
+    COMMIT;
+END
+SET XACT_ABORT OFF;
+GO
+
 /* =====================================================
    18. VERIFICATION QUERIES
    (the Password column is not selected on purpose)
@@ -1890,7 +2739,17 @@ UNION ALL SELECT 'Blogs',               COUNT(*) FROM dbo.Blogs
 UNION ALL SELECT 'MomoWallets',         COUNT(*) FROM dbo.MomoWallets
 UNION ALL SELECT 'MomoTransactions',    COUNT(*) FROM dbo.MomoTransactions
 UNION ALL SELECT 'HeroSlides',          COUNT(*) FROM dbo.HeroSlides
-UNION ALL SELECT 'HeroTickers',         COUNT(*) FROM dbo.HeroTickers;
+UNION ALL SELECT 'HeroTickers',         COUNT(*) FROM dbo.HeroTickers
+UNION ALL SELECT 'BranchStocks',        COUNT(*) FROM dbo.BranchStocks
+UNION ALL SELECT 'StockTransfers',      COUNT(*) FROM dbo.StockTransfers
+UNION ALL SELECT 'StockTransferDetails',COUNT(*) FROM dbo.StockTransferDetails
+UNION ALL SELECT 'AppSettings', COUNT(*) FROM dbo.AppSettings
+UNION ALL SELECT 'ReceiptDeliveries', COUNT(*) FROM dbo.ReceiptDeliveries
+UNION ALL SELECT 'ReceiptDeliveryLines', COUNT(*) FROM dbo.ReceiptDeliveryLines
+UNION ALL SELECT 'ReceiptCosts', COUNT(*) FROM dbo.ReceiptCosts
+UNION ALL SELECT 'CostAllocations', COUNT(*) FROM dbo.CostAllocations
+UNION ALL SELECT 'SupplierPayments', COUNT(*) FROM dbo.SupplierPayments
+UNION ALL SELECT 'ReceiptAdjustments', COUNT(*) FROM dbo.ReceiptAdjustments;
 
 SELECT * FROM dbo.vw_ProductCards;
 SELECT TOP 5 * FROM dbo.vw_BestSellingProducts ORDER BY TotalSold DESC;
@@ -1919,3 +2778,4 @@ GO
 SELECT CategoryId, CategoryName, ParentId, SkuPrefix FROM dbo.Categories;
 SELECT ProductId, ProductName, ProductCode FROM dbo.Products;
 SELECT ProductDetailId, Size, Sku FROM dbo.ProductDetails;
+GO

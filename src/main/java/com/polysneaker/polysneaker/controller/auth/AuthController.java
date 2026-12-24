@@ -42,7 +42,7 @@ public class AuthController {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     // Tên view = đường dẫn tính từ /WEB-INF/views/, bỏ đuôi .jsp
-    private static final String VIEW_LOGIN = "login/login";    
+    private static final String VIEW_LOGIN = "login/login";
     private static final String VIEW_REGISTER = "register/register";
     private static final String VIEW_REGISTER_VERIFY = "register/register-verify";
     private static final String VIEW_REGISTER_SUCCESS = "register/register-success";
@@ -62,8 +62,9 @@ public class AuthController {
     // ---------- LOGIN ----------
     @GetMapping("/login")
     public String loginPage(HttpSession session, Model model) {
-        if (session.getAttribute(LoginUser.SESSION_KEY) != null) {
-            return "redirect:/";
+        Object current = session.getAttribute(LoginUser.SESSION_KEY);
+        if (current instanceof LoginUser user) {
+            return "redirect:" + homeOf(user.getRole());
         }
         // Thông báo "Vui lòng đăng nhập để mua hàng" do interceptor để lại
         Object notice = session.getAttribute(LoginRequiredInterceptor.LOGIN_NOTICE);
@@ -91,8 +92,10 @@ public class AuthController {
             String back = (String) session.getAttribute(LoginRequiredInterceptor.RETURN_URL);
             session.removeAttribute(LoginRequiredInterceptor.RETURN_URL);
 
-            if ("ADMIN".equals(account.getRole())) {
-                return "redirect:/admin";
+            // Admin, kho: vào thẳng khu làm việc của mình
+            String home = homeOf(account.getRole());
+            if (!"/".equals(home)) {
+                return "redirect:" + home;
             }
             // Chỉ chấp nhận đường dẫn nội bộ, tránh bị chuyển sang web lạ
             if (back != null && back.startsWith("/") && !back.startsWith("//")) {
@@ -295,6 +298,14 @@ public class AuthController {
     }
 
     // ---------- helpers ----------
+    /** Trang mặc định theo role. Thêm role mới (SALES...) thì khai báo ở đây. */
+    private static String homeOf(String role) {
+        if ("ADMIN".equals(role)) return "/admin";
+        if ("WAREHOUSE".equals(role) || "WAREHOUSE_MANAGER".equals(role) || "BOD".equals(role)) return "/warehouse/receipts";
+        if ("SALES".equals(role)) return "/pos";
+        return "/";
+    }
+
     private static String generateCode() {
         return String.format("%06d", RANDOM.nextInt(1_000_000));
     }
