@@ -303,6 +303,7 @@ public class AuthController {
         if ("ADMIN".equals(role)) return "/admin";
         if ("WAREHOUSE".equals(role) || "WAREHOUSE_MANAGER".equals(role)) return "/warehouse/receipts";
         if ("BOD".equals(role)) return "/bod/branches";
+        if ("CENTER_MANAGER".equals(role)) return "/branch";
         if ("SALES".equals(role)) return "/pos";
         return "/";
     }
