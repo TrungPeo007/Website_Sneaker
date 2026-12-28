@@ -1335,9 +1335,26 @@ GO
      * Admin still has the old placeholder -> set to admin123
      * Admin already has a real password / BCrypt hash -> left untouched
    - customer01: BCrypt hash of "customer123" (for testing login/cart/order)
-   - bod / kho (v6): BCrypt hash of "Bod@PolySneaker2026" / "Kho@PolySneaker2026"
-     (kho là tài khoản dùng chung theo ca; BOD cấp quyền sử dụng)
+   TÀI KHOẢN MẪU (đăng nhập / mật khẩu), mật khẩu lưu dạng BCrypt trừ admin:
+     admin / admin123        bod / bod123
+     warehouse / kho123      truongkho / truongkho123
    ===================================================== */
+/* DB cũ: đổi kho.tong -> warehouse, kho.truong -> truongkho (giữ nguyên AccountId, lịch sử).
+   Mật khẩu chỉ đổi khi vẫn còn là mật khẩu mẫu cũ. */
+UPDATE dbo.Accounts SET Username = N'warehouse'
+WHERE Username = N'kho.tong' AND NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE Username = N'warehouse');
+UPDATE dbo.Accounts SET Username = N'truongkho'
+WHERE Username = N'kho.truong' AND NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE Username = N'truongkho');
+UPDATE dbo.Accounts SET Password = N'$2a$10$6Pe9SvJPsjJcELALLU97KOQ8iganfK1ArYkJrn3VDIHpTKFgyEj2u'
+WHERE Username = N'bod' AND Password = N'$2a$10$sfPbIG7CU5NynIlf14lO9OKyssWd6uRfHIYxUSP65vXqcad0g6ju6';
+UPDATE dbo.Accounts SET Password = N'$2a$10$rp9jX7tYxB3GvQ/n30HiteajqgNT.t7s7BjWRz5vy5FiqK/ScbOnS'
+WHERE Username = N'warehouse' AND Password = N'$2a$10$id5SIobhZuxbDiyAZcwMTO9pW4u39CILKr1NckIEcX4.khb1Lk4/K';
+UPDATE dbo.Accounts SET Password = N'$2a$10$Nj7XJSifzLzDh8O9.w8d7umrJjoj2n8T8gBvI.uXAnFiKec7AIh1i'
+WHERE Username = N'truongkho' AND Password = N'$2a$10$id5SIobhZuxbDiyAZcwMTO9pW4u39CILKr1NckIEcX4.khb1Lk4/K';
+
+UPDATE dbo.Accounts SET Password = N'$2a$10$Nj7XJSifzLzDh8O9.w8d7umrJjoj2n8T8gBvI.uXAnFiKec7AIh1i'
+WHERE Username = N'truongkho' AND Password = N'$2a$10$ABZNYS3YkJv5iNY4BkHhO.j25yXbUvhMqJandYL5GCIV4fPGAYhxO';
+
 IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE Role = 'ADMIN')
     INSERT INTO dbo.Accounts (Username, Password, Email, Role)
     VALUES (N'admin', N'admin123', N'admin@polysneaker.com', 'ADMIN');
@@ -1356,13 +1373,13 @@ IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE Username = N'customer01')
 IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE Username = N'bod')
     INSERT INTO dbo.Accounts (Username, Password, Email, Role, FullName)
     VALUES (N'bod',
-            N'$2a$10$sfPbIG7CU5NynIlf14lO9OKyssWd6uRfHIYxUSP65vXqcad0g6ju6',
+            N'$2a$10$6Pe9SvJPsjJcELALLU97KOQ8iganfK1ArYkJrn3VDIHpTKFgyEj2u',
             N'bod@polysneaker.net.vn', 'BOD', N'Ban Giám Đốc');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE Username = N'kho.tong')
+IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE Username = N'warehouse')
     INSERT INTO dbo.Accounts (Username, Password, Email, Role, FullName)
-    VALUES (N'kho.tong',
-            N'$2a$10$id5SIobhZuxbDiyAZcwMTO9pW4u39CILKr1NckIEcX4.khb1Lk4/K',
+    VALUES (N'warehouse',
+            N'$2a$10$rp9jX7tYxB3GvQ/n30HiteajqgNT.t7s7BjWRz5vy5FiqK/ScbOnS',
             N'kho@polysneaker.net.vn', 'WAREHOUSE', N'Quản lý kho');
 GO
 
@@ -2167,10 +2184,10 @@ IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_Accounts_Rol
     ALTER TABLE dbo.Accounts ADD CONSTRAINT CK_Accounts_Role CHECK (Role IN
         ('BOD', 'ADMIN', 'WAREHOUSE', 'WAREHOUSE_MANAGER', 'CENTER_MANAGER', 'SALES', 'CUSTOMER'));
 GO
-IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE Username = N'kho.truong')
+IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE Username = N'truongkho')
     INSERT INTO dbo.Accounts (Username, Password, Email, Role, FullName)
-    SELECT N'kho.truong', Password, N'kho.truong@polysneaker.local', 'WAREHOUSE_MANAGER', N'Trưởng kho'
-    FROM dbo.Accounts WHERE Username = N'kho.tong';
+    SELECT N'truongkho', N'$2a$10$Nj7XJSifzLzDh8O9.w8d7umrJjoj2n8T8gBvI.uXAnFiKec7AIh1i', N'truongkho@polysneaker.local', 'WAREHOUSE_MANAGER', N'Trưởng kho'
+    FROM dbo.Accounts WHERE Username = N'warehouse';
 GO
 
 /* 2. Cấu hình */
@@ -2994,8 +3011,8 @@ GO
    - Chạy lại file không bị cộng tồn lần 2.
    ===================================================================== */
 SET XACT_ABORT ON;
-DECLARE @staff INT = (SELECT AccountId FROM dbo.Accounts WHERE Username = N'kho.tong');
-DECLARE @boss  INT = (SELECT AccountId FROM dbo.Accounts WHERE Username = N'kho.truong');
+DECLARE @staff INT = (SELECT AccountId FROM dbo.Accounts WHERE Username = N'warehouse');
+DECLARE @boss  INT = (SELECT AccountId FROM dbo.Accounts WHERE Username = N'truongkho');
 DECLARE @size  INT = (SELECT ProductDetailId FROM dbo.ProductDetails WHERE Sku = 'AD-0001-42');
 
 IF EXISTS (SELECT 1 FROM dbo.StockReceipts WHERE ReceiptCode = 'PN-TEST-001')
