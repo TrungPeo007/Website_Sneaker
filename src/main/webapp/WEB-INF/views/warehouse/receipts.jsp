@@ -18,17 +18,4 @@
     </table>
     <c:if test="${empty receipts}"><p>Chưa có phiếu nào.</p></c:if>
 </div>
-<c:if test="${not empty debts}">
-    <h3>Công nợ nhà cung cấp</h3>
-    <div class="card">
-        <table>
-            <tr><th>Nhà cung cấp</th><th>Còn nợ</th><th>Hạn gần nhất</th></tr>
-            <c:forEach var="n" items="${debts}">
-                <tr><td><c:out value="${n.SupplierName}" /></td>
-                    <td><fmt:formatNumber value="${n.Debt}" pattern="#,##0" />₫</td>
-                    <td><fmt:formatDate value="${n.NextDue}" pattern="dd/MM/yyyy" /></td></tr>
-            </c:forEach>
-        </table>
-    </div>
-</c:if>
-</div></main></body></html> 
+</div></main></body></html>

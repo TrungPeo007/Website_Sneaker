@@ -49,7 +49,7 @@ public class WarehouseManagerSupplyController {
                         + "FROM StockTransferDetails d "
                         + "JOIN ProductDetails pd ON pd.ProductDetailId = d.ProductDetailId "
                         + "JOIN Products p ON p.ProductId = pd.ProductId"));
-        return "warehouse-manager/supply";
+        return "warehouse-manager/manager-supply";
     }
 
     @PostMapping("/{id}/review")

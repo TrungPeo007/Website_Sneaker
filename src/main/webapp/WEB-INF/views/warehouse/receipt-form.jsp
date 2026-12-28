@@ -7,7 +7,7 @@
             <option value="PURCHASE">Nhập mua theo đợt</option>
             <option value="PRODUCTION">Sản xuất tại shop</option>
         </select>
-        <input name="supplierName" id="supplier" maxlength="150" placeholder="Nhà cung cấp (không bắt buộc)">
+        <input name="supplierName" id="supplier" maxlength="150" placeholder="Nhà cung cấp (bắt buộc khi nhập mua)">
         <input name="note" maxlength="500" placeholder="Ghi chú">
     </div>
     <div id="lines">
@@ -24,7 +24,7 @@
         </div>
     </div>
     <button type="button" class="btn gray" id="add">+ Thêm dòng</button>
-    <button type="submit" class="btn">Lưu phiếu nháp</button>
+    <button type="submit" class="btn">Gửi duyệt</button>
 </form>
 <script>
     var lines = document.getElementById('lines');
@@ -40,4 +40,4 @@
         document.getElementById('supplier').hidden = this.value === 'PRODUCTION';
     };
 </script>
-</main></body></html>
+</div></main></body></html>

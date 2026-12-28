@@ -49,7 +49,7 @@ public class WarehouseManagerController {
                         + "MIN(CASE WHEN v.Payable > v.Paid THEN v.DueDate END) AS NextDue "
                         + "FROM vw_ReceiptDebt v JOIN Suppliers s ON s.SupplierId = v.SupplierId "
                         + "GROUP BY s.SupplierName HAVING SUM(v.Payable - v.Paid) > 0"));
-        return "warehouse-manager/receipts";
+        return "warehouse-manager/manager-receipts";
     }
 
     @GetMapping("/receipts/{id}")
@@ -83,7 +83,7 @@ public class WarehouseManagerController {
                 "SELECT j.*, pd.Sku, a.Username FROM ReceiptAdjustments j JOIN Accounts a ON a.AccountId = j.CreatedBy "
                         + "LEFT JOIN ProductDetails pd ON pd.ProductDetailId = j.ProductDetailId "
                         + "WHERE j.ReceiptId = ? ORDER BY j.AdjustId", id));
-        return "warehouse-manager/receipt-detail";
+        return "warehouse-manager/manager-receipt-detail";
     }
 
     private String act(int id, HttpSession session, RedirectAttributes ra, Consumer<LoginUser> action) {
@@ -143,6 +143,6 @@ public class WarehouseManagerController {
                         + "FROM ProductDetails d JOIN Products p ON p.ProductId = d.ProductId ORDER BY p.ProductName, d.Size"));
         model.addAttribute("moves", jdbc.queryForList(
                 "SELECT TOP 100 * FROM vw_StockMovementDetail ORDER BY MovementId DESC"));
-        return "warehouse-manager/stock";
+        return "warehouse-manager/manager-stock";
     }
 }
