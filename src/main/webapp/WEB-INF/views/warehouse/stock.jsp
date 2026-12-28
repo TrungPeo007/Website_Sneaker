@@ -3,11 +3,10 @@
 <h1>Tồn kho</h1>
 <div class="card">
     <table>
-        <tr><th>SKU</th><th>Sản phẩm</th><th>Size</th><th>Kho tổng</th><th>Chi nhánh</th><th>Giá vốn</th></tr>
+        <tr><th>SKU</th><th>Sản phẩm</th><th>Size</th><th>Kho tổng</th><th>Chi nhánh</th></tr>
         <c:forEach var="s" items="${stocks}">
             <tr><td><c:out value="${s.Sku}" /></td><td><c:out value="${s.ProductName}" /></td><td>${s.Size}</td>
-                <td>${s.Central}</td><td>${s.Branch}</td>
-                <td><fmt:formatNumber value="${s.AvgCost}" pattern="#,##0" /></td></tr>
+                <td>${s.Central}</td><td>${s.Branch}</td></tr>
         </c:forEach>
     </table>
 </div>
