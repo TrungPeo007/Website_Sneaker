@@ -1,13 +1,21 @@
 <%@ page pageEncoding="UTF-8" %>
 <%-- Thanh bên trái của BOD. Mục sáng lên theo biến bodMenu. CSS nằm ở bod.css --%>
 <aside class="side">
-    <div class="side-brand">
-        <span class="side-logo">PS</span>
-        <div>
-            <div class="side-name">PolySneaker</div>
-            <div class="side-role">Ban giám đốc</div>
-        </div>
+    
+<div class="side-brand">
+   <div class="side-logo">
+    <img src="${ctx}/static/assets/images/logo_poly_short_name/logo_poly_short_name.png"
+         alt="PolySneaker Logo">
+</div>
+
+    <div>
+       <div class="side-name">
+    <span class="sn-poly">Poly</span>
+    <span class="sn-sneaker">Sneaker</span>
+</div>
+        <div class="side-role">Ban giám đốc</div>
     </div>
+</div>
     <nav class="side-nav">
         <div class="side-title">Quản lý chi nhánh</div>
         <a href="${ctx}/bod/branches" class="${bodMenu == 'branches' ? 'active' : ''}">Chi Nhánh</a>

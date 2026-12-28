@@ -1,0 +1,174 @@
+/* ===== Công tắc ===== */
+.theme-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 6px;
+    margin-bottom: 10px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.ts-track {
+    position: relative;
+    width: 42px;
+    height: 22px;
+    background: #CBD5E1;
+    border-radius: 99px;
+    transition: background .2s;
+}
+
+.ts-knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+    transition: transform .2s;
+}
+
+.theme-switch[aria-checked="true"] .ts-track {
+    background: var(--orange, var(--accent));
+}
+
+.theme-switch[aria-checked="true"] .ts-knob {
+    transform: translateX(20px);
+}
+
+/* ===== KHO chế độ sáng ===== */
+html[data-area="kho"][data-theme="light"] {
+    color-scheme: light;
+    --bg: #F5F6F1;
+    --panel: #FFFFFF;
+    --field: #FFFFFF;
+    --line: #DDE1D5;
+    --text: #1F2620;
+    --muted: #687064;
+    --head: #141A12;
+    --orange: #4D7C0F;
+    --ink: #FFFFFF;
+}
+
+html[data-area="kho"][data-theme="light"] body {
+    background:
+        linear-gradient(rgba(0, 0, 0, .035) 1px, transparent 1px) 0 0 / 32px 32px,
+        linear-gradient(90deg, rgba(0, 0, 0, .035) 1px, transparent 1px) 0 0 / 32px 32px,
+        var(--bg);
+}
+
+html[data-area="kho"][data-theme="light"] .side,
+html[data-area="kho"][data-theme="light"] .cb-panel {
+    background: #FFFFFF;
+}
+
+html[data-area="kho"][data-theme="light"] .side-nav a {
+    color: #4B5446;
+}
+
+html[data-area="kho"][data-theme="light"] .side-nav a.active {
+    color: #fff;
+}
+
+html[data-area="kho"][data-theme="light"] .card {
+    box-shadow: 8px 8px 0 rgba(0, 0, 0, .06);
+}
+
+html[data-area="kho"][data-theme="light"] tr:hover td {
+    background: rgba(77, 124, 15, .07);
+}
+
+html[data-area="kho"][data-theme="light"] .btn {
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, .18);
+}
+
+html[data-area="kho"][data-theme="light"] .btn.gray {
+    box-shadow: none;
+}
+
+html[data-area="kho"][data-theme="light"] .alert.err {
+    background: #FDECEA;
+    color: #B3261E;
+}
+
+html[data-area="kho"][data-theme="light"] .alert.ok {
+    background: #E6F4EA;
+    color: #1B6B36;
+}
+
+html[data-area="kho"][data-theme="light"] .logout-box {
+    box-shadow: 8px 8px 0 rgba(0, 0, 0, .15);
+}
+
+/* ===== BOD chế độ tối ===== */
+html[data-area="bod"][data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0F1420;
+    --panel: #171E2E;
+    --line: #2A3347;
+    --text: #E4E9F4;
+    --muted: #8F9BB3;
+    --navy: #F1F4FB;
+    --accent: #6B8CFF;
+    --accent-soft: #1F2A4A;
+    --danger: #FF8A7E;
+    --shadow: 0 8px 24px rgba(0, 0, 0, .35);
+}
+
+html[data-area="bod"][data-theme="dark"] input,
+html[data-area="bod"][data-theme="dark"] select,
+html[data-area="bod"][data-theme="dark"] .btn.gray,
+html[data-area="bod"][data-theme="dark"] .btn.danger,
+html[data-area="bod"][data-theme="dark"] .logout-box,
+html[data-area="bod"][data-theme="dark"] .logout-btn.cancel {
+    background: var(--panel);
+    color: var(--text);
+}
+
+html[data-area="bod"][data-theme="dark"] .btn.danger {
+    color: var(--danger);
+    border-color: #5A2E2B;
+}
+
+html[data-area="bod"][data-theme="dark"] .side-logo {
+    background: linear-gradient(135deg, #2F5BEA, #6B8CFF);
+}
+
+html[data-area="bod"][data-theme="dark"] tr:hover td {
+    background: #1D2539;
+}
+
+html[data-area="bod"][data-theme="dark"] .tag {
+    background: #252E42;
+}
+
+html[data-area="bod"][data-theme="dark"] .tag.PENDING {
+    background: #3A2F12;
+    color: #F2C661;
+}
+
+html[data-area="bod"][data-theme="dark"] .tag.APPROVED {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+html[data-area="bod"][data-theme="dark"] .tag.COMPLETED,
+html[data-area="bod"][data-theme="dark"] .alert.ok {
+    background: #16301F;
+    color: #7EE29A;
+}
+
+html[data-area="bod"][data-theme="dark"] .tag.REJECTED,
+html[data-area="bod"][data-theme="dark"] .tag.CANCELLED,
+html[data-area="bod"][data-theme="dark"] .alert.err {
+    background: #3A1B17;
+    color: #FF9C8A;
+}

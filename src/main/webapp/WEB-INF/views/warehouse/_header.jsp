@@ -4,9 +4,9 @@
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
 <%-- Đang ở trang nào thì menu đó sáng lên --%>
 <c:set var="path" value="${requestScope['jakarta.servlet.forward.servlet_path']}" />
-<c:set var="whMenu" value="${path.endsWith('/new') ? 'new' : path.endsWith('/stock') ? 'stock' : 'receipts'}" />
+<c:set var="whMenu" value="${path.endsWith('/new') ? 'new' : path.endsWith('/stock') ? 'stock' : path.endsWith('/supply') ? 'supply' : 'receipts'}" />
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-area="kho">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,6 +18,8 @@
     <link rel="stylesheet" href="${ctx}/static/assets/css/warehouse/layout-main/warehouse.css?v=3">
     <link rel="stylesheet" href="${ctx}/static/assets/css/warehouse/layout-main/warehouse-extra.css">
     <script defer src="${ctx}/static/assets/js/warehouse/combobox.js"></script>
+    <link rel="stylesheet" href="${ctx}/static/assets/css/theme/theme.css">
+    <script src="${ctx}/static/assets/js/theme/theme.js"></script>
 </head>
 <body>
 

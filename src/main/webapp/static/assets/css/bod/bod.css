@@ -1,6 +1,15 @@
-/* ===== Giao diện BAN GIÁM ĐỐC: sáng, xanh navy. Độc lập, không dùng CSS kho hay admin ===== */
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,900&display=swap");
+
+/* =========================================================
+   GIAO DIỆN BAN GIÁM ĐỐC (BOD)
+   Theme: Light + Navy Blue
+   Độc lập, không sử dụng CSS của ADMIN hoặc WAREHOUSE
+   ========================================================= */
+
+/* ===== Biến màu giao diện ===== */
 :root {
     color-scheme: light;
+
     --bg: #F4F6FB;
     --panel: #FFFFFF;
     --line: #E4E9F2;
@@ -10,9 +19,12 @@
     --accent: #2F5BEA;
     --accent-soft: #EAF0FF;
     --danger: #C0362C;
-    --shadow: 0 1px 2px rgba(20, 33, 61, .05), 0 8px 24px rgba(20, 33, 61, .06);
+
+    --shadow: 0 1px 2px rgba(20, 33, 61, .05),
+              0 8px 24px rgba(20, 33, 61, .06);
 }
 
+/* ===== Reset ===== */
 * {
     box-sizing: border-box;
 }
@@ -26,124 +38,256 @@ body {
     background: var(--bg);
 }
 
-/* Sidebar */
+/* =========================================================
+   SIDEBAR
+   ========================================================= */
+
 .side {
     position: sticky;
     top: 0;
+
     display: flex;
     flex-direction: column;
+
     width: 256px;
     height: 100vh;
     padding: 24px 16px;
+
     background: var(--panel);
     border-right: 1px solid var(--line);
 }
 
+/* ===== Thương hiệu + Logo ===== */
 .side-brand {
     display: flex;
     align-items: center;
     gap: 12px;
+
     padding: 0 6px 24px;
 }
 
+/* Khung logo hình ảnh */
 .side-logo {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 48px;
+    height: 48px;
+    padding: 3px;
+
+    overflow: hidden;
     border-radius: 12px;
-    font-weight: 800;
-    color: #fff;
-    background: linear-gradient(135deg, var(--navy), var(--accent));
+
+    background: #FFFFFF;
+    border: 1px solid var(--line);
+    box-shadow: 3px 3px 0 #C7D5FF;
 }
 
+/* Hình ảnh logo PolySneaker */
+.side-logo img {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+}
+
+/* Tên thương hiệu */
+/* Tên thương hiệu: chữ PolySneaker kiểu thể thao */
 .side-name {
-    font-weight: 700;
-    color: var(--navy);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    font-style: italic;
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: .95;
+    white-space: nowrap;
 }
 
+.sn-poly {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    letter-spacing: .34em;
+    color: var(--accent);
+}
+
+/* ba vệt tốc độ sau chữ POLY */
+.sn-poly::after {
+    content: "";
+    width: 42px;
+    height: 8px;
+    background: repeating-linear-gradient(to bottom, var(--accent) 0 2px, transparent 2px 3px);
+    clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+    opacity: .75;
+}
+
+.sn-sneaker {
+    padding-right: 6px; /* chừa chỗ để chữ nghiêng không bị cắt */
+    font-size: 30px;
+    letter-spacing: .015em;
+    color: transparent;
+    background: linear-gradient(105deg, var(--navy) 42%, #5B84FF 50%, var(--navy) 58%) 100% 0 / 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(2px 2px 0 #C7D5FF);
+}
+
+/* rê chuột: vệt sáng quét qua chữ */
+.side-brand:hover .sn-sneaker {
+    background-position: 0 0;
+    transition: background-position .7s ease;
+}
+
+/* Vai trò tài khoản */
 .side-role {
     font-size: 12px;
     color: var(--muted);
 }
 
+/* ===== Điều hướng Sidebar ===== */
 .side-nav {
     flex: 1;
+
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
 
+/* Các liên kết menu */
 .side-nav a {
     padding: 11px 14px;
+
     border-radius: 10px;
+
     color: var(--muted);
     font-weight: 600;
     text-decoration: none;
-    transition: background .2s, color .2s, transform .2s;
+
+    transition:
+        background .2s,
+        color .2s,
+        transform .2s;
 }
 
+/* Hover menu */
 .side-nav a:hover {
     background: var(--bg);
     color: var(--navy);
     transform: translateX(3px);
 }
 
+/* Menu đang được chọn */
 .side-nav a.active {
     background: var(--accent-soft);
     color: var(--accent);
+
     box-shadow: inset 3px 0 0 var(--accent);
 }
 
+/* ===== Nhóm menu ===== */
+.side-title {
+    padding: 0 14px 4px;
+
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+
+    color: var(--muted);
+}
+
+/* Đường phân cách nhóm menu */
+.side-title.sep {
+    margin-top: 14px;
+    padding-top: 16px;
+
+    border-top: 1px solid var(--line);
+}
+
+/* =========================================================
+   ĐĂNG XUẤT
+   ========================================================= */
+
+.side-foot {
+    margin-top: auto;
+}
+
+/* Nút đăng xuất */
 .logout-link {
     display: flex;
     align-items: center;
     gap: 10px;
+
     padding: 10px 14px;
+
     border: 1px solid var(--line);
     border-radius: 10px;
+
     color: var(--text);
     font-weight: 600;
     text-decoration: none;
+
+    transition: .2s;
 }
 
+/* Hover đăng xuất */
 .logout-link:hover {
     border-color: var(--danger);
     color: var(--danger);
 }
 
+/* Icon đăng xuất */
 .lo-icon {
     display: grid;
     place-items: center;
 }
 
-/* Nội dung */
+/* =========================================================
+   NỘI DUNG CHÍNH
+   ========================================================= */
+
 .content {
     flex: 1;
     min-width: 0;
+
     padding: 36px 40px;
 }
 
+/* Khung giới hạn nội dung */
 .content-in {
     max-width: 1200px;
     margin: 0 auto;
+
     animation: rise .35s ease both;
 }
 
+/* Tiêu đề trang */
 h1 {
     margin: 0 0 24px;
+
     font-size: 26px;
     font-weight: 800;
     color: var(--navy);
     letter-spacing: -.3px;
 }
 
+/* Tiêu đề phụ */
 h3 {
     margin: 28px 0 12px;
+
     font-size: 16px;
     color: var(--navy);
 }
 
+/* Liên kết quay lại */
 .back {
     color: var(--muted);
     text-decoration: none;
@@ -153,15 +297,26 @@ h3 {
     color: var(--accent);
 }
 
+/* =========================================================
+   CARD
+   ========================================================= */
+
 .card {
     overflow-x: auto;
+
     padding: 20px;
     margin-bottom: 8px;
+
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 16px;
+
     box-shadow: var(--shadow);
 }
+
+/* =========================================================
+   BẢNG DỮ LIỆU
+   ========================================================= */
 
 table {
     width: 100%;
@@ -171,20 +326,25 @@ table {
 th,
 td {
     padding: 13px 10px;
+
     text-align: left;
+
     border-bottom: 1px solid var(--line);
 }
 
+/* Tiêu đề bảng */
 th {
     font-size: 12px;
     font-weight: 600;
     color: var(--muted);
 }
 
+/* Bỏ đường viền dòng cuối */
 tr:last-child td {
     border-bottom: 0;
 }
 
+/* Hiệu ứng dòng bảng */
 tr {
     transition: background .15s;
 }
@@ -193,6 +353,7 @@ tr:hover td {
     background: #F8FAFF;
 }
 
+/* Liên kết trong bảng */
 td a {
     color: var(--accent);
     font-weight: 700;
@@ -203,65 +364,103 @@ td a:hover {
     text-decoration: underline;
 }
 
-/* Ô nhập, nút */
+/* =========================================================
+   FORM + INPUT
+   ========================================================= */
+
+/* Nhóm hàng form */
 .row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
+
     margin-bottom: 10px;
 }
 
-.row>input,
-.row>select {
+/* Input và select trong nhóm */
+.row > input,
+.row > select {
     flex: 1;
     min-width: 180px;
 }
 
+/* Ô nhập liệu */
 input,
 select {
     padding: 11px 13px;
+
     font: inherit;
     color: var(--text);
-    background: #fff;
+
+    background: #FFFFFF;
     border: 1px solid var(--line);
     border-radius: 10px;
-    transition: border-color .2s, box-shadow .2s;
+
+    transition:
+        border-color .2s,
+        box-shadow .2s;
 }
 
+/* Focus input */
 input:focus,
 select:focus {
     outline: 0;
+
     border-color: var(--accent);
     box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
-.btn {
-    padding: 11px 18px;
-    font: inherit;
-    font-weight: 700;
-    color: #fff;
-    background: var(--accent);
-    border: 1px solid var(--accent);
-    border-radius: 10px;
-    cursor: pointer;
-    transition: transform .15s, box-shadow .15s, filter .15s;
+/* Select bị vô hiệu hóa */
+select:disabled {
+    color: var(--muted);
+    background: var(--bg);
+    cursor: not-allowed;
 }
 
+/* =========================================================
+   BUTTON
+   ========================================================= */
+
+.btn {
+    padding: 11px 18px;
+
+    font: inherit;
+    font-weight: 700;
+
+    color: #FFFFFF;
+    background: var(--accent);
+
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+
+    cursor: pointer;
+
+    transition:
+        transform .15s,
+        box-shadow .15s,
+        filter .15s;
+}
+
+/* Hover button */
 .btn:hover {
     transform: translateY(-2px);
+
     box-shadow: 0 8px 18px rgba(47, 91, 234, .28);
+
     filter: brightness(1.05);
 }
 
+/* Khi nhấn */
 .btn:active {
     transform: translateY(0);
     box-shadow: none;
 }
 
+/* Button phụ */
 .btn.gray {
     color: var(--navy);
-    background: #fff;
+    background: #FFFFFF;
     border-color: var(--line);
 }
 
@@ -269,11 +468,16 @@ select:focus {
     box-shadow: var(--shadow);
 }
 
+/* Button nguy hiểm */
 .btn.danger {
     color: var(--danger);
-    background: #fff;
+    background: #FFFFFF;
     border-color: #F3C9C5;
 }
+
+/* =========================================================
+   TIỆN ÍCH
+   ========================================================= */
 
 .inline {
     display: inline;
@@ -283,12 +487,20 @@ select:focus {
     margin-top: 14px;
 }
 
+/* =========================================================
+   TRẠNG THÁI
+   ========================================================= */
+
 .tag {
     display: inline-block;
+
     padding: 3px 10px;
+
     border-radius: 99px;
+
     font-size: 12px;
     font-weight: 700;
+
     background: #EEF1F6;
     color: var(--muted);
 }
@@ -314,83 +526,165 @@ select:focus {
     color: var(--danger);
 }
 
+/* =========================================================
+   THÔNG BÁO
+   ========================================================= */
+
 .alert {
     padding: 13px 16px;
     margin-bottom: 18px;
+
     border-radius: 12px;
+
     font-weight: 600;
 }
 
+/* Thành công */
 .alert.ok {
     background: #E3F6EA;
     color: #1B7A43;
 }
 
+/* Lỗi */
 .alert.err {
     background: #FDECEA;
     color: var(--danger);
 }
 
-/* Popup đăng xuất */
+/* =========================================================
+   POPUP XÁC NHẬN ĐĂNG XUẤT
+   ========================================================= */
+
 .logout-modal {
     position: fixed;
     inset: 0;
     z-index: 99;
+
     display: none;
     align-items: center;
     justify-content: center;
+
     background: rgba(20, 33, 61, .45);
     backdrop-filter: blur(3px);
 }
 
+/* Khi popup hiển thị */
 .logout-modal.show {
     display: flex;
 }
 
+/* Hộp popup */
 .logout-box {
     width: 90%;
     max-width: 380px;
+
     padding: 28px;
+
     text-align: center;
-    background: #fff;
+
+    background: #FFFFFF;
     border-radius: 18px;
+
     animation: rise .25s ease both;
 }
 
+/* Icon cảnh báo */
 .logout-icon {
     width: 52px;
     height: 52px;
+
     margin: 0 auto 12px;
+
     border-radius: 50%;
+
     font: 800 24px/52px sans-serif;
+
     color: var(--danger);
     background: #FDECEA;
 }
 
+/* Nhóm nút popup */
 .logout-actions {
     display: flex;
     gap: 10px;
 }
 
+/* Nút popup */
 .logout-btn {
     flex: 1;
+
     padding: 11px 0;
+
     border: 1px solid var(--line);
     border-radius: 10px;
+
     font: inherit;
     font-weight: 700;
     text-align: center;
     text-decoration: none;
-    background: #fff;
+
+    background: #FFFFFF;
     color: var(--text);
+
     cursor: pointer;
 }
 
+/* Nút xác nhận */
 .logout-btn.confirm {
     background: var(--danger);
     border-color: var(--danger);
-    color: #fff;
+    color: #FFFFFF;
 }
+
+/* =========================================================
+   Ô MẬT KHẨU CÓ ICON CON MẮT
+   ========================================================= */
+
+.pw {
+    position: relative;
+
+    display: flex;
+    flex: 1;
+
+    min-width: 180px;
+}
+
+/* Input mật khẩu */
+.pw input {
+    width: 100%;
+    padding-right: 44px;
+}
+
+/* Nút hiện/ẩn mật khẩu */
+.pw-eye {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+
+    display: grid;
+    place-items: center;
+
+    padding: 6px;
+
+    transform: translateY(-50%);
+
+    color: var(--muted);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+
+    cursor: pointer;
+}
+
+/* Hover icon con mắt */
+.pw-eye:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+}
+
+/* =========================================================
+   ANIMATION
+   ========================================================= */
 
 @keyframes rise {
     from {
@@ -399,12 +693,17 @@ select:focus {
     }
 }
 
+/* Tôn trọng cài đặt giảm chuyển động */
 @media (prefers-reduced-motion: reduce) {
     * {
         animation: none !important;
         transition: none !important;
     }
 }
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
 
 @media (max-width: 800px) {
     body {
@@ -413,6 +712,7 @@ select:focus {
 
     .side {
         position: static;
+
         width: 100%;
         height: auto;
     }
@@ -420,59 +720,4 @@ select:focus {
     .content {
         padding: 20px;
     }
-}
-
-/* Ô mật khẩu có con mắt */
-.pw {
-    position: relative;
-    display: flex;
-    flex: 1;
-    min-width: 180px;
-}
-
-.pw input {
-    width: 100%;
-    padding-right: 44px;
-}
-
-.pw-eye {
-    position: absolute;
-    top: 50%;
-    right: 8px;
-    display: grid;
-    place-items: center;
-    padding: 6px;
-    transform: translateY(-50%);
-    color: var(--muted);
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.pw-eye:hover {
-    color: var(--accent);
-    background: var(--accent-soft);
-}
-
-select:disabled {
-    color: var(--muted);
-    background: var(--bg);
-    cursor: not-allowed;
-}
-
-/* Nhóm menu */
-.side-title {
-    padding: 0 14px 4px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .8px;
-    text-transform: uppercase;
-    color: var(--muted);
-}
-
-.side-title.sep {
-    margin-top: 14px;
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
 }

@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,900&display=swap");
+
 /* ===== CSS dùng chung cho mọi trang admin: biến màu, nền, sidebar, khung nội dung ===== */
 :root {
     --orange: #F7941D;
@@ -66,25 +68,53 @@ button {
     border-bottom: 1px solid rgba(255, 226, 170, .14);
 }
 
-.side-logo {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    border: 1.5px solid rgba(247, 148, 29, .6);
-    background: rgba(247, 148, 29, .14);
-    color: var(--orange);
-    font-weight: 800;
-    font-size: 13px;
+/* Chữ PolySneaker kiểu thể thao */
+.side-name {
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
+    align-items: flex-start;
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    font-style: italic;
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: .95;
+    white-space: nowrap;
 }
 
-.side-name {
-    font-weight: 800;
-    font-size: 15px;
-    color: #FFF3DC;
-    line-height: 1.2;
+.sn-poly {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    letter-spacing: .34em;
+    color: var(--orange);
+}
+
+/* ba vệt tốc độ sau chữ POLY */
+.sn-poly::after {
+    content: "";
+    width: 42px;
+    height: 8px;
+    background: repeating-linear-gradient(to bottom, var(--orange) 0 2px, transparent 2px 3px);
+    clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+    opacity: .75;
+}
+
+.sn-sneaker {
+    padding-right: 6px; /* chừa chỗ để chữ nghiêng không bị cắt */
+    font-size: 30px;
+    letter-spacing: .015em;
+    color: transparent;
+    background: linear-gradient(105deg, #FFF3DC 42%, #FFB74D 50%, #FFF3DC 58%) 100% 0 / 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(2px 2px 0 #D9530E);
+}
+
+/* rê chuột: vệt sáng quét qua chữ */
+.side-brand:hover .sn-sneaker {
+    background-position: 0 0;
+    transition: background-position .7s ease;
 }
 
 .side-role {
@@ -100,6 +130,10 @@ button {
     flex-direction: column;
     gap: 4px;
     margin-top: 22px;
+    /* màn hình thấp thì menu cuộn, nút Đăng xuất vẫn ở đáy */
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .side-nav a {
@@ -129,18 +163,6 @@ button {
     margin-top: auto;
     padding: 14px 8px 0;
     border-top: 1px solid rgba(255, 226, 170, .14);
-}
-
-.side-foot a {
-    font-size: 13px;
-    font-weight: 600;
-    color: #D9BC93;
-    padding: 8px 4px;
-    display: block;
-}
-
-.side-foot a:hover {
-    color: #fff;
 }
 
 /* Khung nội dung */
@@ -221,5 +243,346 @@ button {
 
     .content {
         padding: 28px 18px 48px;
+    }
+}
+
+/* ===== Logo sidebar ===== */
+.side .side-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.side .side-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    padding: 3px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.side .side-logo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* ===== Nút Đăng xuất ở sidebar ===== */
+.side-foot .logout-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 14px 6px 6px;
+    border: 2px solid #1E1410;
+    border-radius: 12px;
+    background: #fff;
+    color: #1E1410;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 4px 4px 0 #f26b1d;
+    transition: transform .2s cubic-bezier(.22, .8, .3, 1), box-shadow .2s cubic-bezier(.22, .8, .3, 1);
+}
+
+.side-foot .logout-link .lo-icon {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: #f26b1d;
+    color: #fff;
+    transition: background .2s, transform .3s cubic-bezier(.22, .8, .3, 1);
+}
+
+.side-foot .logout-link .lo-icon svg {
+    transition: transform .3s cubic-bezier(.22, .8, .3, 1);
+}
+
+.side-foot .logout-link .lo-text {
+    flex: 1;
+    color: #1E1410 !important;
+    font-size: 14px;
+    font-weight: 700;
+    opacity: 1;
+    visibility: visible;
+}
+
+.side-foot .logout-link:hover .lo-text {
+    color: #1E1410 !important;
+}
+
+/* mũi tên ẩn, trượt ra khi rê chuột */
+.side-foot .logout-link .lo-arrow {
+    opacity: 0;
+    transform: translateX(-8px);
+    transition: opacity .2s, transform .3s cubic-bezier(.22, .8, .3, 1);
+}
+
+.side-foot .logout-link:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 #f26b1d;
+}
+
+.side-foot .logout-link:hover .lo-icon {
+    background: #1E1410;
+    transform: rotate(-6deg);
+}
+
+.side-foot .logout-link:hover .lo-icon svg {
+    transform: translateX(2px);
+}
+
+.side-foot .logout-link:hover .lo-arrow {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.side-foot .logout-link:active {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 #f26b1d;
+}
+
+.side-foot .logout-link:focus-visible {
+    outline: 3px solid rgba(242, 107, 29, .45);
+    outline-offset: 3px;
+}
+
+/* ===== Popup xác nhận đăng xuất ===== */
+.logout-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(30, 20, 16, .5);
+    backdrop-filter: blur(2px);
+}
+
+.logout-modal.show {
+    display: flex;
+    animation: lgFade .15s ease;
+}
+
+.logout-box {
+    width: 90%;
+    max-width: 390px;
+    padding: 28px 24px 24px;
+    background: #fff;
+    border: 2px solid #1E1410;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 6px 6px 0 #f26b1d;
+    animation: lgPop .28s cubic-bezier(.22, .8, .3, 1.2);
+}
+
+.logout-icon {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 14px;
+    border: 2px solid #1E1410;
+    border-radius: 14px;
+    background: #f26b1d;
+    color: #fff;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 50px;
+    box-shadow: 3px 3px 0 #1E1410;
+    transform: rotate(-4deg);
+}
+
+.logout-box h3 {
+    margin: 0 0 6px;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #1E1410;
+}
+
+.logout-box p {
+    margin: 0 0 22px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #6B5D50;
+}
+
+.logout-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.logout-btn {
+    flex: 1;
+    padding: 11px 0;
+    border: 2px solid #1E1410;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    text-align: center;
+    transition: transform .2s cubic-bezier(.22, .8, .3, 1), box-shadow .2s cubic-bezier(.22, .8, .3, 1), background .2s;
+}
+
+/* Ở lại: nền trắng, viền đen */
+.logout-btn.cancel {
+    background: #fff;
+    color: #1E1410;
+}
+
+.logout-btn.cancel:hover {
+    background: #EBD6BB;
+    transform: translateY(-2px);
+    box-shadow: 0 3px 0 #1E1410;
+}
+
+/* Đăng xuất: nền cam, đổ bóng đen */
+.logout-btn.confirm {
+    background: #f26b1d;
+    color: #fff;
+    box-shadow: 3px 3px 0 #1E1410;
+}
+
+.logout-btn.confirm:hover {
+    background: #d95a10;
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 #1E1410;
+}
+
+.logout-btn.cancel:active {
+    transform: translateY(0);
+    box-shadow: none;
+}
+
+.logout-btn.confirm:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #1E1410;
+}
+
+.logout-btn:focus-visible {
+    outline: 3px solid rgba(242, 107, 29, .45);
+    outline-offset: 2px;
+}
+
+.logout-btn.confirm.loading {
+    pointer-events: none;
+    opacity: .85;
+}
+
+.logout-btn.confirm.loading::after {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-left: 8px;
+    vertical-align: -1px;
+    border: 2px solid rgba(255, 255, 255, .5);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: lgSpin .6s linear infinite;
+}
+
+@keyframes lgFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes lgPop {
+    from {
+        transform: scale(.9) translateY(8px);
+        opacity: 0;
+    }
+
+    to {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes lgSpin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .side-foot .logout-link,
+    .side-foot .logout-link *,
+    .logout-modal.show,
+    .logout-box,
+    .logout-btn {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* ===== Nhóm menu cha (Cửa Hàng, Khuyến Mãi) ===== */
+.side-nav .side-group-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+}
+
+.side-group-chev {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    opacity: .7;
+    transition: transform .3s cubic-bezier(.22, .8, .3, 1), opacity .2s;
+}
+
+.side-group.open>.side-group-toggle {
+    color: #fff;
+}
+
+.side-group.open .side-group-chev {
+    transform: rotate(180deg);
+    opacity: 1;
+}
+
+/* Thu gọn / mở ra mượt */
+.side-sub {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows .3s cubic-bezier(.22, .8, .3, 1);
+}
+
+.side-group.open .side-sub {
+    grid-template-rows: 1fr;
+}
+
+.side-sub-inner {
+    min-height: 0;
+    overflow: hidden;
+    visibility: hidden; /* đóng thì không Tab vào được */
+    transition: visibility 0s .3s;
+}
+
+.side-group.open .side-sub-inner {
+    visibility: visible;
+    transition-delay: 0s;
+}
+
+/* Mục con thụt vào một chút */
+.side-nav .side-sub-inner a {
+    padding-left: 34px;
+    font-size: .93em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .side-sub,
+    .side-sub-inner,
+    .side-group-chev {
+        transition: none;
     }
 }

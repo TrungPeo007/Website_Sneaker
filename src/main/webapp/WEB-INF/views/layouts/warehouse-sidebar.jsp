@@ -3,9 +3,15 @@
 <c:set var="whRole" value="${sessionScope.loginUser.role}" />
 <aside class="side">
     <div class="side-brand">
-        <span class="side-logo">PS</span>
+        <div class="side-logo">
+            <img src="${ctx}/static/assets/images/logo_poly_short_name/logo_poly_short_name.png"
+                 alt="PolySneaker Logo">
+        </div>
         <div>
-            <div class="side-name">PolySneaker</div>
+            <div class="side-name">
+                <span class="sn-poly">Poly</span>
+                <span class="sn-sneaker">Sneaker</span>
+            </div>
             <div class="side-role">Quản lý kho</div>
         </div>
     </div>
@@ -22,9 +28,11 @@
             </div>
         </div>
 
-        <div class="side-group">
+        <div class="side-group ${whMenu == 'supply' ? 'open' : ''}">
             <a href="#" class="side-group-toggle" role="button"><span>Xuất Kho</span><span class="chev">▾</span></a>
-            <div class="side-sub"><a>Chuyển chi nhánh (sắp có)</a></div>
+            <div class="side-sub">
+                <a href="${ctx}/warehouse/supply" class="${whMenu == 'supply' ? 'active' : ''}">Cấp Chi Nhánh</a>
+            </div>
         </div>
 
         <a href="${ctx}/warehouse/stock" class="${whMenu == 'stock' ? 'active' : ''}">Tồn Kho</a>
