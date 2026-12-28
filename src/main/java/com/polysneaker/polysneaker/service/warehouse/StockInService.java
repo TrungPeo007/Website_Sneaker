@@ -9,7 +9,10 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-/** Nhập theo đợt: lập, gửi duyệt, kiểm nhận nhiều lần, xác nhận nhập. Cần DB v22. */
+/**
+ * Nhập theo đợt: lập, gửi duyệt, kiểm nhận nhiều lần, xác nhận nhập. Cần DB
+ * v22.
+ */
 @Service
 public class StockInService {
 
@@ -173,5 +176,21 @@ public class StockInService {
 
     public void reviewAdjustment(int adjustId, int staffId, boolean approve) {
         jdbc.update("EXEC dbo.sp_ReviewAdjustment ?, ?, ?", adjustId, staffId, approve);
+    }
+
+    @Transactional
+    public void approveWithPrice(int receiptId, int staffId, List<Integer> detailIds,
+            List<BigDecimal> unitCosts, String note) {
+        if (detailIds == null || unitCosts == null || detailIds.size() != unitCosts.size()
+                || unitCosts.stream().anyMatch(c -> c == null || c.signum() <= 0)) {
+            throw new IllegalArgumentException("Đơn giá phải lớn hơn 0.");
+        }
+        for (int i = 0; i < detailIds.size(); i++) {
+            jdbc.update("UPDATE d SET UnitCost = ? FROM dbo.StockReceiptDetails d "
+                    + "JOIN dbo.StockReceipts r ON r.ReceiptId = d.ReceiptId "
+                    + "WHERE d.ReceiptId = ? AND d.ProductDetailId = ? AND r.Status = 'PENDING'",
+                    unitCosts.get(i), receiptId, detailIds.get(i));
+        }
+        review(receiptId, staffId, "APPROVED", note);
     }
 }
