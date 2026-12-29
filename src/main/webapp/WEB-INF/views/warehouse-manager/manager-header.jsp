@@ -4,7 +4,7 @@
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
 <%-- Đang ở trang nào thì menu đó sáng lên --%>
 <c:set var="path" value="${requestScope['jakarta.servlet.forward.servlet_path']}" />
-<c:set var="whMenu" value="${path.endsWith('/stock') ? 'stock' : path.endsWith('/supply') ? 'supply' : 'receipts'}" />
+<c:set var="whMenu" value="${path.endsWith('/dashboard') ? 'dashboard' : path.endsWith('/stock') ? 'stock' : path.endsWith('/supply') ? 'supply' : 'receipts'}" />
 <!DOCTYPE html>
 <html lang="vi" data-area="kho">
 <head>

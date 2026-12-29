@@ -9,10 +9,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-/**
- * Nhập theo đợt: lập, gửi duyệt, kiểm nhận nhiều lần, xác nhận nhập. Cần DB
- * v22.
- */
+/** Nhập theo đợt: lập, gửi duyệt, kiểm nhận nhiều lần, xác nhận nhập. Cần DB v22. */
 @Service
 public class StockInService {
 
@@ -178,6 +175,7 @@ public class StockInService {
         jdbc.update("EXEC dbo.sp_ReviewAdjustment ?, ?, ?", adjustId, staffId, approve);
     }
 
+    /** Trưởng kho sửa đơn giá rồi duyệt. Hạn mức tính theo giá NGƯỜI LẬP gửi, không hạ giá để lách được. */
     @Transactional
     public void approveWithPrice(int receiptId, int staffId, List<Integer> detailIds,
             List<BigDecimal> unitCosts, String note) {
@@ -185,7 +183,23 @@ public class StockInService {
                 || unitCosts.stream().anyMatch(c -> c == null || c.signum() <= 0)) {
             throw new IllegalArgumentException("Đơn giá phải lớn hơn 0.");
         }
+        Boolean overLimit = jdbc.queryForObject(
+                "SELECT CAST(CASE WHEN SUM(Quantity * UnitCost) >= (SELECT SettingValue FROM dbo.AppSettings "
+                        + "WHERE SettingKey = 'ApprovalLimit') THEN 1 ELSE 0 END AS BIT) "
+                        + "FROM dbo.StockReceiptDetails WITH (UPDLOCK) WHERE ReceiptId = ?",
+                Boolean.class, receiptId);
+        if (Boolean.TRUE.equals(overLimit)) {
+            throw new IllegalArgumentException("Phiếu từ hạn mức trở lên do BOD duyệt.");
+        }
         for (int i = 0; i < detailIds.size(); i++) {
+            // ghi lại giá cũ -> giá mới trước khi sửa
+            jdbc.update("INSERT INTO dbo.AuditLogs (AccountId, Username, Role, Action, Target, Detail) "
+                    + "SELECT a.AccountId, a.Username, a.Role, 'RECEIPT_PRICE', CONCAT(N'StockReceipt #', d.ReceiptId), "
+                    + "CONCAT(N'Size #', d.ProductDetailId, N': ', d.UnitCost, N' -> ', ?) "
+                    + "FROM dbo.StockReceiptDetails d JOIN dbo.StockReceipts r ON r.ReceiptId = d.ReceiptId "
+                    + "CROSS JOIN dbo.Accounts a WHERE a.AccountId = ? AND d.ReceiptId = ? AND d.ProductDetailId = ? "
+                    + "AND r.Status = 'PENDING' AND d.UnitCost <> ?",
+                    unitCosts.get(i), staffId, receiptId, detailIds.get(i), unitCosts.get(i));
             jdbc.update("UPDATE d SET UnitCost = ? FROM dbo.StockReceiptDetails d "
                     + "JOIN dbo.StockReceipts r ON r.ReceiptId = d.ReceiptId "
                     + "WHERE d.ReceiptId = ? AND d.ProductDetailId = ? AND r.Status = 'PENDING'",

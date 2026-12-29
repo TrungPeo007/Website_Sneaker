@@ -1,7 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-<%@ include file="../_header.jsp" %>
+<%@ include file="../../warehouse-manager/manager-header.jsp" %>
 <%@ include file="_dash-style.jsp" %>
-<h1>${me.role == 'BOD' ? 'Ban giám đốc' : 'Trưởng kho'}</h1>
+<h1>Trưởng kho</h1>
 <div class="kpis">
     <div class="kpi"><span>Việc cần làm</span><b>${todo}</b></div>
     <div class="kpi"><span>Phiếu chờ duyệt</span><b>${pending}</b></div>
@@ -13,7 +13,7 @@
 <c:if test="${todo == 0}"><p>Không có việc nào đang chờ bạn.</p></c:if>
 <c:forEach var="r" items="${receipts}">
     <c:if test="${not empty r.task}">
-        <c:set var="base" value="${ctx}/warehouse/receipts/${r.ReceiptId}" />
+        <c:set var="base" value="${ctx}/warehouse-manager/receipts/${r.ReceiptId}" />
         <section class="task">
             <header>
                 <a href="${base}">${r.ReceiptCode}</a>
@@ -21,44 +21,36 @@
             </header>
             <c:choose>
                 <c:when test="${r.task == 'REVIEW'}">
-                    <div class="scroll"><table>
-                        <tr><th>Sản phẩm</th><th>Size</th><th>Số lượng</th><th>Đơn giá</th></tr>
-                        <c:forEach var="l" items="${r.lines}">
-                            <tr><td><c:out value="${l.ProductName}" /></td><td>${l.Size}</td><td>${l.Quantity}</td>
-                                <td><fmt:formatNumber value="${l.UnitCost}" pattern="#,##0" />₫</td></tr>
-                        </c:forEach>
-                    </table></div>
-                    <form method="post" action="${base}/review" class="row">
-                        <input type="hidden" name="back" value="1">
-                        <input name="note" maxlength="500" placeholder="Lý do (khi trả về / từ chối)">
-                        <button class="btn" name="decision" value="APPROVED">Duyệt</button>
-                        <button class="btn gray" name="decision" value="DRAFT">Trả về sửa</button>
-                        <button class="btn gray" name="decision" value="REJECTED">Từ chối</button>
+                    <form method="post" action="${base}/review">
+                        <div class="scroll"><table>
+                            <tr><th>Sản phẩm</th><th>Size</th><th>Số lượng</th><th>Đơn giá (sửa được)</th></tr>
+                            <c:forEach var="l" items="${r.lines}">
+                                <tr><td><c:out value="${l.ProductName}" /><input type="hidden" name="detailId" value="${l.ProductDetailId}"></td>
+                                    <td>${l.Size}</td><td>${l.Quantity}</td>
+                                    <td><input type="number" name="unitCost" min="1" step="1" value="${l.UnitCost}" required></td></tr>
+                            </c:forEach>
+                        </table></div>
+                        <div class="row">
+                            <input name="note" maxlength="500" placeholder="Lý do (khi trả về / từ chối)">
+                            <button class="btn" name="decision" value="APPROVED">Duyệt</button>
+                            <button class="btn gray" name="decision" value="DRAFT">Trả về sửa</button>
+                            <button class="btn gray" name="decision" value="REJECTED">Từ chối</button>
+                        </div>
                     </form>
                 </c:when>
                 <c:when test="${r.task == 'POST'}">
                     <p>Kho đã kiểm: ${r.Good} đôi đạt, ${r.Defect} đôi lỗi.</p>
                     <form method="post" action="${base}/deliveries/${r.PendingId}/post">
-                        <input type="hidden" name="back" value="1"><button class="btn">Xác nhận nhập kho</button></form>
+                        <button class="btn">Xác nhận nhập kho</button></form>
                 </c:when>
                 <c:when test="${r.task == 'LOCK'}">
                     <p>Đã nhận ${r.Got}/${r.Qty} đôi. Khóa đợt là chốt sổ, không sửa được nữa.</p>
                     <form method="post" action="${base}/lock" class="row">
-                        <input type="hidden" name="back" value="1">
                         <input name="note" maxlength="500" placeholder="Cách xử lý hàng thiếu / lỗi" ${r.Got < r.Qty ? 'required' : ''}>
                         <label>Hạn trả nợ <input type="date" name="dueDate"></label>
                         <button class="btn">Khóa đợt</button>
                     </form>
                 </c:when>
-                <c:otherwise>
-                    <p>Còn nợ <fmt:formatNumber value="${r.Debt}" pattern="#,##0" />₫</p>
-                    <form method="post" action="${base}/payments" class="row">
-                        <input type="hidden" name="back" value="1">
-                        <input type="number" name="amount" min="1" max="${r.Debt}" placeholder="Số tiền" required>
-                        <input name="documentRef" maxlength="100" placeholder="Số chứng từ" required>
-                        <button class="btn">Xác nhận thanh toán</button>
-                    </form>
-                </c:otherwise>
             </c:choose>
         </section>
     </c:if>

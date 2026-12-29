@@ -14,7 +14,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Hai phía của luồng cấp hàng: /branch (quản lý chi nhánh) và /warehouse/supply (kho). */
+/** Cấp hàng: /branch (quản lý chi nhánh) và /warehouse/supply (nhân viên kho). */
 @Controller
 public class SupplyController {
 
@@ -83,10 +83,11 @@ public class SupplyController {
                 u -> supply.cancel(id, "REQUESTED", supply.branchOf(u.getId())));
     }
 
-    // ---------- Kho ----------
+    // ---------- Nhân viên kho (trưởng kho dùng /warehouse-manager/supply) ----------
     @GetMapping("/warehouse/supply")
     public String warehouse(HttpSession session, Model model) {
-        LoginUser u = user(session, "WAREHOUSE", "WAREHOUSE_MANAGER");
+        if (user(session, "WAREHOUSE_MANAGER") != null) return "redirect:/warehouse-manager/supply";
+        LoginUser u = user(session, "WAREHOUSE");
         if (u == null) return "redirect:/login";
         model.addAttribute("role", u.getRole());
         model.addAttribute("transfers", supply.transfers(null));
@@ -94,23 +95,8 @@ public class SupplyController {
         return "warehouse/supply";
     }
 
-    @PostMapping("/warehouse/supply/{id}/review")
-    public String review(@PathVariable int id, @RequestParam boolean approve,
-            @RequestParam(required = false) List<Integer> detailId,
-            @RequestParam(required = false) List<Integer> quantity,
-            @RequestParam(required = false) String note, HttpSession s, RedirectAttributes ra) {
-        return act(user(s, "WAREHOUSE_MANAGER"), "/warehouse/supply", ra,
-                u -> supply.review(id, u.getId(), approve, detailId, quantity, note));
-    }
-
     @PostMapping("/warehouse/supply/{id}/ship")
     public String ship(@PathVariable int id, HttpSession s, RedirectAttributes ra) {
         return act(user(s, "WAREHOUSE"), "/warehouse/supply", ra, u -> supply.ship(id, u.getId()));
-    }
-
-    @PostMapping("/warehouse/supply/{id}/cancel")
-    public String cancelApproved(@PathVariable int id, HttpSession s, RedirectAttributes ra) {
-        return act(user(s, "WAREHOUSE_MANAGER"), "/warehouse/supply", ra,
-                u -> supply.cancel(id, "APPROVED", null));
     }
 }

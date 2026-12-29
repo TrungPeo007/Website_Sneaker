@@ -15,6 +15,7 @@
         </div>
     </div>
     <nav class="side-nav">
+        <a href="${ctx}/warehouse-manager/dashboard" class="${whMenu == 'dashboard' ? 'active' : ''}">Tổng Quan</a>
         <a href="${ctx}/warehouse-manager/receipts" class="${whMenu == 'receipts' ? 'active' : ''}">Duyệt Phiếu Nhập</a>
         <a href="${ctx}/warehouse-manager/supply" class="${whMenu == 'supply' ? 'active' : ''}">Duyệt Cấp Chi Nhánh</a>
         <a href="${ctx}/warehouse-manager/stock" class="${whMenu == 'stock' ? 'active' : ''}">Tồn Kho</a>

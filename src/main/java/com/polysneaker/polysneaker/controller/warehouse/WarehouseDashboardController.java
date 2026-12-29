@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import java.util.List;
 import java.util.Map;
 
-/** Trang tổng quan: nhân viên kho và trưởng kho / BOD mỗi bên một giao diện. */
+/** Tổng quan: nhân viên kho và trưởng kho mỗi bên một đường dẫn, một giao diện. */
 @Controller
 public class WarehouseDashboardController {
 
@@ -22,13 +22,21 @@ public class WarehouseDashboardController {
     }
 
     @GetMapping("/warehouse/dashboard")
-    public String dashboard(HttpSession session, Model model) {
-        if (!(session.getAttribute(LoginUser.SESSION_KEY) instanceof LoginUser me)) return "redirect:/login";
-        String role = me.getRole();
+    public String staffDashboard(HttpSession session, Model model) {
+        return build(session, model, "WAREHOUSE", "warehouse/dashboard/dash-staff");
+    }
+
+    @GetMapping("/warehouse-manager/dashboard")
+    public String managerDashboard(HttpSession session, Model model) {
+        return build(session, model, "WAREHOUSE_MANAGER", "warehouse/dashboard/dash-manager");
+    }
+
+    private String build(HttpSession session, Model model, String role, String view) {
+        if (!(session.getAttribute(LoginUser.SESSION_KEY) instanceof LoginUser me)
+                || !role.equals(me.getRole())) {
+            return "redirect:/login";
+        }
         boolean staff = "WAREHOUSE".equals(role);
-        boolean manager = "WAREHOUSE_MANAGER".equals(role);
-        boolean bod = "BOD".equals(role);
-        if (!staff && !manager && !bod) return "redirect:/";
 
         int limit = jdbc.queryForObject(
                 "SELECT SettingValue FROM AppSettings WHERE SettingKey = 'ApprovalLimit'", Integer.class);
@@ -59,7 +67,6 @@ public class WarehouseDashboardController {
             int qty = ((Number) r.get("Qty")).intValue();
             int got = ((Number) r.get("Got")).intValue();
             long total = ((Number) r.get("Total")).longValue();
-            long owe = ((Number) r.get("Debt")).longValue();
             boolean mine = ((Number) r.get("CreatedBy")).intValue() == me.getId();
             boolean delivered = r.get("PendingId") != null;
             String approver = total >= limit ? "BOD" : "WAREHOUSE_MANAGER";
@@ -72,17 +79,16 @@ public class WarehouseDashboardController {
                 else if ("APPROVED".equals(st) && delivered) task = "REDO";
             } else {
                 if ("PENDING".equals(st) && role.equals(approver) && !mine) task = "REVIEW";
-                else if ("APPROVED".equals(st) && delivered && manager
+                else if ("APPROVED".equals(st) && delivered
                         && ((Number) r.get("PendingBy")).intValue() != me.getId()) task = "POST";
                 else if ("APPROVED".equals(st) && !delivered && got > 0 && role.equals(locker)) task = "LOCK";
-                else if ("COMPLETED".equals(st) && bod && owe > 0) task = "PAY";
             }
             r.put("task", task);
             // REDO chỉ là nút sửa lại khi nhập nhầm, không tính là việc phải làm
             if (task != null && !"REDO".equals(task)) todo++;
             if ("PENDING".equals(st)) pending++;
             if ("APPROVED".equals(st)) waiting++;
-            debt += owe;
+            debt += ((Number) r.get("Debt")).longValue();
 
             if ("RECEIVE".equals(task) || "REVIEW".equals(task)) {
                 r.put("lines", jdbc.queryForList(
@@ -104,6 +110,6 @@ public class WarehouseDashboardController {
         model.addAttribute("waiting", waiting);
         model.addAttribute("debt", debt);
         model.addAttribute("me", me);
-        return staff ? "warehouse/dashboard/dash-staff" : "warehouse/dashboard/dash-manager";
+        return view;
     }
 }
