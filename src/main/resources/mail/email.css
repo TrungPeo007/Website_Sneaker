@@ -1,0 +1,302 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+
+/* ===== Khung chung ===== */
+body {
+    margin: 0;
+    padding: 0;
+    background: #FFF6E6;
+}
+
+table {
+    border-collapse: collapse;
+}
+
+.page {
+    width: 100%;
+    background: #FFF6E6;
+    font-family: 'Nunito', 'Nunito Sans', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color: #4A4038;
+}
+
+.page-cell {
+    padding: 32px 12px;
+}
+
+.card {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    background: #FFFFFF;
+    border: 1px solid #F8E3BC;
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+/* ===== Đầu và chân thư ===== */
+.page td,
+.page th,
+.page p,
+.page h1,
+.page h2,
+.page a,
+.page span,
+.page div {
+    font-family: 'Nunito', 'Nunito Sans', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+.head {
+    background-color: #6E3A12;
+    background-image: linear-gradient(100deg, #3B1F0A 0%, #8A4B08 55%, #F7941D 100%);
+    padding: 18px 28px;
+}
+
+.full {
+    width: 100%;
+}
+
+.logo-box {
+    display: inline-block;
+    padding: 6px 12px;
+    background: #FFFFFF;
+    border-radius: 12px;
+}
+
+.logo {
+    display: block;
+    height: 52px;
+    width: auto;
+    border: 0;
+}
+
+.head-note {
+    text-align: right;
+    vertical-align: middle;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #FFFFFF;
+}
+
+.head-note b {
+    font-size: 15px;
+}
+
+/* ===== Nút bấm ===== */
+.cta {
+    margin: 24px 0 18px;
+    text-align: center;
+}
+
+.btn {
+    display: inline-block;
+    padding: 13px 26px;
+    background: #F7941D;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #FFFFFF !important;
+    text-decoration: none;
+}
+
+.hello {
+    margin: 0 0 6px;
+    font-weight: 800;
+    color: #2F2A26;
+}
+
+.body {
+    padding: 32px;
+    font-size: 15px;
+    line-height: 1.65;
+}
+
+.foot {
+    padding: 20px 32px 24px;
+    background: #FFFBF2;
+    border-top: 1px solid #F8E3BC;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #9A8C7E;
+}
+
+.foot b {
+    color: #6E3A12;
+}
+
+/* ===== Chữ ===== */
+h1 {
+    margin: 20px 0 14px;
+    font-size: 23px;
+    line-height: 1.4;
+    font-weight: 800;
+    color: #2F2A26;
+    text-align: left;
+}
+
+h2 {
+    margin: 26px 0 10px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #6E3A12;
+}
+
+p {
+    margin: 0 0 14px;
+}
+
+.small {
+    font-size: 13px;
+    color: #9A8C7E;
+}
+
+.center {
+    text-align: center;
+}
+
+.strong {
+    font-weight: 700;
+    color: #6E3A12;
+}
+
+.break {
+    word-break: break-all;
+}
+
+/* ===== Mã OTP ===== */
+.otp {
+    margin: 22px 0;
+    padding: 18px;
+    background: #FFF6E6;
+    border: 2px dashed #F7941D;
+    border-radius: 14px;
+    text-align: center;
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: 10px;
+    color: #E8830C;
+}
+
+/* ===== Bảng thông tin ===== */
+.info {
+    width: 100%;
+    margin: 18px 0;
+    font-size: 14px;
+}
+
+.info td {
+    padding: 11px 4px;
+    border-bottom: 1px solid #F5EEE4;
+    vertical-align: top;
+}
+
+.label {
+    color: #9A8C7E;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.value {
+    text-align: right;
+    font-weight: 600;
+    color: #4A4038;
+}
+
+/* ===== Bảng sản phẩm ===== */
+.items {
+    width: 100%;
+    font-size: 13.5px;
+}
+
+.items th {
+    padding: 10px 8px;
+    background: #FFF6E6;
+    font-size: 12.5px;
+    color: #6E3A12;
+    text-align: right;
+}
+
+.items td {
+    padding: 12px 8px;
+    border-bottom: 1px solid #F5EEE4;
+    text-align: right;
+    vertical-align: top;
+}
+
+.items .name {
+    text-align: left;
+}
+
+.items .qty {
+    text-align: center;
+}
+
+.size {
+    display: block;
+    margin-top: 3px;
+    font-size: 12px;
+    color: #9A8C7E;
+}
+
+/* ===== Tổng tiền ===== */
+.info .total td {
+    padding-top: 16px;
+    border-top: 2px solid #F7941D;
+    border-bottom: none;
+    font-weight: 800;
+    color: #6E3A12;
+}
+
+.info .total .value {
+    font-size: 20px;
+    color: #E8830C;
+}
+
+/* ===== Ghi chú, nhãn ===== */
+.notice {
+    margin: 18px 0;
+    padding: 14px 16px;
+    background: #FFF6E6;
+    border-left: 4px solid #F7941D;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.badge {
+    display: inline-block;
+    padding: 4px 12px;
+    background: #E7F8EE;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #15803D;
+}
+
+/* ===== Điện thoại ===== */
+@media (max-width: 520px) {
+    .page-cell {
+        padding: 12px 6px;
+    }
+
+    .body {
+        padding: 22px 18px;
+    }
+
+    h1 {
+        font-size: 20px;
+    }
+
+    .otp {
+        font-size: 30px;
+        letter-spacing: 6px;
+    }
+
+    .items {
+        font-size: 12px;
+    }
+
+    .items th,
+    .items td {
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+}
