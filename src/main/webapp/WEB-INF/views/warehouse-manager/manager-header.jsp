@@ -22,7 +22,7 @@
 </head>
 <body>
 
-<%@ include file="/WEB-INF/views/layouts/warehouse-sidebar.jsp" %>
+<%@ include file="/WEB-INF/views/layouts/manager-sidebar.jsp" %>
 
 <main class="content">
     <div class="content-in">
