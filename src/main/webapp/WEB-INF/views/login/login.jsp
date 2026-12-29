@@ -1,5 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<c:set var="roleTab" value="customer" />
+<%@ include file="/WEB-INF/views/careers/role-tabs.jsp" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
 <%-- Đổi 1 chỗ này nếu thư mục ảnh của anh khác (ví dụ ${ctx}/assets/images) --%>
 <c:set var="img" value="${ctx}/static/assets/images" />
