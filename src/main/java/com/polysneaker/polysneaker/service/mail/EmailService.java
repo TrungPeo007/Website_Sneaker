@@ -343,6 +343,79 @@ public class EmailService {
     }
 
     // =====================================================
+    // EMAIL 5: ỨNG VIÊN - BAN GIÁM ĐỐC ĐÃ DUYỆT
+    // =====================================================
+
+    public void sendApplicationApproved(String to) {
+        if (isBlank(to)) {
+            return;
+        }
+
+        String html = wrap(
+                "<h2 style=\"margin:0 0 12px\">"
+                        + "Yêu cầu của bạn đã được chấp nhận</h2>"
+
+                + "<p>Ban giám đốc đã chấp nhận yêu cầu vào làm việc của bạn.</p>"
+
+                + "<p>Thông tin tài khoản nội bộ sẽ được gửi trong email tiếp theo.</p>"
+        );
+
+        send(
+                to,
+                "[PolySneaker] Ban giám đốc đã chấp nhận yêu cầu của bạn",
+                html
+        );
+    }
+
+    // =====================================================
+    // EMAIL 6: ỨNG VIÊN - CHÀO MỪNG + TÀI KHOẢN NỘI BỘ
+    // =====================================================
+
+    public void sendStaffWelcome(
+            String to,
+            String username,
+            String password
+    ) {
+        if (isBlank(to) || isBlank(username) || isBlank(password)) {
+            return;
+        }
+
+        String html = wrap(
+                "<h2 style=\"margin:0 0 12px\">"
+                        + "Chúng tôi rất vui mừng chào mừng bạn đã gia nhập và làm việc!</h2>"
+
+                + "<p>Thông tin tài khoản nội bộ của bạn tại " + COMPANY + ":</p>"
+
+                + "<table style=\"border-collapse:collapse;"
+                        + "width:100%;margin:12px 0\">"
+
+                + row(
+                        "Tên đăng nhập",
+                        "<b>" + escape(username) + "</b>"
+                )
+
+                + row(
+                        "Mật khẩu",
+                        "<b style=\"word-break:break-all\">" + escape(password) + "</b>"
+                )
+
+                + "</table>"
+
+                + "<p style=\"background:#fff7ed;"
+                        + "border:1px solid #fed7aa;"
+                        + "border-radius:8px;padding:12px;margin:16px 0\">"
+                        + "Vui lòng vào <b>Quên mật khẩu</b> ở trang đăng nhập để đổi mật khẩu "
+                        + "trước khi sử dụng, và không chia sẻ email này cho người khác.</p>"
+        );
+
+        send(
+                to,
+                "[PolySneaker] Chào mừng bạn gia nhập",
+                html
+        );
+    }
+
+    // =====================================================
     // PRIVATE HELPER METHODS
     // =====================================================
 

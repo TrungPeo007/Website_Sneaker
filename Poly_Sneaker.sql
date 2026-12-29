@@ -1,3 +1,13 @@
+/* =====================================================================
+   POLY_SNEAKER - FULL DATABASE SCRIPT (SQL Server 2016 SP1+)
+   BẢN GỘP: v18 + v19 (bán tại quầy) + v20 (kho chi nhánh, chuyển kho) + v21 (nhập hàng, giá vốn)
+   + v22 (duyệt phiếu, nhận nhiều lần) + v23 (khóa đợt, công nợ) + v24 (chứng từ điều chỉnh) + v25 (1 quản lý / chi nhánh) + v26 (BOD duyệt mọi bước) + v27 (cấp hàng chi nhánh) + v28 (giữ hàng) + v29 (ứng viên)
+   v18: MÃ SKU TỰ SINH THEO HÃNG - chỉ THÊM, dữ liệu cũ giữ nguyên (xem mục 5b)
+        Categories.SkuPrefix / Products.ProductCode / ProductDetails.Sku
+        + dbo.fn_SkuPrefix + 3 trigger tự điền khi thêm mới.
+        Tiền tố trùng thì tự lấy 3 ký tự (NK -> NKM), admin được sửa tay; mã đã cấp không đổi.
+   Chạy lại nhiều lần vẫn an toàn. Dùng SSMS, hoặc sqlcmd với -I (cần cho filtered index).
+   ===================================================================== */
 SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
 GO
@@ -8,6 +18,87 @@ GO
 USE Poly_Sneaker;
 GO
 
+/* ---------------------------------------------------------------------
+   OPTIONAL RESET (uncomment ONLY when you want to wipe everything)
+   ---------------------------------------------------------------------
+IF OBJECT_ID('dbo.JobApplications', 'U') IS NOT NULL DROP TABLE dbo.JobApplications;
+IF OBJECT_ID('dbo.sp_ReviewSupply', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_ReviewSupply;
+IF OBJECT_ID('dbo.sp_ReviewAdjustment', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_ReviewAdjustment;
+IF OBJECT_ID('dbo.vw_ReceiptDebt', 'V') IS NOT NULL DROP VIEW dbo.vw_ReceiptDebt;
+IF OBJECT_ID('dbo.ReceiptAdjustments', 'U') IS NOT NULL DROP TABLE dbo.ReceiptAdjustments;
+IF OBJECT_ID('dbo.sp_PaySupplier', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_PaySupplier;
+IF OBJECT_ID('dbo.sp_LockReceipt', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_LockReceipt;
+IF OBJECT_ID('dbo.sp_PostDelivery', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_PostDelivery;
+IF OBJECT_ID('dbo.sp_ReviewReceipt', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_ReviewReceipt;
+IF OBJECT_ID('dbo.sp_SubmitReceipt', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_SubmitReceipt;
+IF OBJECT_ID('dbo.sp_AuditReceipt', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_AuditReceipt;
+IF OBJECT_ID('dbo.SupplierPayments', 'U') IS NOT NULL DROP TABLE dbo.SupplierPayments;
+IF OBJECT_ID('dbo.CostAllocations', 'U') IS NOT NULL DROP TABLE dbo.CostAllocations;
+IF OBJECT_ID('dbo.ReceiptCosts', 'U') IS NOT NULL DROP TABLE dbo.ReceiptCosts;
+IF OBJECT_ID('dbo.ReceiptDeliveryLines', 'U') IS NOT NULL DROP TABLE dbo.ReceiptDeliveryLines;
+IF OBJECT_ID('dbo.ReceiptDeliveries', 'U') IS NOT NULL DROP TABLE dbo.ReceiptDeliveries;
+IF OBJECT_ID('dbo.AppSettings', 'U') IS NOT NULL DROP TABLE dbo.AppSettings;
+IF OBJECT_ID('dbo.sp_CompleteReceipt', 'P')     IS NOT NULL DROP PROCEDURE dbo.sp_CompleteReceipt;
+IF OBJECT_ID('dbo.sp_StoreSell', 'P')           IS NOT NULL DROP PROCEDURE dbo.sp_StoreSell;
+IF OBJECT_ID('dbo.sp_ReceiveTransfer', 'P')     IS NOT NULL DROP PROCEDURE dbo.sp_ReceiveTransfer;
+IF OBJECT_ID('dbo.sp_ShipTransfer', 'P')        IS NOT NULL DROP PROCEDURE dbo.sp_ShipTransfer;
+IF OBJECT_ID('dbo.StockTransferDetails', 'U')   IS NOT NULL DROP TABLE dbo.StockTransferDetails;
+IF OBJECT_ID('dbo.StockTransfers', 'U')         IS NOT NULL DROP TABLE dbo.StockTransfers;
+IF OBJECT_ID('dbo.BranchStocks', 'U')           IS NOT NULL DROP TABLE dbo.BranchStocks;
+IF OBJECT_ID('dbo.vw_LookbookPublic', 'V')      IS NOT NULL DROP VIEW dbo.vw_LookbookPublic;
+IF OBJECT_ID('dbo.vw_ReviewAdmin', 'V')         IS NOT NULL DROP VIEW dbo.vw_ReviewAdmin;
+IF OBJECT_ID('dbo.vw_VoucherDetail', 'V')       IS NOT NULL DROP VIEW dbo.vw_VoucherDetail;
+IF OBJECT_ID('dbo.vw_CouponSummary', 'V')       IS NOT NULL DROP VIEW dbo.vw_CouponSummary;
+IF OBJECT_ID('dbo.vw_StockReceiptSummary', 'V') IS NOT NULL DROP VIEW dbo.vw_StockReceiptSummary;
+IF OBJECT_ID('dbo.vw_StockMovementDetail', 'V') IS NOT NULL DROP VIEW dbo.vw_StockMovementDetail;
+IF OBJECT_ID('dbo.vw_StockOverview', 'V')       IS NOT NULL DROP VIEW dbo.vw_StockOverview;
+IF OBJECT_ID('dbo.vw_OrderSummary', 'V')        IS NOT NULL DROP VIEW dbo.vw_OrderSummary;
+IF OBJECT_ID('dbo.vw_CartDetail', 'V')          IS NOT NULL DROP VIEW dbo.vw_CartDetail;
+IF OBJECT_ID('dbo.vw_LookbookProducts', 'V')    IS NOT NULL DROP VIEW dbo.vw_LookbookProducts;
+IF OBJECT_ID('dbo.vw_LookbookDetail', 'V')      IS NOT NULL DROP VIEW dbo.vw_LookbookDetail;
+IF OBJECT_ID('dbo.vw_BestSellingProducts', 'V') IS NOT NULL DROP VIEW dbo.vw_BestSellingProducts;
+IF OBJECT_ID('dbo.vw_ProductCards', 'V')        IS NOT NULL DROP VIEW dbo.vw_ProductCards;
+IF OBJECT_ID('dbo.sp_RefreshProductRating', 'P') IS NOT NULL DROP PROCEDURE dbo.sp_RefreshProductRating;
+IF OBJECT_ID('dbo.sp_RegisterAccount', 'P')     IS NOT NULL DROP PROCEDURE dbo.sp_RegisterAccount;
+IF OBJECT_ID('dbo.HeroTickers', 'U')            IS NOT NULL DROP TABLE dbo.HeroTickers;
+IF OBJECT_ID('dbo.HeroSlides', 'U')             IS NOT NULL DROP TABLE dbo.HeroSlides;
+IF OBJECT_ID('dbo.MomoTransactions', 'U')       IS NOT NULL DROP TABLE dbo.MomoTransactions;
+IF OBJECT_ID('dbo.MomoWallets', 'U')            IS NOT NULL DROP TABLE dbo.MomoWallets;
+IF OBJECT_ID('dbo.Blogs', 'U')                  IS NOT NULL DROP TABLE dbo.Blogs;
+IF OBJECT_ID('dbo.VoucherUsages', 'U')          IS NOT NULL DROP TABLE dbo.VoucherUsages;
+IF OBJECT_ID('dbo.CouponUsages', 'U')           IS NOT NULL DROP TABLE dbo.CouponUsages;
+IF OBJECT_ID('dbo.Vouchers', 'U')               IS NOT NULL DROP TABLE dbo.Vouchers;
+IF OBJECT_ID('dbo.Coupons', 'U')                IS NOT NULL DROP TABLE dbo.Coupons;
+IF OBJECT_ID('dbo.StockMovements', 'U')         IS NOT NULL DROP TABLE dbo.StockMovements;
+IF OBJECT_ID('dbo.StockReceiptDetails', 'U')    IS NOT NULL DROP TABLE dbo.StockReceiptDetails;
+IF OBJECT_ID('dbo.StockReceipts', 'U')          IS NOT NULL DROP TABLE dbo.StockReceipts;
+IF OBJECT_ID('dbo.Suppliers', 'U')              IS NOT NULL DROP TABLE dbo.Suppliers;
+IF OBJECT_ID('dbo.AuditLogs', 'U')              IS NOT NULL DROP TABLE dbo.AuditLogs;
+IF OBJECT_ID('dbo.Tickets', 'U')                IS NOT NULL DROP TABLE dbo.Tickets;
+IF OBJECT_ID('dbo.SitePages', 'U')              IS NOT NULL DROP TABLE dbo.SitePages;
+IF OBJECT_ID('dbo.Reviews', 'U')                IS NOT NULL DROP TABLE dbo.Reviews;
+IF OBJECT_ID('dbo.OrderDetails', 'U')           IS NOT NULL DROP TABLE dbo.OrderDetails;
+IF OBJECT_ID('dbo.Orders', 'U')                 IS NOT NULL DROP TABLE dbo.Orders;
+IF OBJECT_ID('dbo.CartItems', 'U')              IS NOT NULL DROP TABLE dbo.CartItems;
+IF OBJECT_ID('dbo.LookbookHighlights', 'U')     IS NOT NULL DROP TABLE dbo.LookbookHighlights;
+IF OBJECT_ID('dbo.LookbookProducts', 'U')       IS NOT NULL DROP TABLE dbo.LookbookProducts;
+IF OBJECT_ID('dbo.LookbookItems', 'U')          IS NOT NULL DROP TABLE dbo.LookbookItems;
+IF OBJECT_ID('dbo.Lookbooks', 'U')              IS NOT NULL DROP TABLE dbo.Lookbooks;
+IF OBJECT_ID('dbo.ProductImages', 'U')          IS NOT NULL DROP TABLE dbo.ProductImages;
+IF OBJECT_ID('dbo.ProductDetails', 'U')         IS NOT NULL DROP TABLE dbo.ProductDetails;   -- kéo theo trigger trg_ProductDetails_Sku
+IF OBJECT_ID('dbo.Products_BackupBadge', 'U')   IS NOT NULL DROP TABLE dbo.Products_BackupBadge;
+IF OBJECT_ID('dbo.Products_BackupPrice', 'U')   IS NOT NULL DROP TABLE dbo.Products_BackupPrice;
+IF OBJECT_ID('dbo.Products', 'U')               IS NOT NULL DROP TABLE dbo.Products;         -- kéo theo trigger trg_Products_Code
+IF OBJECT_ID('dbo.Categories', 'U')             IS NOT NULL DROP TABLE dbo.Categories;       -- kéo theo trigger trg_Categories_SkuPrefix
+IF OBJECT_ID('dbo.Accounts', 'U')               IS NOT NULL DROP TABLE dbo.Accounts;
+IF OBJECT_ID('dbo.Branches', 'U')               IS NOT NULL DROP TABLE dbo.Branches;
+IF OBJECT_ID('dbo.fn_SkuPrefix', 'FN')          IS NOT NULL DROP FUNCTION dbo.fn_SkuPrefix;
+GO
+*/
+
+/* =====================================================
+   0. BRANCHES (chi nhánh) - tạo trước Accounts vì Accounts tham chiếu tới
+   ===================================================== */
 IF OBJECT_ID('dbo.Branches', 'U') IS NULL
 CREATE TABLE dbo.Branches (
     BranchId   INT IDENTITY(1,1) PRIMARY KEY,
@@ -2991,6 +3082,38 @@ END
 GO
 
 /* =====================================================================
+   v29: ỨNG VIÊN  PENDING -> APPROVED -> CREATED, hoặc REJECTED
+   ===================================================================== */
+IF OBJECT_ID('dbo.JobApplications', 'U') IS NULL
+CREATE TABLE dbo.JobApplications (
+    ApplicationId INT IDENTITY(1,1) PRIMARY KEY,
+    Email         NVARCHAR(100) NOT NULL,
+    Note          NVARCHAR(500) NOT NULL,
+    Status        VARCHAR(10)   NOT NULL DEFAULT 'PENDING',
+    ReviewedBy    INT           NULL REFERENCES dbo.Accounts(AccountId),
+    ReviewedAt    DATETIME      NULL,
+    AccountId     INT           NULL REFERENCES dbo.Accounts(AccountId),  -- tài khoản đã tạo
+    CreatedAt     DATETIME      NOT NULL DEFAULT GETDATE()
+);
+GO
+-- bỏ ràng buộc trạng thái cũ (thiếu CREATED) rồi tạo lại
+DECLARE @ck SYSNAME = (SELECT name FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID('dbo.JobApplications') AND definition LIKE '%PENDING%');
+IF @ck IS NOT NULL EXEC('ALTER TABLE dbo.JobApplications DROP CONSTRAINT ' + @ck);
+ALTER TABLE dbo.JobApplications ADD CONSTRAINT CK_JobApplications_Status
+    CHECK (Status IN ('PENDING', 'APPROVED', 'CREATED', 'REJECTED'));
+GO
+-- mỗi email chỉ có 1 đơn đang xử lý
+DROP INDEX IF EXISTS UX_JobApplications_Pending ON dbo.JobApplications;
+CREATE UNIQUE INDEX UX_JobApplications_Pending
+    ON dbo.JobApplications(Email) WHERE Status IN ('PENDING', 'APPROVED');
+GO
+IF COL_LENGTH('dbo.Accounts', 'MustChangePassword') IS NULL
+    ALTER TABLE dbo.Accounts ADD MustChangePassword BIT NOT NULL
+        CONSTRAINT DF_Accounts_MustChange DEFAULT 0;
+GO
+
+/* =====================================================================
    NHẬP THỬ 50 đôi AD-0001-42, giá nhập 900.000 (dữ liệu test)
    Đi đúng quy trình: lập -> gửi duyệt -> duyệt -> kiểm nhận -> xác nhận -> khóa đợt.
    - Đợt mua tối thiểu 50 đôi (AppSettings.MinPurchaseQty).
@@ -3076,7 +3199,8 @@ UNION ALL SELECT 'ReceiptDeliveryLines', COUNT(*) FROM dbo.ReceiptDeliveryLines
 UNION ALL SELECT 'ReceiptCosts', COUNT(*) FROM dbo.ReceiptCosts
 UNION ALL SELECT 'CostAllocations', COUNT(*) FROM dbo.CostAllocations
 UNION ALL SELECT 'SupplierPayments', COUNT(*) FROM dbo.SupplierPayments
-UNION ALL SELECT 'ReceiptAdjustments', COUNT(*) FROM dbo.ReceiptAdjustments;
+UNION ALL SELECT 'ReceiptAdjustments', COUNT(*) FROM dbo.ReceiptAdjustments
+UNION ALL SELECT 'JobApplications', COUNT(*) FROM dbo.JobApplications;
 
 SELECT * FROM dbo.vw_ProductCards;
 SELECT TOP 5 * FROM dbo.vw_BestSellingProducts ORDER BY TotalSold DESC;
@@ -3122,6 +3246,7 @@ FROM (VALUES
   ('v25', (SELECT 1 FROM sys.indexes WHERE name = 'UX_Accounts_OneManagerPerBranch' AND filter_definition LIKE '%IsActive%')),
   ('v26', (SELECT 1 WHERE OBJECT_DEFINITION(OBJECT_ID('dbo.sp_PostDelivery')) LIKE '%''BOD''%')),
   ('v27', CAST(COL_LENGTH('dbo.StockTransferDetails', 'RequestedQty') AS INT)),
-  ('v28', OBJECT_ID('dbo.trg_ProductDetails_Hold'))
+  ('v28', OBJECT_ID('dbo.trg_ProductDetails_Hold')),
+  ('v29', OBJECT_ID('dbo.CK_JobApplications_Status'))
 ) AS v(Ban, Ok);
 GO
