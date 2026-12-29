@@ -1,29 +1,32 @@
 <%@ page pageEncoding="UTF-8" %>
 <%-- Thanh bên trái của BOD. Mục sáng lên theo biến bodMenu. CSS nằm ở bod.css --%>
+<%-- Trang Ứng Viên nhận biết theo đường dẫn --%>
+<c:set var="laUngVien" value="${requestScope['jakarta.servlet.forward.servlet_path'] == '/bod/applications'}" />
 <aside class="side">
-    
-<div class="side-brand">
-   <div class="side-logo">
-    <img src="${ctx}/static/assets/images/logo_poly_short_name/logo_poly_short_name.png"
-         alt="PolySneaker Logo">
-</div>
 
-    <div>
-       <div class="side-name">
-    <span class="sn-poly">Poly</span>
-    <span class="sn-sneaker">Sneaker</span>
-</div>
-        <div class="side-role">Ban giám đốc</div>
+    <div class="side-brand">
+        <div class="side-logo">
+            <img src="${ctx}/static/assets/images/logo_poly_short_name/logo_poly_short_name.png"
+                 alt="PolySneaker Logo">
+        </div>
+
+        <div>
+            <div class="side-name">
+                <span class="sn-poly">Poly</span>
+                <span class="sn-sneaker">Sneaker</span>
+            </div>
+            <div class="side-role">Ban giám đốc</div>
+        </div>
     </div>
-</div>
     <nav class="side-nav">
         <div class="side-title">Quản lý chi nhánh</div>
-        <a href="${ctx}/bod/branches" class="${bodMenu == 'branches' ? 'active' : ''}">Chi Nhánh</a>
-        <a href="${ctx}/bod/accounts" class="${bodMenu == 'accounts' ? 'active' : ''}">Tài Khoản</a>
+        <a href="${ctx}/bod/branches" class="${!laUngVien and bodMenu == 'branches' ? 'active' : ''}">Chi Nhánh</a>
+        <a href="${ctx}/bod/accounts" class="${!laUngVien and bodMenu == 'accounts' ? 'active' : ''}">Tài Khoản</a>
+        <a href="${ctx}/bod/applications" class="${laUngVien ? 'active' : ''}">Ứng Viên</a>
 
         <div class="side-title sep">Phê duyệt &amp; tài chính</div>
-        <a href="${ctx}/bod/receipts" class="${bodMenu == 'receipts' ? 'active' : ''}">Duyệt Phiếu &amp; Công Nợ</a>
-        <a href="${ctx}/bod/stock" class="${bodMenu == 'stock' ? 'active' : ''}">Tồn Kho</a>
+        <a href="${ctx}/bod/receipts" class="${!laUngVien and bodMenu == 'receipts' ? 'active' : ''}">Duyệt Phiếu &amp; Công Nợ</a>
+        <a href="${ctx}/bod/stock" class="${!laUngVien and bodMenu == 'stock' ? 'active' : ''}">Tồn Kho</a>
     </nav>
     <div class="side-foot">
         <a href="${ctx}/logout" id="logoutLink" class="logout-link">

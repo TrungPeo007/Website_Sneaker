@@ -1,0 +1,66 @@
+/* Chuyển trang mượt, không chớp trắng (Chrome, Edge, Safari bản mới) */
+@view-transition {
+    navigation: auto;
+}
+
+/* Nút chọn vai trò: Khách hàng / Ứng viên */
+.role-tabs {
+    position: relative;
+    display: grid;
+    grid-template-columns: 130px 130px;
+    gap: 12px;
+    width: max-content;
+    margin: 0 auto 22px;
+}
+
+/* Miếng nền cam trượt qua lại */
+.role-tabs::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 130px;
+    border-radius: 8px;
+    background: #F7941D;
+    box-shadow: 0 8px 18px rgba(247, 148, 29, .28);
+    transition: transform .35s cubic-bezier(.4, 0, .2, 1);
+}
+
+.role-tabs.is-candidate::before {
+    transform: translateX(142px);
+}
+
+.role-tabs a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #E8830C;
+    border: 1px solid #F7941D;
+    border-radius: 8px;
+    transition: color .3s, background .2s;
+}
+
+.role-tabs a:not(.on):hover {
+    background: rgba(247, 148, 29, .1);
+}
+
+.role-tabs a.on {
+    color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @view-transition {
+        navigation: none;
+    }
+
+    .role-tabs::before,
+    .role-tabs a {
+        transition: none;
+    }
+}

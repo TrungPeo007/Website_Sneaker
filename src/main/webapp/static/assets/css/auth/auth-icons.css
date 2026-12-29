@@ -1,0 +1,12 @@
+/* Icon Font Awesome trong ô nhập */
+.fld>i.lead {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--orange);
+    pointer-events: none;
+}

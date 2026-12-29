@@ -1,8 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
-<c:set var="roleTab" value="customer" />
-<%@ include file="/WEB-INF/views/careers/role-tabs.jsp" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
+<c:set var="roleTab" value="customer" />
 <%-- Đổi 1 chỗ này nếu thư mục ảnh của anh khác (ví dụ ${ctx}/assets/images) --%>
 <c:set var="img" value="${ctx}/static/assets/images" />
 <!DOCTYPE html>
@@ -17,6 +16,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;600;700;800&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="${ctx}/static/assets/css/auth/login.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="${ctx}/static/assets/css/auth/role-tabs.css">
+    <link rel="stylesheet" href="${ctx}/static/assets/css/auth/auth-icons.css">
 </head>
 
 <body>
@@ -126,6 +128,9 @@
                 <p class="lg-sub">Đăng nhập tài khoản PolySneaker để tiếp tục trải nghiệm bộ sưu tập mới
                     nhất.</p>
 
+                <%-- Hai nút chọn vai trò --%>
+                <%@ include file="/WEB-INF/views/careers/role-tabs.jsp" %>
+
                 <%-- Thông báo thành công (từ flash attribute sau khi đăng ký xong) --%>
                 <c:if test="${not empty success}">
                     <div class="lg-error" style="background:#ecfdf3;color:#067647;border-color:#abefc6;">
@@ -148,12 +153,7 @@
                 <form id="loginForm" action="${ctx}/login" method="post" autocomplete="on">
                     <label class="fld-label" for="username">Tên đăng nhập <em>*</em></label>
                     <div class="fld">
-                        <svg class="lead" width="17" height="17" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                            stroke-linejoin="round">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                            <circle cx="12" cy="7" r="4" />
-                        </svg>
+                        <i class="fa-solid fa-user lead" aria-hidden="true"></i>
                         <input type="text" id="username" name="username"
                             placeholder="Nhập tên đăng nhập hoặc số điện thoại..."
                             autocomplete="username" value="<c:out value='${username}'/>" required>
@@ -164,12 +164,7 @@
                         <a href="#">Quên mật khẩu?</a>
                     </div>
                     <div class="fld">
-                        <svg class="lead" width="17" height="17" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                            stroke-linejoin="round">
-                            <rect x="3" y="11" width="18" height="11" rx="2" />
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                        </svg>
+                        <i class="fa-solid fa-lock lead" aria-hidden="true"></i>
                         <input type="password" id="password" name="password" placeholder="••••••••"
                             autocomplete="current-password" required>
                         <button type="button" class="eye" id="togglePw" aria-label="Hiện/ẩn mật khẩu">
@@ -190,12 +185,7 @@
 
                     <button type="submit" class="btn-login">
                         Đăng Nhập Ngay
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
-                            stroke-linejoin="round">
-                            <line x1="5" y1="12" x2="19" y2="12" />
-                            <polyline points="12 5 19 12 12 19" />
-                        </svg>
+                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                     </button>
                 </form>
 
@@ -272,6 +262,7 @@
     </footer>
 
     <script src="${ctx}/static/assets/js/auth/login.js"></script>
+    <script src="${ctx}/static/assets/js/auth/role-tabs.js"></script>
 
 </body>
 
