@@ -3230,10 +3230,6 @@ SELECT CategoryId, CategoryName, ParentId, SkuPrefix FROM dbo.Categories;
 SELECT ProductId, ProductName, ProductCode FROM dbo.Products;
 SELECT ProductDetailId, Size, Sku FROM dbo.ProductDetails;
 GO
-
-/* =====================================================================
-   KIỂM TRA CÁC BẢN ĐÃ CHẠY (chỉ đọc, không sửa dữ liệu)
-   ===================================================================== */
 USE Poly_Sneaker;
 SELECT v.Ban, CASE WHEN v.Ok IS NULL THEN N'CHƯA chạy' ELSE N'Đã chạy' END AS TrangThai
 FROM (VALUES
