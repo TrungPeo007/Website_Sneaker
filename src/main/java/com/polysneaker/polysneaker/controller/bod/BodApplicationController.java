@@ -17,15 +17,14 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.SecureRandom;
 import java.util.List;
-import java.util.Map;
 
-/** BOD duyệt ứng viên và tạo tài khoản nội bộ. */
+/** Trang Ứng Viên chỉ duyệt. Tạo tài khoản gửi từ form ở trang Tài Khoản. */
 @Controller
 @RequestMapping("/bod/applications")
 public class BodApplicationController {
 
     private static final List<String> ROLES =
-            List.of("WAREHOUSE", "WAREHOUSE_MANAGER", "CENTER_MANAGER", "SALES");
+            List.of("CENTER_MANAGER", "WAREHOUSE", "WAREHOUSE_MANAGER");
     private static final String CHARS =
             "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%*-_=+?";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -49,18 +48,11 @@ public class BodApplicationController {
     @GetMapping
     public String list(HttpSession session, Model model) {
         if (bod(session) == null) return "redirect:/login";
-        List<Map<String, Object>> apps = jdbc.queryForList(
-                "SELECT j.ApplicationId, j.Email, j.Note, j.Status, j.CreatedAt, a.Username, a.MustChangePassword "
+        model.addAttribute("apps", jdbc.queryForList(
+                "SELECT j.ApplicationId, j.Email, j.Note, j.Status, j.CreatedAt, a.Username "
                         + "FROM JobApplications j LEFT JOIN Accounts a ON a.AccountId = j.AccountId "
                         + "ORDER BY CASE j.Status WHEN 'PENDING' THEN 0 WHEN 'APPROVED' THEN 1 ELSE 2 END, "
-                        + "j.ApplicationId DESC");
-        for (Map<String, Object> a : apps) {
-            String mail = (String) a.get("Email");
-            a.put("Suggest", mail.substring(0, mail.indexOf('@')).replaceAll("[^A-Za-z0-9._]", ""));
-        }
-        model.addAttribute("apps", apps);
-        model.addAttribute("branches", jdbc.queryForList(
-                "SELECT BranchId, BranchName FROM Branches WHERE IsActive = 1 ORDER BY BranchName"));
+                        + "j.ApplicationId DESC"));
         return "bod/applications";
     }
 
@@ -92,19 +84,20 @@ public class BodApplicationController {
         return back(ra, "success", "Đã từ chối.");
     }
 
-    /** Bước 2: tạo tài khoản với mật khẩu ngẫu nhiên rồi gửi mail chào mừng. */
-    @PostMapping("/{id}/account")
-    public String createAccount(@PathVariable int id, @RequestParam String username, @RequestParam String role,
+    /** Bước 2: form ở trang Tài Khoản gửi về đây khi chọn một ứng viên. */
+    @PostMapping("/account")
+    public String createAccount(@RequestParam int applicationId, @RequestParam String username,
+            @RequestParam(required = false) String fullName, @RequestParam String role,
             @RequestParam(required = false) Integer branchId, HttpSession session, RedirectAttributes ra) {
         LoginUser user = bod(session);
         if (user == null) return "redirect:/login";
         String name = username.trim();
-        boolean needBranch = "CENTER_MANAGER".equals(role) || "SALES".equals(role);
-        if (!name.matches("[A-Za-z0-9._]{4,50}")) {
-            return back(ra, "error", "Tên đăng nhập 4-50 ký tự: chữ, số, dấu chấm, gạch dưới.");
-        }
-        if (!ROLES.contains(role)) return back(ra, "error", "Vai trò không hợp lệ.");
-        if (needBranch && branchId == null) return back(ra, "error", "Vai trò này phải chọn chi nhánh.");
+        boolean manager = "CENTER_MANAGER".equals(role);
+        String error = null;
+        if (!name.matches("[A-Za-z0-9._]{4,50}")) error = "Tên đăng nhập 4-50 ký tự: chữ, số, dấu chấm, gạch dưới.";
+        else if (!ROLES.contains(role)) error = "Vai trò không hợp lệ.";
+        else if (manager && branchId == null) error = "Chọn chi nhánh cho quản lý.";
+        if (error != null) return accounts(ra, "error", error);
 
         String password = randomPassword();
         String mail;
@@ -112,54 +105,36 @@ public class BodApplicationController {
             mail = tx.execute(status -> {
                 // giữ đơn trước để bấm 2 lần không tạo 2 tài khoản
                 if (jdbc.update("UPDATE JobApplications SET Status = 'CREATED' "
-                        + "WHERE ApplicationId = ? AND Status = 'APPROVED'", id) == 0) {
+                        + "WHERE ApplicationId = ? AND Status = 'APPROVED'", applicationId) == 0) {
                     throw new IllegalStateException("Đơn chưa duyệt hoặc đã tạo tài khoản.");
                 }
-                String to = emailOf(id);
-                Integer branch = needBranch ? branchId : null;
+                String to = emailOf(applicationId);
                 Integer accountId = jdbc.queryForObject(
-                        "INSERT INTO Accounts (Username, Password, Email, Role, BranchId, ManagerId, MustChangePassword) "
-                                + "OUTPUT inserted.AccountId VALUES (?, ?, ?, ?, ?, "
-                                + "(SELECT TOP 1 AccountId FROM Accounts WHERE ? = 'SALES' AND BranchId = ? "
-                                + "AND Role = 'CENTER_MANAGER' AND IsActive = 1), 1)",
-                        Integer.class, name, encoder.encode(password), to, role, branch, role, branch);
-                jdbc.update("UPDATE JobApplications SET AccountId = ? WHERE ApplicationId = ?", accountId, id);
+                        "INSERT INTO Accounts (Username, Password, Email, Role, FullName, BranchId, MustChangePassword) "
+                                + "OUTPUT inserted.AccountId VALUES (?, ?, ?, ?, ?, ?, 1)",
+                        Integer.class, name, encoder.encode(password), to, role, fullName,
+                        manager ? branchId : null);
+                jdbc.update("UPDATE JobApplications SET AccountId = ? WHERE ApplicationId = ?",
+                        accountId, applicationId);
                 return to;
             });
         } catch (IllegalStateException e) {
-            return back(ra, "error", e.getMessage());
+            return accounts(ra, "error", e.getMessage());
         } catch (DataIntegrityViolationException e) {
-            return back(ra, "error", "Trùng tên đăng nhập / email, hoặc chi nhánh đã có quản lý.");
+            return accounts(ra, "error", "Trùng tên đăng nhập / email, hoặc chi nhánh đã có quản lý.");
         }
         audit(user, "ACCOUNT_CREATE", name);
-        return sendWelcome(mail, name, password, ra);
-    }
-
-    /** Mail lỗi hoặc ứng viên làm mất: cấp mật khẩu mới rồi gửi lại. */
-    @PostMapping("/{id}/resend")
-    public String resend(@PathVariable int id, HttpSession session, RedirectAttributes ra) {
-        LoginUser user = bod(session);
-        if (user == null) return "redirect:/login";
-        var rows = jdbc.queryForList(
-                "SELECT a.AccountId, a.Username, a.Email FROM JobApplications j "
-                        + "JOIN Accounts a ON a.AccountId = j.AccountId "
-                        + "WHERE j.ApplicationId = ? AND a.MustChangePassword = 1", id);
-        if (rows.isEmpty()) return back(ra, "error", "Tài khoản này đã đổi mật khẩu.");
-        var acc = rows.get(0);
-        String password = randomPassword();
-        jdbc.update("UPDATE Accounts SET Password = ? WHERE AccountId = ?",
-                encoder.encode(password), acc.get("AccountId"));
-        audit(user, "ACCOUNT_RESEND", (String) acc.get("Username"));
-        return sendWelcome((String) acc.get("Email"), (String) acc.get("Username"), password, ra);
-    }
-
-    private String sendWelcome(String to, String username, String password, RedirectAttributes ra) {
         try {
-            email.sendStaffWelcome(to, username, password);
+            email.sendStaffWelcome(mail, name, password);
         } catch (MailException e) {
-            return back(ra, "error", "Tài khoản đã tạo nhưng gửi email thất bại. Bấm Gửi lại.");
+            return accounts(ra, "error", "Đã tạo tài khoản nhưng gửi email thất bại. Hãy đặt lại mật khẩu và báo cho nhân viên.");
         }
-        return back(ra, "success", "Đã gửi tài khoản tới " + to + ".");
+        return accounts(ra, "success", "Đã tạo tài khoản và gửi tới " + mail + ".");
+    }
+
+    private String accounts(RedirectAttributes ra, String type, String message) {
+        ra.addFlashAttribute(type, message);
+        return "redirect:/bod/accounts";
     }
 
     private static String randomPassword() {

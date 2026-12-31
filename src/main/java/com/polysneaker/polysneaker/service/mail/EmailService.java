@@ -183,6 +183,23 @@ public class EmailService {
         send(to, "[PolySneaker] Chào mừng bạn gia nhập", content);
     }
 
+    // ===== EMAIL 7: MÃ OTP QUÊN MẬT KHẨU =====
+
+    public void sendResetCode(String to, String code) {
+        if (isBlank(to) || isBlank(code)) {
+            return;
+        }
+
+        String content = "<h1>Đặt lại mật khẩu</h1>"
+                + "<p>Mã OTP của bạn:</p>"
+                + "<div class=\"otp\">" + escape(code) + "</div>"
+                + "<p>Mã có hiệu lực trong <b>10 phút</b>.</p>"
+                + template.notice("Không chia sẻ mã này cho bất kỳ ai. "
+                        + "Nếu bạn không yêu cầu, hãy bỏ qua email này.");
+
+        send(to, "[PolySneaker] Mã OTP đặt lại mật khẩu", content);
+    }
+
     // ===== HÀM PHỤ =====
 
     private void send(String to, String subject, String content) {

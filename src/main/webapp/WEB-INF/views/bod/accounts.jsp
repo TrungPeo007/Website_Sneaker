@@ -1,5 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ include file="_header.jsp" %>
+<%@ include file="applicant-picker.jsp" %>
 <h1>Tài khoản nội bộ</h1>
 <form class="card" method="post" action="${ctx}/bod/accounts" autocomplete="off">
     <div class="row">

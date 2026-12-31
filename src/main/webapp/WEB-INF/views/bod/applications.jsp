@@ -16,30 +16,12 @@
         </c:if>
 
         <c:if test="${a.Status == 'APPROVED'}">
-            <form method="post" action="${base}/account" class="row">
-                <input name="username" value="<c:out value='${a.Suggest}'/>" minlength="4" maxlength="50" placeholder="Tên đăng nhập" required>
-                <select name="role" required>
-                    <option value="WAREHOUSE">Nhân viên kho</option>
-                    <option value="WAREHOUSE_MANAGER">Trưởng kho</option>
-                    <option value="CENTER_MANAGER">Quản lý chi nhánh</option>
-                    <option value="SALES">Nhân viên bán hàng</option>
-                </select>
-                <select name="branchId">
-                    <option value="">-- Chi nhánh (nếu cần) --</option>
-                    <c:forEach var="b" items="${branches}">
-                        <option value="${b.BranchId}"><c:out value="${b.BranchName}" /></option>
-                    </c:forEach>
-                </select>
-                <button class="btn">Tạo tài khoản</button>
-            </form>
-            <form method="post" action="${base}/reject"><button class="btn gray">Từ chối</button></form>
+            <a class="btn" href="${ctx}/bod/accounts">Sang trang Tài Khoản để tạo</a>
+            <form method="post" action="${base}/reject" style="display:inline"><button class="btn gray">Từ chối</button></form>
         </c:if>
 
-        <c:if test="${a.Status == 'CREATED' and a.MustChangePassword}">
-            <form method="post" action="${base}/resend">
-                <span><c:out value="${a.Username}" /> chưa đổi mật khẩu.</span>
-                <button class="btn gray">Gửi lại (mật khẩu mới)</button>
-            </form>
+        <c:if test="${a.Status == 'CREATED'}">
+            <p>Tài khoản: <strong><c:out value="${a.Username}" /></strong></p>
         </c:if>
     </div>
 </c:forEach>
