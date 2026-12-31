@@ -107,7 +107,17 @@ public class ForgotPasswordController {
             ra.addFlashAttribute("error", "Không đổi được mật khẩu.");
             return "redirect:/forgot-password";
         }
-        ra.addFlashAttribute("success", "Đã đổi mật khẩu. Hãy đăng nhập.");
+
+        String message = "Đã đổi mật khẩu và gửi về email của bạn. Hãy đăng nhập.";
+        try {
+            String username = jdbc.queryForObject(
+                    "SELECT Username FROM dbo.Accounts WHERE Email = ?", String.class, r.email);
+            emailService.sendNewPassword(r.email, username, password);
+        } catch (MailException e) {
+            message = "Đã đổi mật khẩu nhưng chưa gửi được email. Hãy đăng nhập.";
+        }
+        session.invalidate();   // đăng nhập lại bằng mật khẩu mới
+        ra.addFlashAttribute("success", message);
         return "redirect:/login";
     }
 

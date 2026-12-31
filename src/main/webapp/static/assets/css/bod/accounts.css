@@ -200,3 +200,72 @@
 .acc-reset .pw {
     flex-basis: 100%;
 }
+
+/* Nhãn vai trò, trạng thái: luôn nằm trên 1 dòng */
+.acc-table .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+/* Chấm tròn trước trạng thái */
+.acc-table .tag.COMPLETED::before,
+.acc-table .tag.REJECTED::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* Thu hẹp khoảng cách cột cho đủ chỗ */
+.acc-table th,
+.acc-table td {
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+/* Bảng vừa khung, không còn thanh trượt ngang */
+.acc-table.card {
+    scrollbar-width: none;
+}
+
+.acc-table.card::-webkit-scrollbar {
+    display: none;
+}
+
+.acc-table table {
+    font-size: 13px;
+}
+
+.acc-table th,
+.acc-table td {
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+.acc-table td:nth-child(2),
+.acc-table td:nth-child(3) {
+    overflow-wrap: anywhere;
+}
+
+.acc-table .acc-user {
+    gap: 10px;
+}
+
+.acc-table .acc-avatar {
+    width: 34px;
+    height: 34px;
+}
+
+.acc-table .tag {
+    padding: 4px 10px;
+}
+
+.acc-table .btn,
+.acc-table .acc-reset summary {
+    padding: 6px 11px;
+}

@@ -178,8 +178,8 @@ public class EmailService {
                         + template.row("Email công ty", escape(companyEmail))
                         + template.row("Mật khẩu",
                                 "<span class=\"break\">" + escape(password) + "</span>"))
-                + template.notice("Bạn <b>bắt buộc đổi mật khẩu</b> trước khi sử dụng hệ thống. "
-                        + "Vào <b>Quên mật khẩu</b>, nhập chính email này để nhận mã OTP. "
+                + template.notice("Đây là <b>mật khẩu tạm</b>. Bạn đăng nhập được ngay, sau đó hãy "
+                        + "đổi mật khẩu bằng cách nhập chính email này để nhận mã OTP. "
                         + "Không chia sẻ email này cho người khác.")
                 + template.button("Đến trang đăng nhập", baseUrl + "/login");
 
@@ -201,6 +201,26 @@ public class EmailService {
                         + "Nếu bạn không yêu cầu, hãy bỏ qua email này.");
 
         send(to, "[PolySneaker] Mã OTP đặt lại mật khẩu", content);
+    }
+
+    // ===== EMAIL 8: MẬT KHẨU ĐÃ ĐỔI =====
+
+    public void sendNewPassword(String to, String username, String password) {
+        if (isBlank(to) || isBlank(password)) {
+            return;
+        }
+
+        String content = "<h1>Đổi mật khẩu thành công</h1>"
+                + "<p>Thông tin đăng nhập mới của bạn:</p>"
+                + template.info(
+                        template.row("Tên đăng nhập", escape(username))
+                        + template.row("Mật khẩu mới",
+                                "<span class=\"break\">" + escape(password) + "</span>"))
+                + template.notice("Hãy giữ kín email này. Nếu bạn không đổi mật khẩu, "
+                        + "vui lòng liên hệ hotline 1900 8899.")
+                + template.button("Đăng nhập", baseUrl + "/login");
+
+        send(to, "[PolySneaker] Mật khẩu của bạn đã được thay đổi", content);
     }
 
     // ===== HÀM PHỤ =====

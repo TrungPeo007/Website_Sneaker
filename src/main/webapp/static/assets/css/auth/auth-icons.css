@@ -10,3 +10,54 @@
     color: var(--orange);
     pointer-events: none;
 }
+
+/* Nút con mắt dùng icon Font Awesome */
+.fld .eye i {
+    font-size: 15px;
+}
+
+/* Thẻ nhỏ 1 cột */
+.lg-card.lg-card-small {
+    grid-template-columns: 1fr;
+    max-width: 480px;
+}
+
+/* Nút phụ và liên kết dưới form */
+.btn-later {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 46px;
+    margin-top: 12px;
+    border: 1.5px solid var(--orange);
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--head);
+}
+
+.btn-later:hover {
+    background: var(--cream);
+}
+
+.sub-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 18px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--amber);
+}
+
+.sub-links a:hover {
+    color: var(--orange);
+}
+
+/* Ô nhập mã OTP */
+.fld input.otp-input {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 6px;
+}
