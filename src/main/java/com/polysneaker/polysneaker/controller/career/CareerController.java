@@ -37,6 +37,11 @@ public class CareerController {
         } else if (jdbc.queryForObject("SELECT COUNT(*) FROM dbo.Accounts WHERE Email = ?",
                 Integer.class, mail) > 0) {
             error = "Email này đã có tài khoản, vui lòng dùng email khác.";
+        } else if (jdbc.queryForObject("SELECT COUNT(*) FROM dbo.JobApplications j "
+                        + "JOIN dbo.Accounts a ON a.AccountId = j.AccountId "
+                        + "WHERE j.Email = ? AND j.Status = 'CREATED' AND a.IsActive = 1",
+                Integer.class, mail) > 0) {
+            error = "Email này đã được cấp tài khoản nhân viên.";
         } else {
             try {
                 jdbc.update("INSERT INTO dbo.JobApplications (Email, Note) VALUES (?, ?)", mail, text);

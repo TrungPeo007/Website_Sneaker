@@ -1,0 +1,202 @@
+/* ===== Trang Tài khoản nội bộ (BOD) ===== */
+
+/* Tiêu đề từng khối */
+.acc-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 28px 0 12px;
+}
+
+.acc-head h3 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.acc-count {
+    padding: 2px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 99px;
+}
+
+/* Ứng viên chờ cấp tài khoản */
+.acc-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 12px;
+}
+
+.acc-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    transition: border-color .2s, background .2s;
+}
+
+.acc-item:hover {
+    border-color: #B9C9F8;
+}
+
+.acc-item.on {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+
+.acc-who {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.acc-who small {
+    display: block;
+    color: var(--muted);
+}
+
+.acc-item .btn {
+    padding: 8px 12px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/* Hình tròn chữ cái đầu */
+.acc-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #FFFFFF;
+    background: linear-gradient(135deg, var(--accent), var(--navy));
+    border-radius: 50%;
+}
+
+/* Form tạo tài khoản */
+#createForm.card {
+    padding: 24px;
+}
+
+.acc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 18px;
+}
+
+.acc-field label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.acc-field input,
+.acc-field select {
+    width: 100%;
+    height: 44px;
+}
+
+.acc-field input:read-only,
+.acc-field input:disabled {
+    color: var(--muted);
+    background: var(--bg);
+}
+
+.acc-wide {
+    grid-column: 1 / -1;
+}
+
+.acc-pass {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.acc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+}
+
+.acc-hint {
+    flex: 1;
+    min-width: 220px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* Bảng danh sách */
+.acc-table.card {
+    padding: 8px 16px;
+}
+
+.acc-table th {
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    white-space: nowrap;
+}
+
+.acc-table td {
+    vertical-align: middle;
+}
+
+.acc-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    line-height: 1.4;
+}
+
+.acc-user small {
+    display: block;
+    color: var(--muted);
+}
+
+.acc-table .btn {
+    padding: 7px 14px;
+    font-size: 13px;
+}
+
+/* Đặt lại mật khẩu */
+.acc-reset summary {
+    display: inline-block;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 8px;
+    cursor: pointer;
+    list-style: none;
+    white-space: nowrap;
+}
+
+.acc-reset summary::-webkit-details-marker {
+    display: none;
+}
+
+.acc-reset form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+    min-width: 260px;
+}
+
+.acc-reset .pw {
+    flex-basis: 100%;
+}

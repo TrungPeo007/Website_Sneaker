@@ -1,7 +1,7 @@
 /* =====================================================================
    POLY_SNEAKER - FULL DATABASE SCRIPT (SQL Server 2016 SP1+)
    BẢN GỘP: v18 + v19 (bán tại quầy) + v20 (kho chi nhánh, chuyển kho) + v21 (nhập hàng, giá vốn)
-   + v22 (duyệt phiếu, nhận nhiều lần) + v23 (khóa đợt, công nợ) + v24 (chứng từ điều chỉnh) + v25 (1 quản lý / chi nhánh) + v26 (BOD duyệt mọi bước) + v27 (cấp hàng chi nhánh) + v28 (giữ hàng) + v29 (ứng viên)
+   + v22 (duyệt phiếu, nhận nhiều lần) + v23 (khóa đợt, công nợ) + v24 (chứng từ điều chỉnh) + v25 (1 quản lý / chi nhánh) + v26 (BOD duyệt mọi bước) + v27 (cấp hàng chi nhánh) + v28 (giữ hàng) + v29 (ứng viên) + email công ty
    v18: MÃ SKU TỰ SINH THEO HÃNG - chỉ THÊM, dữ liệu cũ giữ nguyên (xem mục 5b)
         Categories.SkuPrefix / Products.ProductCode / ProductDetails.Sku
         + dbo.fn_SkuPrefix + 3 trigger tự điền khi thêm mới.
@@ -3114,6 +3114,18 @@ IF COL_LENGTH('dbo.Accounts', 'MustChangePassword') IS NULL
 GO
 
 /* =====================================================================
+   BỔ SUNG: cột email công ty (mỗi email công ty chỉ thuộc 1 tài khoản)
+   ===================================================================== */
+IF COL_LENGTH('dbo.Accounts', 'CompanyEmail') IS NULL
+    ALTER TABLE dbo.Accounts ADD CompanyEmail NVARCHAR(100) NULL;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name = 'UX_Accounts_CompanyEmail' AND object_id = OBJECT_ID('dbo.Accounts'))
+    CREATE UNIQUE INDEX UX_Accounts_CompanyEmail
+        ON dbo.Accounts (CompanyEmail) WHERE CompanyEmail IS NOT NULL;
+GO
+
+/* =====================================================================
    NHẬP THỬ 50 đôi AD-0001-42, giá nhập 900.000 (dữ liệu test)
    Đi đúng quy trình: lập -> gửi duyệt -> duyệt -> kiểm nhận -> xác nhận -> khóa đợt.
    - Đợt mua tối thiểu 50 đôi (AppSettings.MinPurchaseQty).
@@ -3230,6 +3242,10 @@ SELECT CategoryId, CategoryName, ParentId, SkuPrefix FROM dbo.Categories;
 SELECT ProductId, ProductName, ProductCode FROM dbo.Products;
 SELECT ProductDetailId, Size, Sku FROM dbo.ProductDetails;
 GO
+
+/* =====================================================================
+   KIỂM TRA CÁC BẢN ĐÃ CHẠY (chỉ đọc, không sửa dữ liệu)
+   ===================================================================== */
 USE Poly_Sneaker;
 SELECT v.Ban, CASE WHEN v.Ok IS NULL THEN N'CHƯA chạy' ELSE N'Đã chạy' END AS TrangThai
 FROM (VALUES

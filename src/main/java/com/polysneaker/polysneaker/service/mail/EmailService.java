@@ -165,7 +165,8 @@ public class EmailService {
 
     // ===== EMAIL 6: CHÀO MỪNG NHÂN VIÊN MỚI =====
 
-    public void sendStaffWelcome(String to, String username, String password) {
+    public void sendStaffWelcome(String to, String username, String password,
+                                 String companyEmail) {
         if (isBlank(to) || isBlank(username) || isBlank(password)) {
             return;
         }
@@ -174,10 +175,12 @@ public class EmailService {
                 + "<p>Thông tin tài khoản nội bộ của bạn tại " + COMPANY + ":</p>"
                 + template.info(
                         template.row("Tên đăng nhập", escape(username))
+                        + template.row("Email công ty", escape(companyEmail))
                         + template.row("Mật khẩu",
                                 "<span class=\"break\">" + escape(password) + "</span>"))
-                + template.notice("Vui lòng vào <b>Quên mật khẩu</b> ở trang đăng nhập để đổi "
-                        + "mật khẩu trước khi sử dụng, và không chia sẻ email này cho người khác.")
+                + template.notice("Bạn <b>bắt buộc đổi mật khẩu</b> trước khi sử dụng hệ thống. "
+                        + "Vào <b>Quên mật khẩu</b>, nhập chính email này để nhận mã OTP. "
+                        + "Không chia sẻ email này cho người khác.")
                 + template.button("Đến trang đăng nhập", baseUrl + "/login");
 
         send(to, "[PolySneaker] Chào mừng bạn gia nhập", content);
@@ -191,7 +194,7 @@ public class EmailService {
         }
 
         String content = "<h1>Đặt lại mật khẩu</h1>"
-                + "<p>Mã OTP của bạn:</p>"
+                + "<p>" + COMPANY + " gửi bạn mã OTP để đặt mật khẩu mới:</p>"
                 + "<div class=\"otp\">" + escape(code) + "</div>"
                 + "<p>Mã có hiệu lực trong <b>10 phút</b>.</p>"
                 + template.notice("Không chia sẻ mã này cho bất kỳ ai. "

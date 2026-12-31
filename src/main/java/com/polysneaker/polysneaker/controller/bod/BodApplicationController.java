@@ -25,6 +25,7 @@ public class BodApplicationController {
 
     private static final List<String> ROLES =
             List.of("CENTER_MANAGER", "WAREHOUSE", "WAREHOUSE_MANAGER");
+    private static final String COMPANY_DOMAIN = "@polysneaker.net.vn";
     private static final String CHARS =
             "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%*-_=+?";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -84,25 +85,32 @@ public class BodApplicationController {
         return back(ra, "success", "Đã từ chối.");
     }
 
-    /** Bước 2: form ở trang Tài Khoản gửi về đây khi chọn một ứng viên. */
+    /**
+     * Bước 2: cấp tài khoản cho ứng viên.
+     * Email chính là email cá nhân (nhận mật khẩu, OTP). Email công ty lưu riêng.
+     */
     @PostMapping("/account")
     public String createAccount(@RequestParam int applicationId, @RequestParam String username,
+            @RequestParam String companyEmail,
             @RequestParam(required = false) String fullName, @RequestParam String role,
             @RequestParam(required = false) Integer branchId, HttpSession session, RedirectAttributes ra) {
         LoginUser user = bod(session);
         if (user == null) return "redirect:/login";
         String name = username.trim();
+        String company = companyEmail.trim();
         boolean manager = "CENTER_MANAGER".equals(role);
         String error = null;
         if (!name.matches("[A-Za-z0-9._]{4,50}")) error = "Tên đăng nhập 4-50 ký tự: chữ, số, dấu chấm, gạch dưới.";
+        else if (company.length() > 100 || !company.matches("[A-Za-z0-9._-]+" + COMPANY_DOMAIN.replace(".", "\\.")))
+            error = "Email công ty phải có đuôi " + COMPANY_DOMAIN;
         else if (!ROLES.contains(role)) error = "Vai trò không hợp lệ.";
         else if (manager && branchId == null) error = "Chọn chi nhánh cho quản lý.";
         if (error != null) return accounts(ra, "error", error);
 
         String password = randomPassword();
-        String mail;
+        String personal;
         try {
-            mail = tx.execute(status -> {
+            personal = tx.execute(status -> {
                 // giữ đơn trước để bấm 2 lần không tạo 2 tài khoản
                 if (jdbc.update("UPDATE JobApplications SET Status = 'CREATED' "
                         + "WHERE ApplicationId = ? AND Status = 'APPROVED'", applicationId) == 0) {
@@ -110,9 +118,9 @@ public class BodApplicationController {
                 }
                 String to = emailOf(applicationId);
                 Integer accountId = jdbc.queryForObject(
-                        "INSERT INTO Accounts (Username, Password, Email, Role, FullName, BranchId, MustChangePassword) "
-                                + "OUTPUT inserted.AccountId VALUES (?, ?, ?, ?, ?, ?, 1)",
-                        Integer.class, name, encoder.encode(password), to, role, fullName,
+                        "INSERT INTO Accounts (Username, Password, Email, CompanyEmail, Role, FullName, BranchId, MustChangePassword) "
+                                + "OUTPUT inserted.AccountId VALUES (?, ?, ?, ?, ?, ?, ?, 1)",
+                        Integer.class, name, encoder.encode(password), to, company, role, fullName,
                         manager ? branchId : null);
                 jdbc.update("UPDATE JobApplications SET AccountId = ? WHERE ApplicationId = ?",
                         accountId, applicationId);
@@ -121,15 +129,15 @@ public class BodApplicationController {
         } catch (IllegalStateException e) {
             return accounts(ra, "error", e.getMessage());
         } catch (DataIntegrityViolationException e) {
-            return accounts(ra, "error", "Trùng tên đăng nhập / email, hoặc chi nhánh đã có quản lý.");
+            return accounts(ra, "error", "Trùng tên đăng nhập / email công ty, hoặc chi nhánh đã có quản lý.");
         }
         audit(user, "ACCOUNT_CREATE", name);
         try {
-            email.sendStaffWelcome(mail, name, password);
+            email.sendStaffWelcome(personal, name, password, company);
         } catch (MailException e) {
             return accounts(ra, "error", "Đã tạo tài khoản nhưng gửi email thất bại. Hãy đặt lại mật khẩu và báo cho nhân viên.");
         }
-        return accounts(ra, "success", "Đã tạo tài khoản và gửi tới " + mail + ".");
+        return accounts(ra, "success", "Đã tạo tài khoản và gửi tới " + personal + ".");
     }
 
     private String accounts(RedirectAttributes ra, String type, String message) {
