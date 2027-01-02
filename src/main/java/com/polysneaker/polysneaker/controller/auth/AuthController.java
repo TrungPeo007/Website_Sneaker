@@ -78,10 +78,20 @@ public class AuthController {
     @PostMapping("/login")
     public String login(@RequestParam(defaultValue = "") String username,
                         @RequestParam(defaultValue = "") String password,
+                        @RequestParam(defaultValue = "customer") String loginType,
                         HttpServletRequest request,
                         Model model) {
         try {
             Account account = accountService.login(username, password);
+
+            // Chặn đăng nhập sai nút: khách dùng "Khách hàng", nội bộ dùng "Quản trị"
+            boolean customer = "CUSTOMER".equals(account.getRole());
+            boolean staffTab = "staff".equals(loginType);
+            if (customer == staffTab) {
+                throw new IllegalArgumentException(customer
+                        ? "Đây là tài khoản khách hàng, hãy chọn nút Khách hàng."
+                        : "Đây là tài khoản nội bộ, hãy chọn nút Quản trị.");
+            }
 
             HttpSession session = request.getSession(true);
             request.changeSessionId(); // chống session fixation

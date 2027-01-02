@@ -1,7 +1,8 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
-<c:set var="roleTab" value="customer" />
+<c:set var="staff" value="${param.role == 'staff' or param.loginType == 'staff'}" />
+<c:set var="roleTab" value="${staff ? 'staff' : 'customer'}" />
 <%-- Đổi 1 chỗ này nếu thư mục ảnh của anh khác (ví dụ ${ctx}/assets/images) --%>
 <c:set var="img" value="${ctx}/static/assets/images" />
 <!DOCTYPE html>
@@ -125,8 +126,8 @@
                     Cửa ngõ phong cách
                 </span>
                 <h1 class="lg-title">Chào mừng trở lại</h1>
-                <p class="lg-sub">Đăng nhập tài khoản PolySneaker để tiếp tục trải nghiệm bộ sưu tập mới
-                    nhất.</p>
+                <p class="lg-sub">${staff ? 'Dành cho tài khoản nội bộ: quản trị, ban giám đốc, kho, chi nhánh và bán hàng.'
+                    : 'Đăng nhập tài khoản PolySneaker để tiếp tục trải nghiệm bộ sưu tập mới nhất.'}</p>
 
                 <%-- Hai nút chọn vai trò --%>
                 <%@ include file="/WEB-INF/views/careers/role-tabs.jsp" %>
@@ -151,6 +152,7 @@
                 </c:if>
 
                 <form id="loginForm" action="${ctx}/login" method="post" autocomplete="on">
+                    <input type="hidden" name="loginType" value="${roleTab}">
                     <label class="fld-label" for="username">Tên đăng nhập <em>*</em></label>
                     <div class="fld">
                         <i class="fa-solid fa-user lead" aria-hidden="true"></i>
@@ -161,7 +163,7 @@
 
                     <div class="fld-label">
                         <label for="password">Mật khẩu bí mật <em>*</em></label>
-                        <a href="#">Quên mật khẩu?</a>
+                        <a href="${ctx}/forgot-password">Quên mật khẩu?</a>
                     </div>
                     <div class="fld">
                         <i class="fa-solid fa-lock lead" aria-hidden="true"></i>
@@ -189,6 +191,8 @@
                     </button>
                 </form>
 
+                <%-- Tài khoản nội bộ không đăng ký, không đăng nhập mạng xã hội --%>
+                <c:if test="${not staff}">
                 <div class="divider"><span>hoặc tiếp tục với</span></div>
 
                 <div class="social">
@@ -232,6 +236,7 @@
                         <span class="gift">+200K</span>
                     </a>
                 </div>
+                </c:if>
 
                 <div class="lg-foot">
                     <span class="ssl">

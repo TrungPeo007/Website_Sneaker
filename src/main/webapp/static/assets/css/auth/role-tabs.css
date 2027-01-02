@@ -7,9 +7,10 @@
 .role-tabs {
     position: relative;
     display: grid;
-    grid-template-columns: 130px 130px;
-    gap: 12px;
-    width: max-content;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    width: 100%;
+    max-width: 400px;
     margin: 0 auto 22px;
 }
 
@@ -20,15 +21,12 @@
     top: 0;
     bottom: 0;
     left: 0;
-    width: 130px;
+    width: calc((100% - 20px) / 3);
     border-radius: 8px;
     background: #F7941D;
     box-shadow: 0 8px 18px rgba(247, 148, 29, .28);
+    transform: translateX(calc(var(--tab, 0) * (100% + 10px)));
     transition: transform .35s cubic-bezier(.4, 0, .2, 1);
-}
-
-.role-tabs.is-candidate::before {
-    transform: translateX(142px);
 }
 
 .role-tabs a {
@@ -36,8 +34,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
+    gap: 6px;
     height: 38px;
+    white-space: nowrap;
     font-size: 13px;
     font-weight: 700;
     color: #E8830C;

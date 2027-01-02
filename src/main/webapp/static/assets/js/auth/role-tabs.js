@@ -3,11 +3,11 @@
     var tabs = document.querySelector('.role-tabs');
     if (!tabs) return;
 
-    var links = tabs.querySelectorAll('a');
-    var startIndex = tabs.classList.contains('is-candidate') ? 1 : 0;
+    var links = Array.prototype.slice.call(tabs.querySelectorAll('a'));
+    var startIndex = links.findIndex(function (link) { return link.classList.contains('on'); });
 
     function select(index) {
-        tabs.classList.toggle('is-candidate', index === 1);
+        tabs.style.setProperty('--tab', index);
         links.forEach(function (link, i) {
             link.classList.toggle('on', i === index);
         });
