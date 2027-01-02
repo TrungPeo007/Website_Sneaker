@@ -1,0 +1,29 @@
+/* ===== Trang Ứng viên (BOD) ===== */
+.app-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; }
+.app-list .app-card.card { display: flex; flex-direction: column; gap: 16px; margin: 0; transition: transform .2s, border-color .2s; }
+.app-list .app-card.card:hover { transform: translateY(-2px); border-color: #B9C9F8; }
+
+/* Đầu thẻ: ảnh chữ cái, email, trạng thái */
+.app-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.app-avatar { display: grid; place-items: center; flex: none; width: 44px; height: 44px; font-size: 17px; font-weight: 800; text-transform: uppercase; color: #FFFFFF; background: linear-gradient(135deg, var(--accent), var(--navy)); border-radius: 50%; }
+.app-who { flex: 1; min-width: 180px; line-height: 1.5; overflow-wrap: anywhere; }
+.app-who strong { display: block; color: var(--navy); }
+.app-who small { color: var(--muted); }
+.app-head .tag { white-space: nowrap; }
+
+/* Công việc muốn làm */
+.app-note { padding: 12px 14px; background: var(--bg); border-radius: 10px; overflow-wrap: anywhere; }
+.app-note span { display: block; font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); }
+
+/* Chân thẻ */
+.app-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: auto; }
+.app-foot form { margin: 0; }
+.app-foot .btn { display: inline-block; padding: 9px 16px; font-size: 13px; text-decoration: none; }
+.app-account { margin-right: auto; color: var(--muted); }
+.app-account strong { color: var(--navy); }
+
+.app-empty.card { padding: 40px; text-align: center; color: var(--muted); }
+
+@media (max-width: 480px) {
+    .app-list { grid-template-columns: 1fr; }
+}
