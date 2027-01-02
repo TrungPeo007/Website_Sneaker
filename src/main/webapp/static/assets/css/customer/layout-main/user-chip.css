@@ -1,0 +1,13 @@
+/* ===== Người đang đăng nhập ===== */
+.user-bar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.user-chip { display: flex; align-items: center; gap: 12px; padding: 8px 18px 8px 8px; border: 1px solid rgba(127, 127, 127, .3); border-radius: 99px; background: rgba(127, 127, 127, .08); }
+.user-avatar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; font-size: 17px; font-weight: 800; color: #10140A; background: #D4F53C; border-radius: 50%; }
+.user-text { display: flex; flex-direction: column; line-height: 1.35; }
+.user-text strong { font-size: 14px; }
+.user-text small { font-size: 12px; opacity: .65; }
+
+/* Người lập / người duyệt phiếu */
+.receipt-people { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 18px; }
+.receipt-person { min-width: 200px; padding: 10px 16px; border: 1px solid rgba(127, 127, 127, .3); border-radius: 12px; }
+.receipt-person small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; opacity: .6; }
+.receipt-person span { display: block; font-size: 12px; opacity: .65; }

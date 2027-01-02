@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="${ctx}/static/assets/css/admin/layouts-default/admin.css">
     <link rel="stylesheet" href="${ctx}/static/assets/css/warehouse/layout-main/warehouse.css?v=3">
     <link rel="stylesheet" href="${ctx}/static/assets/css/warehouse/layout-main/warehouse-extra.css">
+    <link rel="stylesheet" href="${ctx}/static/assets/css/warehouse/layout-main/user-chip.css">
     <script defer src="${ctx}/static/assets/js/warehouse/combobox.js"></script>
     <link rel="stylesheet" href="${ctx}/static/assets/css/theme/theme.css">
     <script src="${ctx}/static/assets/js/theme/theme.js"></script>
@@ -27,5 +28,17 @@
 
 <main class="content">
     <div class="content-in">
+        <%-- Người đang đăng nhập, góc trên bên phải --%>
+        <c:if test="${not empty currentStaff}">
+            <div class="user-bar">
+                <div class="user-chip">
+                    <span class="user-avatar"><c:out value="${currentStaff.initial}" /></span>
+                    <span class="user-text">
+                        <strong><c:out value="${currentStaff.name}" /></strong>
+                        <small><c:out value="${currentStaff.role}" /></small>
+                    </span>
+                </div>
+            </div>
+        </c:if>
         <c:if test="${not empty success}"><div class="alert ok"><c:out value="${success}" /></div></c:if>
         <c:if test="${not empty error}"><div class="alert err"><c:out value="${error}" /></div></c:if>

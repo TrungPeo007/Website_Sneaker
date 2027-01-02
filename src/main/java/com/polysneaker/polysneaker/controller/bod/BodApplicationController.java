@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.SecureRandom;
+import java.text.Normalizer;
 import java.util.List;
 
 /** Trang Ứng Viên chỉ duyệt. Tạo tài khoản gửi từ form ở trang Tài Khoản. */
@@ -96,11 +97,12 @@ public class BodApplicationController {
             @RequestParam(required = false) Integer branchId, HttpSession session, RedirectAttributes ra) {
         LoginUser user = bod(session);
         if (user == null) return "redirect:/login";
-        String name = username.trim();
+        // gộp khoảng trắng thừa, chuẩn hóa dấu tiếng Việt
+        String name = Normalizer.normalize(username.trim().replaceAll("\\s+", " "), Normalizer.Form.NFC);
         String company = companyEmail.trim();
         boolean manager = "CENTER_MANAGER".equals(role);
         String error = null;
-        if (!name.matches("[A-Za-z0-9._]{4,50}")) error = "Tên đăng nhập 4-50 ký tự: chữ, số, dấu chấm, gạch dưới.";
+        if (name.length() < 2 || name.length() > 50) error = "Tên đăng nhập từ 2 đến 50 ký tự.";
         else if (company.length() > 100 || !company.matches("[A-Za-z0-9._-]+" + COMPANY_DOMAIN.replace(".", "\\.")))
             error = "Email công ty phải có đuôi " + COMPANY_DOMAIN;
         else if (!ROLES.contains(role)) error = "Vai trò không hợp lệ.";

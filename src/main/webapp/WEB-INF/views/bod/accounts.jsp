@@ -29,7 +29,7 @@
         <div class="acc-field"><label for="companyEmail">Email công ty</label>
             <input type="email" id="companyEmail" name="companyEmail" maxlength="100" placeholder="ten@polysneaker.net.vn" required></div>
         <div class="acc-field"><label for="username">Tên đăng nhập</label>
-            <input id="username" name="username" minlength="4" maxlength="50" required></div>
+            <input id="username" name="username" minlength="2" maxlength="50" placeholder="Ví dụ: Andy Nguyễn" required></div>
         <div class="acc-field"><label for="fullName">Họ tên</label>
             <input id="fullName" name="fullName" maxlength="100"></div>
         <div class="acc-field"><label for="role">Vai trò</label>
